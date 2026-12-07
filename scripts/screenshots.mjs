@@ -298,15 +298,28 @@ const SCREENS = [
 
 /** The year in review, stopped on "Your series of the year" (the card with a poster). */
 async function seriesCard(page) {
-  await page.getByRole("button", { name: "Pause the cards" }).last().click();
-  const previous = page.getByRole("button", { name: "Previous card" }).last();
-  while (await previous.isEnabled()) await previous.click();
-  const next = page.getByRole("button", { name: "Next card" }).last();
+  // The story opens full screen, as a dialog over the page, which has the same cards underneath.
+  // Its buttons show only to the keyboard (the sides of the card take taps), and the arrow keys
+  // move between the cards.
+  const story = page.getByRole("dialog").last();
+  await story.waitFor();
+  const pause = story.getByRole("button", { name: "Pause the cards" }).last();
+  await pause.focus();
+  await pause.press("Enter");
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(400);
   for (let i = 0; i < 12; i++) {
-    if (await page.getByText("Your series of the year").isVisible()) return;
-    await next.click();
-    await page.waitForTimeout(150);
+    // The card shown now; the one leaving fades out over it for a moment.
+    const shown = story.locator(".story-slide-in").getByText("Your series of the year");
+    if (await shown.first().isVisible()) {
+      // The buttons hide again once nothing in them has the focus.
+      await page.evaluate(() => document.activeElement?.blur());
+      return;
+    }
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(400);
   }
+  throw new Error('No "Your series of the year" card in the year in review');
 }
 
 /** The calendar's view switch, whatever control it is. */

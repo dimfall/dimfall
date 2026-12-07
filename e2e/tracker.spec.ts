@@ -37,8 +37,22 @@ async function signIn(page: Page) {
   throw new Error("Could not sign in");
 }
 
-const clean = async (page: Page) =>
+/**
+ * No accessibility violations, measured once entrance animations have finished: halfway through a
+ * fade the text is partly transparent and axe would report its contrast as too low. Endless
+ * animations (skeleton shimmer) are not waited for.
+ */
+const clean = async (page: Page) => {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+};
 
 test.describe.configure({ mode: "serial" });
 
