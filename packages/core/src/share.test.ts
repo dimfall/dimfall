@@ -106,6 +106,14 @@ describe("parseShare", () => {
     ).toEqual({ type: "search", query: "Northbound" });
   });
 
+  test("a hostile shared title stays fast", () => {
+    const started = performance.now();
+    parseShare({ title: `${" ".repeat(50_000)}x` });
+    parseShare({ title: `${"-imdb".repeat(20_000)}\nx` });
+    parseShare({ title: `a${" ".repeat(50_000)}official` });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   test("plain text is a search; nothing usable is none", () => {
     expect(parseShare({ text: "The Lantern Keepers" })).toEqual({
       type: "search",

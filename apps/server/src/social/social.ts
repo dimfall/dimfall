@@ -255,7 +255,7 @@ export function createSocial(o: {
     if (everyoneConnected()) throw new SocialFail("already_connected");
     // The limit comes first: checked after a lookup, its answer would tell an address exists.
     const mine = app
-      .select({ n: sql<number>`count(*)` })
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(friendships)
       .where(and(eq(friendships.status, "requested"), eq(friendships.requestedBy, userId)))
       .get();
@@ -378,7 +378,7 @@ export function createSocial(o: {
     if (!publicInstance) throw new SocialFail("not_available");
     const t = o.now();
     const live = app
-      .select({ n: sql<number>`count(*)` })
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(friendInvites)
       .where(
         and(
@@ -452,7 +452,7 @@ export function createSocial(o: {
     const count = (extra: ReturnType<typeof and> | undefined) =>
       Number(
         app
-          .select({ n: sql<number>`count(*)` })
+          .select({ n: sql<number>`count(*)`.mapWith(Number) })
           .from(togetherRequests)
           .where(and(eq(togetherRequests.fromUser, userId), extra))
           .get()?.n ?? 0,
@@ -636,8 +636,8 @@ export function createSocial(o: {
       .select({
         userId: watchEvents.userId,
         titleKey: watchEvents.titleKey,
-        at: sql<number>`max(${watchEvents.watchedAt})`,
-        n: sql<number>`count(*)`,
+        at: sql<number>`max(${watchEvents.watchedAt})`.mapWith(Number),
+        n: sql<number>`count(*)`.mapWith(Number),
       })
       .from(watchEvents)
       .where(
@@ -683,8 +683,10 @@ export function createSocial(o: {
     const rows = app
       .select({
         other: sql<string>`case when ${togetherRequests.fromUser} = ${userId} then ${togetherRequests.toUser} else ${togetherRequests.fromUser} end`,
-        n: sql<number>`count(*)`,
-        at: sql<number>`max(coalesce(${togetherRequests.watchedAt}, ${togetherRequests.answeredAt}, ${togetherRequests.createdAt}))`,
+        n: sql<number>`count(*)`.mapWith(Number),
+        at: sql<number>`max(coalesce(${togetherRequests.watchedAt}, ${togetherRequests.answeredAt}, ${togetherRequests.createdAt}))`.mapWith(
+          Number,
+        ),
       })
       .from(togetherRequests)
       .where(
@@ -729,7 +731,7 @@ export function createSocial(o: {
     const counts = new Map(
       sharedLists.length
         ? app
-            .select({ id: listItems.listId, n: sql<number>`count(*)` })
+            .select({ id: listItems.listId, n: sql<number>`count(*)`.mapWith(Number) })
             .from(listItems)
             .where(
               inArray(
@@ -743,7 +745,7 @@ export function createSocial(o: {
         : [],
     );
     const together = app
-      .select({ n: sql<number>`count(*)` })
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(togetherRequests)
       .where(
         and(
@@ -763,7 +765,9 @@ export function createSocial(o: {
     const togetherTitles = app
       .select({
         titleKey: togetherRequests.titleKey,
-        at: sql<number>`max(coalesce(${togetherRequests.watchedAt}, ${togetherRequests.answeredAt}, ${togetherRequests.createdAt}))`,
+        at: sql<number>`max(coalesce(${togetherRequests.watchedAt}, ${togetherRequests.answeredAt}, ${togetherRequests.createdAt}))`.mapWith(
+          Number,
+        ),
       })
       .from(togetherRequests)
       .where(and(eq(togetherRequests.status, "approved"), pairs))

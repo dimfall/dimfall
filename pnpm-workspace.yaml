@@ -21,3 +21,5 @@ overrides:
   vite: 8.3.8
   # A transitive dependency of the router (apps/web) with a fixed advisory; drop once it moves on.
   seroval: 1.6.11
+  # Through the docs' API snippets (starlight-openapi, httpsnippet), build time only; drop once it moves on.
+  form-data: 4.0.6

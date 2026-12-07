@@ -69,6 +69,7 @@ export default defineConfig({
           : []),
       ],
       sidebar: [
+        "about",
         { label: "Install", items: [{ autogenerate: { directory: "install" } }] },
         {
           label: "Reverse proxy and HTTPS",

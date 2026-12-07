@@ -143,7 +143,7 @@ function heat(rows: StatRow[]) {
   let noTime = 0;
   for (const r of rows) {
     if (r.hour === null) noTime++;
-    else {
+    else if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour < 24) {
       const line = cells[r.weekday];
       if (line) line[r.hour] = (line[r.hour] ?? 0) + 1;
     }

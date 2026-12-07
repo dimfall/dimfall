@@ -37,7 +37,7 @@ const int = (s: string) => {
 /** "The Office (US)" is "The Office"; "Doctor Who (2005)" is "Doctor Who" from 2005. */
 export function cleanShowName(name: string): { title: string; year: number | null } {
   const year = /\((\d{4})\)\s*$/.exec(name);
-  const title = name.replace(/\s*\((\d{4}|[A-Z]{2,3})\)\s*$/, "").trim();
+  const title = name.replace(/\((\d{4}|[A-Z]{2,3})\)\s*$/, "").trim();
   return { title: title || name.trim(), year: year ? Number(year[1]) : null };
 }
 

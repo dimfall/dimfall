@@ -8,7 +8,7 @@
 #                      release workflow does this, so every architecture's image holds the very
 #                      files of the release tarball.
 
-FROM node:24-slim AS build
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
 WORKDIR /src
 RUN corepack enable
 COPY . .
@@ -17,7 +17,7 @@ RUN pnpm install --frozen-lockfile && pnpm release:build
 FROM scratch AS release
 COPY --from=build /src/release/dimfall /
 
-FROM node:24-slim
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 ENV NODE_ENV=production \
     DATA_DIR=/data \
     PORT=8080 \
