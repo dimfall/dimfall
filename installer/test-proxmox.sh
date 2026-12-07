@@ -15,6 +15,7 @@ mkdir -p "${work}/bin"
 cat > "${work}/bin/pct" <<'FAKE'
 #!/usr/bin/env bash
 case "$1" in
+  create) printf '%s\n' "$*" > "${WORK}/create.txt" ;;
   push) cp "$3" "${WORK}/pushed.sh" ;;
   exec) shift 3; printf '%s\n' "$*" > "${WORK}/exec.txt" ;;
 esac
@@ -26,11 +27,12 @@ FAKE
 cat > "${work}/bin/pveam" <<'FAKE'
 #!/usr/bin/env bash
 case "$1" in
-  available) echo "system          debian-13-standard_13.1-2_amd64.tar.zst" ;;
+  available) printf 'system          debian-13-standard_13.1-2_%s.tar.zst\n' amd64 arm64 ;;
   list) echo "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst 123MB" ;;
 esac
 FAKE
 printf '#!/usr/bin/env bash\n' > "${work}/bin/sleep"
+printf '#!/usr/bin/env bash\necho "${FAKE_ARCH:-amd64}"\n' > "${work}/bin/dpkg"
 chmod +x "${work}/bin/"*
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
@@ -47,6 +49,13 @@ host bash "${installer}"
 cmp -s "${installer}" "${work}/pushed.sh" || fail "run from a file: the pushed copy differs from proxmox.sh"
 grep -qF 'bash /root/proxmox.sh --in-container' "${work}/exec.txt" || fail "run from a file: no install step in the container"
 pass "run from a file pushes proxmox.sh itself"
+
+# The template matches the host's architecture, and the container may nest (systemd 257 wants it).
+grep -qF 'debian-13-standard_13.1-2_amd64.tar.zst' "${work}/create.txt" || fail "amd64 host: not the amd64 template"
+grep -qF 'nesting=1' "${work}/create.txt" || fail "the container is created without nesting"
+FAKE_ARCH=arm64 host bash "${installer}"
+grep -qF 'debian-13-standard_13.1-2_arm64.tar.zst' "${work}/create.txt" || fail "arm64 host: not the arm64 template"
+pass "the template follows the host's architecture"
 
 # 2. Piped in: a copy rebuilt from the loaded functions is pushed, and it holds the same code.
 host bash -c "$(cat "${installer}")"

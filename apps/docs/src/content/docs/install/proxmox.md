@@ -6,7 +6,9 @@ sidebar:
 ---
 
 The installer creates a small Debian 13 container, installs Node 24 and the latest release in it,
-starts Dimfall as a systemd service and prints the setup code.
+starts Dimfall as a systemd service and prints the setup code. It works on
+`amd64` and `arm64` hosts: it takes the Debian template for your host's architecture. The
+container is unprivileged, with nesting on, as Debian 13's systemd needs.
 
 ## Install
 
