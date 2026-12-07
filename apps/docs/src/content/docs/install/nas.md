@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Dimfall is the same container everywhere: the image `ghcr.io/dimfall/dimfall:latest`, port 8080 and one
+Dimfall is the same container everywhere: the image `ghcr.io/dimfall/dimfall:beta`, port 8080 and one
 folder for its data, mounted at `/data`. The image runs as uid 1000 (the `node` user), so that
 folder must be writable by uid 1000. After the start, read the setup code from the container's log
 and follow the [setup wizard](/first-steps/setup-wizard/).

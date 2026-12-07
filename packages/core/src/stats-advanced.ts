@@ -139,15 +139,20 @@ export interface Advanced {
 }
 
 function heat(rows: StatRow[]) {
-  const cells = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
+  // One flat counter per weekday and hour, indexed by arithmetic: no value from a row is ever used
+  // as a property name.
+  const counts = new Uint32Array(7 * 24);
   let noTime = 0;
   for (const r of rows) {
     if (r.hour === null) noTime++;
-    else if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour < 24) {
-      const line = cells[r.weekday];
-      if (line) line[r.hour] = (line[r.hour] ?? 0) + 1;
+    else if (r.weekday >= 0 && r.weekday < 7 && r.hour >= 0 && r.hour < 24) {
+      const at = Math.trunc(r.weekday) * 24 + Math.trunc(r.hour);
+      counts[at] = (counts[at] ?? 0) + 1;
     }
   }
+  const cells = Array.from({ length: 7 }, (_, d) =>
+    Array.from(counts.subarray(d * 24, d * 24 + 24)),
+  );
   return { cells, noTime, total: rows.length };
 }
 

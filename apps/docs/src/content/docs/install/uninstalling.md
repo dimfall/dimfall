@@ -25,7 +25,7 @@ In the folder with `compose.yml`:
 ```bash
 docker compose down        # stops and removes the container, keeps the data volume
 docker compose down -v     # also deletes the data volume: everything is gone
-docker image rm ghcr.io/dimfall/dimfall:latest
+docker image rm ghcr.io/dimfall/dimfall:beta
 ```
 
 ## Proxmox

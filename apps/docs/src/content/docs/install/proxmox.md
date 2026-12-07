@@ -13,13 +13,15 @@ starts Dimfall as a systemd service and prints the setup code.
 Run this in a shell **on the Proxmox host** (not in a container):
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/latest/download/proxmox.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh)"
 ```
 
-The installer comes from the same release as the app it installs. To read it before you run it:
+Until 1.0 the installer comes from the main branch, where CI tests it on every change, and it
+installs the newest beta; from 1.0 on, the command fetches it from the latest stable release. To
+read it before you run it:
 
 ```bash
-curl -fsSLO https://github.com/dimfall/dimfall/releases/latest/download/proxmox.sh
+curl -fsSLO https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh
 less proxmox.sh
 bash proxmox.sh
 ```

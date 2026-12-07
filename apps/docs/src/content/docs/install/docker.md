@@ -26,12 +26,13 @@ docker compose up -d
 docker compose logs | grep "Setup code"
 ```
 
-The file you downloaded is short:
+The file you downloaded is short. Until 1.0 every release is a beta, so it uses the `beta` tag;
+from 1.0 on it uses `latest`:
 
 ```yaml title="compose.yml"
 services:
   app:
-    image: ghcr.io/dimfall/dimfall:latest
+    image: ghcr.io/dimfall/dimfall:beta
     restart: unless-stopped
     ports:
       - "8080:8080"

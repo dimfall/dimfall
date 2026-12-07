@@ -1,7 +1,7 @@
 # One service, one volume. Put a reverse proxy in front for https (docs: reverse proxy).
 services:
   app:
-    image: ghcr.io/dimfall/dimfall:latest
+    image: ghcr.io/dimfall/dimfall:beta
     restart: unless-stopped
     ports:
       - "8080:8080"
