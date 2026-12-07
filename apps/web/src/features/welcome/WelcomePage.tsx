@@ -13,6 +13,7 @@ import { PillSelect } from "../../ui/PillSelect.tsx";
 import { imageUrl } from "../../ui/Poster.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
+import { ToastProvider } from "../../ui/Toast.tsx";
 import { KeyHint, useNeedsKey } from "../browse/KeyHint.tsx";
 import { SearchInput, useSearchQuery } from "../browse/SearchBox.tsx";
 import type { GridItem } from "../browse/TitleGrid.tsx";
@@ -134,8 +135,18 @@ function PickCard({
  * The welcome step for a new account: pick what you watch from a poster grid, as
  * Spotify asks for favourite artists. A tap cycles watching, seen and want to watch; a few picks
  * fill Up Next, the profile and the recommendations from the first minute. Skippable.
+ * It is full screen, outside the app frame and so outside its toasts: it brings its own, for the
+ * media server sign-in on the "where" step.
  */
 export function WelcomePage() {
+  return (
+    <ToastProvider>
+      <Welcome />
+    </ToastProvider>
+  );
+}
+
+function Welcome() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [kind, setKind] = useState<"tv" | "movie">("tv");

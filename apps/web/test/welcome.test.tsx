@@ -13,7 +13,6 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { registerMutationDefaults } from "../src/features/tracking/mutations.ts";
 import { nextPick, WelcomePage } from "../src/features/welcome/WelcomePage.tsx";
-import { ToastProvider } from "../src/ui/Toast.tsx";
 
 const popular = {
   tv: [
@@ -97,10 +96,9 @@ function renderPage() {
   registerMutationDefaults(client);
   const root = createRootRoute({
     component: () => (
+      // No ToastProvider: the welcome route is outside the app frame, as in the app.
       <QueryClientProvider client={client}>
-        <ToastProvider>
-          <WelcomePage />
-        </ToastProvider>
+        <WelcomePage />
       </QueryClientProvider>
     ),
   });
