@@ -464,7 +464,8 @@ export function UpNextPage() {
     const box = refocus.current;
     if (!box) return;
     const el = page.current?.querySelector(`[data-flip="${box}"]`);
-    if (!el) refocus.current = null;
+    // Someone already moved on to the finished card (to rate it): focus stays there.
+    if (!el || document.activeElement?.closest("[data-finished]")) refocus.current = null;
     else if (!el.contains(document.activeElement)) {
       el.querySelector<HTMLElement>("[data-mark]")?.focus();
       refocus.current = null;
