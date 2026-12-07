@@ -37,6 +37,21 @@ export default defineConfig({
         alt: "Dimfall",
       },
       favicon: "/favicon.svg",
+      // Google Search Console's and Bing Webmaster Tools' proof that the project owns this site
+      // (sitemap and indexing).
+      head: [
+        {
+          tag: "meta",
+          attrs: {
+            name: "google-site-verification",
+            content: "f_1G0cj90EHs9cwj-TyR4-cGu947ILcpuxzCtOcUYY4",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: { name: "msvalidate.01", content: "1FE77485AAF4E635F966462F0F1D7132" },
+        },
+      ],
       social: [{ icon: "github", label: "Source code on GitHub", href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/apps/docs/` },
       lastUpdated: false,
