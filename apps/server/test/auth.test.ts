@@ -354,6 +354,25 @@ describe("review hardening", () => {
     await b.core.stop();
   });
 
+  test("with a public address set, signing in on the local address still works; another site does not", async () => {
+    const b = await boot({ PUBLIC_URL: "https://tv.example.test" });
+    await b.json("POST", "/api/v1/setup", { ...ADMIN, code: b.code });
+    const signIn = (url: string, origin: string) =>
+      b.app.request(url, {
+        method: "POST",
+        // A browser that was signed in before sends cookies; Better Auth checks the Origin then.
+        headers: { "content-type": "application/json", origin, cookie: "dimfall.session=old" },
+        body: JSON.stringify({ username: ADMIN.username, password: ADMIN.password }),
+      });
+    const local = "http://192.168.1.20:8080";
+    expect((await signIn(`${local}/api/auth/sign-in/username`, local)).status).toBe(200);
+    const pub = "https://tv.example.test";
+    expect((await signIn(`${local}/api/auth/sign-in/username`, pub)).status).toBe(200);
+    const evil = "https://evil.example";
+    expect((await signIn(`${local}/api/auth/sign-in/username`, evil)).status).toBe(403);
+    await b.core.stop();
+  });
+
   test("Better Auth's admin endpoints are closed over HTTP", async () => {
     const { json, core, admin } = await withAdmin();
     const [id] = core.authService.adminIds();
