@@ -23,3 +23,6 @@ overrides:
   seroval: 1.6.11
   # Through the docs' API snippets (starlight-openapi, httpsnippet), build time only; drop once it moves on.
   form-data: 4.0.6
+  # The PWA build's precache globbing (vite-plugin-pwa, workbox-build pins glob 11), build time only;
+  # drop once workbox-build moves on.
+  workbox-build>glob: ^14.0.6
