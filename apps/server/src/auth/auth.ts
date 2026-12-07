@@ -267,7 +267,14 @@ export function createAuth({
     appName: PRODUCT_NAME,
     secret: authSecret(secretKey),
     baseURL: publicUrl,
-    trustedOrigins: publicUrl ? [publicUrl] : [],
+    // The public address, and the address a request came in on, as checkOrigin does for the API:
+    // someone who set a public address can still sign in on the local one (http://192.168.x.y).
+    // Another site's Origin never equals our own host, so cross-site requests stay refused.
+    trustedOrigins: (request) => {
+      const origins = publicUrl ? [publicUrl] : [];
+      if (request) origins.push(new URL(request.url).origin);
+      return origins;
+    },
     basePath: "/api/auth",
     database: drizzleAdapter(db, { provider: "sqlite", schema: authSchema }),
     telemetry: { enabled: false },
@@ -420,6 +427,8 @@ export function createAuth({
     advanced: {
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       useSecureCookies: publicUrl?.startsWith("https://") ?? false,
+      // The Origin check always runs, tests included (Better Auth turns it off under NODE_ENV=test).
+      disableOriginCheck: false,
     },
     plugins: [
       admin({ defaultRole: ROLES.member, adminRoles: [ROLES.admin] }),

@@ -181,6 +181,18 @@ describe("picking what you watch", () => {
     expect(prefs[0]).toEqual({ onboarded: true });
   });
 
+  test("watching on a connected media server leads straight to linking it", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(
+      await screen.findByText("Watch on Home Jellyfin? Link your account", { exact: false }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Link your account" }));
+    expect(await screen.findByRole("heading", { name: "Where do you watch?" })).toBeInTheDocument();
+    expect(statuses).toEqual([]);
+    expect(prefs[0]).toEqual({ onboarded: true });
+  });
+
   test("skipping saves nothing but is remembered", async () => {
     const user = userEvent.setup();
     const router = renderPage();

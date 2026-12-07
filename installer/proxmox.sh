@@ -97,7 +97,7 @@ User=${APP}
 WorkingDirectory=${APP_DIR}
 Environment=DATA_DIR=${DATA_DIR}
 Environment=PORT=8080
-Environment=NODE_OPTIONS=--max-old-space-size=192 --disable-warning=ExperimentalWarning
+Environment="NODE_OPTIONS=--max-old-space-size=192 --disable-warning=ExperimentalWarning"
 ExecStart=/usr/bin/node server.mjs
 Restart=on-failure
 RestartSec=3
@@ -223,7 +223,12 @@ create_container() {
   msg "Looking for the Debian 13 template"
   pveam update >/dev/null
   local template
-  template="$(pveam available --section system | awk '/debian-13-standard/ {print $2}' | sort -V | tail -1)"
+  # The list holds a template per architecture (amd64, arm64): take the host's own, or the
+  # container cannot run its init ("Exec format error").
+  local arch
+  arch="$(dpkg --print-architecture)"
+  template="$(pveam available --section system |
+    awk -v arch="_${arch}." '/debian-13-standard/ && index($2, arch) {print $2}' | sort -V | tail -1)"
   [ -n "${template}" ] || die "No Debian 13 template found"
   pveam list local | grep -q "${template}" || pveam download local "${template}"
 
@@ -231,7 +236,7 @@ create_container() {
   pct create "${ctid}" "local:vztmpl/${template}" \
     --hostname "${APP}" --memory "${ram}" --cores 1 \
     --rootfs "${storage}:${disk}" --net0 "${net}" \
-    --unprivileged 1 --features nesting=0 --onboot 1
+    --unprivileged 1 --features nesting=1 --onboot 1
   pct start "${ctid}"
   sleep 5
   local copy
@@ -239,7 +244,9 @@ create_container() {
   own_source > "${copy}"
   pct push "${ctid}" "${copy}" /root/proxmox.sh --perms 0755
   rm -f "${copy}"
-  pct exec "${ctid}" -- env RELEASE_URL="${RELEASE_URL}" bash /root/proxmox.sh --in-container
+  # The host's locale is not in the fresh container; apt must not ask anything.
+  pct exec "${ctid}" -- env LC_ALL=C.UTF-8 LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive \
+    RELEASE_URL="${RELEASE_URL}" bash /root/proxmox.sh --in-container
 }
 
 main() {

@@ -33,6 +33,7 @@ import { Segmented } from "../../ui/Segmented.tsx";
 import { Select } from "../../ui/Select.tsx";
 import { keys as queryKeys } from "../tracking/keys.ts";
 import { BigNumber, DropZone, PosterMosaic, ReviewLink, SourceTiles } from "./ImportParts.tsx";
+import { MediaHint } from "./MediaHint.tsx";
 import { type ExportFile, ReadError, readExport } from "./read.ts";
 import {
   type ImportApi,
@@ -342,6 +343,8 @@ export function ImportPage({ api = serverApi }: { api?: ImportApi }) {
             </p>
           )}
           <p className="t-meta text-ink-muted">{m.import_private()}</p>
+          {/* No file at all: a Jellyfin, Emby or Plex account brings its history by itself. */}
+          <MediaHint />
         </section>
       )}
 

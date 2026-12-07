@@ -16,6 +16,7 @@ import { Skeleton } from "../../ui/Skeleton.tsx";
 import { KeyHint, useNeedsKey } from "../browse/KeyHint.tsx";
 import { SearchInput, useSearchQuery } from "../browse/SearchBox.tsx";
 import type { GridItem } from "../browse/TitleGrid.tsx";
+import { MediaHint } from "../import/MediaHint.tsx";
 import { turnOnPush } from "../notifications/turnOnPush.ts";
 import { MyPlex } from "../settings/MyPlex.tsx";
 import { COUNTRIES } from "../shell/countries.ts";
@@ -268,6 +269,18 @@ export function WelcomePage() {
     await navigate({ to: "/import", replace: true });
   }
 
+  /** The admin connects a media server in Manage: this step is done too. */
+  async function toManage() {
+    setSaving(true);
+    try {
+      const prefs = await api.PATCH("/me/preferences", { body: { onboarded: true } });
+      if (prefs.data) client.setQueryData(keys.preferences, prefs.data);
+    } finally {
+      setSaving(false);
+    }
+    await navigate({ to: "/manage", hash: "media", replace: true });
+  }
+
   if (step !== "pick") {
     return (
       <div className="app-glow min-h-dvh bg-ground text-ink">
@@ -334,6 +347,12 @@ export function WelcomePage() {
               {m.welcome_import()}
             </button>
           </p>
+          {/* Watching on a media server: its history comes along once linked, on the "where" step. */}
+          <MediaHint
+            disabled={saving}
+            onLink={() => void finish(false)}
+            onConnect={() => void toManage()}
+          />
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center">

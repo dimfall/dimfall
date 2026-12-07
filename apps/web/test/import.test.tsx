@@ -319,6 +319,33 @@ const history = JSON.stringify([
 ]);
 
 describe("the import page", () => {
+  test("a media server points the way: link my account, or for the admin, connect one", async () => {
+    const servers: { id: string; kind: string; name: string; link: null }[] = [
+      { id: "11111111-1111-4111-8111-111111111111", kind: "jellyfin", name: "Home", link: null },
+    ];
+    const server = setupServer(
+      http.get("*/api/v1/instance", () => HttpResponse.json({ mode: "selfhosted" })),
+      http.get("*/api/v1/me/media-servers", () => HttpResponse.json({ servers })),
+      http.get("*/api/auth/get-session", () =>
+        HttpResponse.json({ user: { id: "a", name: "Robin", role: "admin" }, session: {} }),
+      ),
+    );
+    server.listen();
+    try {
+      const first = renderPage(fakeApi());
+      const link = await screen.findByRole("link", { name: "Link your account" });
+      expect(link).toHaveAttribute("href", "/settings#import");
+      expect(screen.getByText(/Watch on Home\?/)).toBeInTheDocument();
+      first.unmount();
+      servers.length = 0;
+      renderPage(fakeApi());
+      const connect = await screen.findByRole("link", { name: "Connect a media server" });
+      expect(connect).toHaveAttribute("href", "/manage#media");
+    } finally {
+      server.close();
+    }
+  });
+
   test("pick a file, see what is in it, import, and see what happened", async () => {
     const api = fakeApi();
     const user = userEvent.setup();
