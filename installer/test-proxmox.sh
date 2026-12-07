@@ -32,6 +32,8 @@ case "$1" in
 esac
 FAKE
 printf '#!/usr/bin/env bash\n' > "${work}/bin/sleep"
+# The fake reads FAKE_ARCH when it runs, not now.
+# shellcheck disable=SC2016
 printf '#!/usr/bin/env bash\necho "${FAKE_ARCH:-amd64}"\n' > "${work}/bin/dpkg"
 chmod +x "${work}/bin/"*
 
