@@ -1,0 +1,63 @@
+---
+title: Bring your history
+description: How importing works in Dimfall, what is matched, and how to undo an import.
+sidebar:
+  order: 1
+  label: How importing works
+---
+
+Open **Settings → Import** and choose **Bring your history from another app** (a new account is
+offered the same in its welcome step), then pick where you come from.
+
+| From | What you pick | What comes along | Page |
+| --- | --- | --- | --- |
+| Trakt | The export ZIP, or the JSON files in it | Series, films, ratings, watchlist | [Trakt](/importing/trakt/) |
+| TV Time | `gdpr-data.zip`, or the CSV files in it | Series and films | [TV Time](/importing/tv-time/) |
+| Netflix | The viewing activity CSV | What you watched | [Netflix](/importing/netflix/) |
+| Letterboxd | The export ZIP | Films, diary, ratings, watchlist | [Letterboxd](/importing/letterboxd/) |
+| IMDb | Ratings or list CSV files | Ratings and lists | [IMDb](/importing/imdb/) |
+| Simkl | The JSON backup (ZIP or JSON) | Series, films, anime, ratings, plan to watch | [Simkl](/importing/simkl/) |
+| Dimfall | The export of another Dimfall | Viewings, ratings, reactions, reviews, statuses, lists | [Dimfall](/importing/dimfall/) |
+| Anything else | Any CSV, mapped column by column | Episodes, films and series | [Any CSV](/importing/csv/) |
+
+Serializd and JustWatch have no export of their own that Dimfall reads yet; use
+[Any CSV](/importing/csv/) for what you can get out of them.
+
+![The import result: viewings, titles, ratings and watchlist counts, the posters that came in, and Undo this import](../../../assets/screenshots/import-done.png)
+
+## How it works
+
+1. **The file is read in your browser.** Only the viewings, ratings and watchlist go to the server;
+   the file itself is never uploaded. A ZIP may hold up to 500 files and 300 MB unpacked.
+2. **You see what is in it** before anything is saved: how many viewings, ratings and watchlist
+   titles, and how many entries cannot be used (for example a row without a title).
+3. **Titles are matched on TMDB**, by their IDs where the file has them (TMDB, IMDb or TVDB),
+   otherwise by name and year. Episodes are found by season and number.
+4. **Import.** It runs in steps you can follow, and **Stop** halts it.
+
+The result lists what was added, what was already there, and what was not added, with the reason:
+titles or episodes TMDB does not know, dates that do not fit, and viewings you removed earlier.
+
+## Importing twice adds nothing
+
+Run an import again at any time: what is already here is not added twice. A viewing you deleted
+earlier is not brought back by a new import.
+
+## Undo
+
+**Undo this import** removes the viewings that import added. Ratings and your watchlist stay as
+they are. **Bring them back** restores them.
+
+## Media servers
+
+With a media server linked ([Integrations](/integrations/overview/)), tick **Also mark as played on
+…** before you import to mark the imported history as played there too. What is already played
+there keeps its own date and count. This continues in the background.
+
+## Dates
+
+Exports write dates in many ways: `2021-01-01 18:33:17`, ISO 8601, seconds or milliseconds since
+1970, and local formats such as `27/11/2026`. Dimfall reads all of them; for local formats it looks
+at the whole column to tell day-first from month-first. A date before 1950 or after tomorrow counts
+as no date. A year alone (`2026`) is not a date either. In a CSV, a viewing whose date is there but cannot be
+read is left out and counted on the last screen, so you can check the column, or map no date.

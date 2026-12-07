@@ -1,0 +1,11 @@
+/*
+ * Add-on "System fonts": the device's own fonts instead of Bricolage Grotesque and Atkinson
+ * Hyperlegible Next. Browsers only download a font that is used, so with this add-on the theme
+ * fetches no font files at all. Import it after the theme.
+ */
+
+:root {
+  --df-font-display: system-ui, sans-serif;
+  --df-font-body: system-ui, sans-serif;
+  --df-display-stretch: 100%;
+}

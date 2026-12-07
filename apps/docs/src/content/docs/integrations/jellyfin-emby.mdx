@@ -1,0 +1,89 @@
+---
+title: Jellyfin and Emby
+description: Connect Jellyfin or Emby so what people watch there is tracked in Dimfall.
+sidebar:
+  order: 2
+---
+
+Connect the server once as an admin; then each person is linked to their own user there. Their
+history comes in once, and from then on what they play is added every five minutes.
+
+## 1. Connect the server (admin)
+
+1. In Jellyfin or Emby, as an administrator: **Dashboard → API Keys → +**, name it `Dimfall`, and
+   copy the key.
+2. In Dimfall: **Settings → Manage → Media servers**, choose Jellyfin or Emby, enter its address
+   on your network (for example `http://192.168.1.20:8096`) and the key, and connect.
+3. The server shows its name and version, and **Working**.
+
+A connected Jellyfin server can also let people sign in to Dimfall with their Jellyfin account:
+see [Sign in with Jellyfin or OIDC](/first-steps/sign-in-with-jellyfin-or-oidc/).
+
+![Settings → Manage → Media servers, with a connected Jellyfin server and two linked people](../../../assets/screenshots/manage-media-servers.png)
+
+## 2. Link people
+
+Either way, each Jellyfin or Emby user can be linked to one person here.
+
+- **The admin links them:** next to each person, pick their user on the server.
+- **People link themselves:** in **Settings → Import** (Bring your history), with their username
+  and password on that server. The password goes to the media server once to check it is them; it
+  is never stored or logged, and the session it opens there is closed right away. After two wrong
+  passwords in a quarter of an hour, Dimfall stops trying, below the server's own lockout.
+
+While the history comes in, the link shows "Bringing the history in…".
+
+## What comes in
+
+| | Jellyfin | Emby |
+| --- | --- | --- |
+| History | Every played film and episode. With the **Playback Reporting** plugin or **Jellystat**, every viewing with its own date and time; without them, the last played date (none for items marked played in bulk) | Every played film and episode, with the last played date |
+| New viewings | Every five minutes, or within seconds with a [webhook](/integrations/webhooks/) | The same |
+| Now playing | On Up Next while someone plays | The same |
+| Pick up where you left off | Half-watched episodes and films on Up Next, with a progress bar | The same |
+
+Titles are matched on TMDB by the IDs the server knows. What cannot be matched waits in the
+**unmatched queue** in Manage → Media servers: **Choose** the right title once and it counts for
+everyone on that server, now and for every later viewing. **Try again** or **Leave out** are the
+other choices.
+
+## Jellystat (Jellyfin only)
+
+[Jellystat](https://github.com/CyferShepard/Jellystat) records every session on your Jellyfin server
+from the day you installed it, often long before Playback Reporting. Dimfall can read it so that old
+viewings get their real dates and times.
+
+1. In Jellystat, open **Settings → API Keys** and add a key. Copy it.
+2. In Dimfall, open **Manage → Media servers**, find your Jellyfin server and its **Jellystat**
+   section. Paste Jellystat's address (for example `http://192.168.1.10:3000`) and the key, then
+   **Connect**. It is kept only when Jellystat answers.
+3. Press **Import history from Jellystat again** to bring in everyone who is already linked.
+
+If Jellystat cannot be reached later, imports carry on without it and the section shows what went
+wrong. Nothing is removed in that case.
+
+## Writing marks back
+
+Each person can turn on **Also mark on (server name)** in Settings. What they then mark as watched
+in Dimfall is marked played on the server too, with the date they gave, and an undo marks it
+unplayed. Imports and viewings that came from the server are never sent back, so nothing echoes.
+
+An import can also mark everything as played on the server: tick **Also mark as played on …**
+before you import. What is already played there keeps its own date and count.
+
+## Unlinking and disconnecting
+
+Unlinking a person keeps their viewings; what waits in the unmatched queue for them is dropped.
+Disconnecting the server keeps every viewing already recorded, and drops the links and the queue.
+
+## Importing again
+
+After an update changes how a history is read, viewings already imported stay as they were. On
+your server card in Settings choose **Import my history again** (an admin can do it for anyone in
+Manage, **Import again**). The whole history is read again with the current rules: viewings from
+this server that it no longer gives are removed, missing ones are added, the rest stays. Viewings
+you added yourself, from files or from another server stay, and one you deleted stays deleted. The
+unmatched queue for that person is rebuilt. Running it twice changes nothing the second time.
+
+The design is in
+[ADR 0007](https://github.com/dimfall/dimfall/blob/main/docs/adr/0007-jellyfin-integration.md).

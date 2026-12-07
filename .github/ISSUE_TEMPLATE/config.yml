@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A question or help with setting it up
+    url: https://github.com/dimfall/dimfall/discussions/categories/q-a
+    about: Ask in Discussions. Others may have had the same question.
+  - name: A security problem
+    url: https://github.com/dimfall/dimfall/security/advisories/new
+    about: Report it privately, not in an issue (see SECURITY.md).
+  - name: Documentation
+    url: https://github.com/dimfall/dimfall/blob/main/docs/README.md
+    about: Installing, configuration, backups and how it is built.

@@ -1,0 +1,23 @@
+# Categories for the release notes GitHub generates from merged pull requests (ADR 0015: notes
+# are written per pull request and collected at the tag). A pull request goes under the first
+# category whose label it has; the labels are set up with the repository.
+changelog:
+  exclude:
+    labels: [skip-changelog]
+  categories:
+    - title: Breaking changes
+      labels: [breaking]
+    - title: Database migrations
+      labels: [migration]
+    - title: New
+      labels: [feature]
+    - title: Fixes
+      labels: [fix, bug]
+    - title: Integrations
+      labels: [integration]
+    - title: Documentation
+      labels: [docs]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ["*"]

@@ -1,0 +1,39 @@
+name: An idea
+description: Something you would like the app to do.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Some things are settled on purpose (no ads, no paywall, no telemetry, everything works without integrations); [CONTRIBUTING.md](https://github.com/dimfall/dimfall/blob/main/CONTRIBUTING.md) lists them. To talk an idea through before it becomes an issue, start a thread in [Discussions](https://github.com/dimfall/dimfall/discussions/categories/ideas).
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The situation and what you are trying to do, more than the solution you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How you do it today
+      description: A workaround, another app, or not at all.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea (optional)
+      description: How it could work. A sketch or a screenshot of another app is welcome.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where you use it
+      options:
+        - My own server
+        - Not yet
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched the existing issues and discussions for this idea.
+          required: true

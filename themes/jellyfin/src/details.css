@@ -1,0 +1,771 @@
+/*
+ * The title page, composed like Dimfall's own: the backdrop runs full width under the header and
+ * dims into the ground like the house lights going down; the poster lifts out of it on the left;
+ * beside it the title (its logo when there is one), a quiet line of facts, the genres as chips and
+ * one amber Play pill. Everything below sits on the plain ground.
+ *
+ * Jellyfin paints the backdrop of a title page into the page-wide backdrop layer
+ * (.backdropContainer) when the window is at least 1000 px wide, and leaves #itemBackdrop as an
+ * empty window onto it; on phones it paints #itemBackdrop itself. The DOM of the top part changed
+ * in 10.11 (the ribbon moved inside .detailPagePrimaryContainer, the poster out of .infoWrapper),
+ * so the rules name both.
+ */
+
+:root {
+  /* The title page: the hero's height, how far the title block reaches up into it, the poster. */
+  --df-hero: clamp(24rem, 70vh, 48rem);
+  --df-reach: clamp(9rem, 22vh, 13rem);
+  --df-poster: clamp(9rem, 14vw, 15rem);
+  /* How much of the poster rises above the title block, into the backdrop. */
+  --df-lift: 0.62;
+  --df-gutter: max(var(--df-space-6), 3.3vw);
+  --df-column: calc(var(--df-gutter) + var(--df-poster) + var(--df-space-10));
+}
+
+/*
+ * A title without a backdrop (a collection, a person) has no picture to rise into: no empty hero,
+ * the poster and the title start just under the header, side by side.
+ */
+:root:not(:has(.backgroundContainer.withBackdrop)) {
+  --df-hero: 5.5rem;
+  --df-reach: 0rem;
+  --df-lift: 0;
+}
+
+/* The scrim: the ground rising from below, a shade from the reading side, and the header's edge. */
+.itemBackdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to top,
+      var(--df-ground) 0%,
+      color-mix(in srgb, var(--df-ground) 78%, transparent) 22%,
+      color-mix(in srgb, var(--df-ground) 20%, transparent) 52%,
+      transparent 72%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--df-ground) 82%, transparent) 0%,
+      color-mix(in srgb, var(--df-ground) 35%, transparent) 38%,
+      transparent 62%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--df-ground) 55%, transparent),
+      transparent 9rem
+    );
+}
+
+[dir="rtl"] .itemBackdrop::after {
+  background-image:
+    linear-gradient(
+      to top,
+      var(--df-ground) 0%,
+      color-mix(in srgb, var(--df-ground) 78%, transparent) 22%,
+      color-mix(in srgb, var(--df-ground) 20%, transparent) 52%,
+      transparent 72%
+    ),
+    linear-gradient(
+      to left,
+      color-mix(in srgb, var(--df-ground) 82%, transparent) 0%,
+      color-mix(in srgb, var(--df-ground) 35%, transparent) 38%,
+      transparent 62%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--df-ground) 55%, transparent),
+      transparent 9rem
+    );
+}
+
+.itemBackdrop,
+.backdropImageFadeIn {
+  /* Jellyfin fades backdrops in over 800 ms; the app's slowest system transition is 350 ms. */
+  animation-duration: var(--df-duration-slow);
+  animation-timing-function: var(--df-ease-standard);
+}
+
+/* The title: the app's large title, condensed; two lines at most instead of one cut short. */
+.nameContainer .itemName:not(.originalTitle, .subtitle),
+.nameContainer h1.parentName {
+  font: var(--df-type-large-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-large-title);
+  color: var(--df-ink);
+  white-space: normal;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.nameContainer .itemName.subtitle {
+  font: var(--df-type-row-title);
+  color: var(--df-ink);
+}
+
+.nameContainer h3.parentName,
+.itemName.originalTitle {
+  font: var(--df-type-row-title);
+  color: var(--df-ink-muted);
+}
+
+/* The facts line: muted, in the meta size, the rating box outlined, the score amber. */
+.itemMiscInfo {
+  color: var(--df-ink-muted);
+  column-gap: var(--df-space-1);
+}
+
+.itemMiscInfo .mediaInfoItem {
+  font: var(--df-type-secondary);
+}
+
+.mediaInfoOfficialRating {
+  border: 1px solid var(--df-field-edge);
+  border-radius: var(--df-radius-sm);
+  padding: 0 var(--df-space-2);
+  color: var(--df-ink);
+  font: var(--df-type-meta);
+  font-weight: 700;
+}
+
+.starIcon,
+.ratingbutton-icon-withrating,
+.playstatebutton-icon-played {
+  color: var(--df-accent);
+}
+
+.itemDetailsGroup .label,
+.detailsGroupItem > .label,
+.tagline {
+  color: var(--df-ink-muted);
+}
+
+.tagline {
+  font: var(--df-type-row-title);
+  font-style: italic;
+  margin-block: 0 var(--df-space-3);
+}
+
+/* The overview: the app's body size, at a line length made for reading. */
+.overview {
+  color: var(--df-ink);
+  font: var(--df-type-body);
+  max-inline-size: 68ch;
+}
+
+/*
+ * Play (or Resume) is the one main action: an amber pill that says what it does, next to its icon
+ * (the word is the button's own title). The rest stay quiet round icons that light up on hover.
+ */
+.mainDetailButtons {
+  gap: var(--df-space-2);
+  flex-wrap: wrap;
+}
+
+.mainDetailButtons .detailButton {
+  margin: 0 !important;
+}
+
+.mainDetailButtons .detailButton.btnPlay {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+  border-radius: var(--df-radius-full);
+  padding-inline: var(--df-space-5) var(--df-space-6) !important;
+  min-block-size: var(--df-size-mark);
+  margin-inline-end: var(--df-space-2) !important;
+}
+
+.mainDetailButtons .detailButton.btnPlay .detailButton-content {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--df-space-2);
+}
+
+.mainDetailButtons .detailButton.btnPlay .detailButton-content::after {
+  content: attr(title);
+}
+
+.mainDetailButtons .detailButton.btnPlay[title] .detailButton-content::after {
+  content: none;
+}
+
+.mainDetailButtons .detailButton.btnPlay[title]::after {
+  content: attr(title);
+  font: var(--df-type-label);
+  margin-inline-start: var(--df-space-2);
+}
+
+.mainDetailButtons .detailButton.btnPlay[title] {
+  flex-direction: row;
+  align-items: center;
+}
+
+.mainDetailButtons .detailButton.btnPlay:hover,
+.mainDetailButtons .detailButton.btnPlay:focus {
+  background-color: var(--df-heat-4);
+  color: var(--df-on-accent);
+}
+
+.mainDetailButtons .detailButton:not(.btnPlay) {
+  border-radius: var(--df-radius-full);
+  background-color: color-mix(in srgb, var(--df-raised) 70%, transparent);
+  color: var(--df-ink);
+  min-inline-size: var(--df-size-mark);
+  min-block-size: var(--df-size-mark);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .detailButton:not(.btnPlay):hover {
+    background-color: var(--df-raised-2);
+  }
+}
+
+.emby-button.detailFloatingButton {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.layout-tv .emby-button.detailFloatingButton:focus {
+  background-color: var(--df-ink);
+  color: var(--df-on-ink);
+}
+
+/* Genres, directors and studios: links as quiet chips; genres first, as in the app. */
+.itemDetailsGroup {
+  margin-block-start: var(--df-space-4);
+}
+
+.detailsGroupItem {
+  align-items: baseline;
+  margin-block: var(--df-space-2);
+}
+
+.detailsGroupItem .content a,
+.itemDetailsGroup a.button-link {
+  display: inline-block;
+  padding: 0.2em 0.75em;
+  margin: 0 var(--df-space-1) var(--df-space-1) 0;
+  border-radius: var(--df-radius-full);
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+  text-decoration: none;
+  font: var(--df-type-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detailsGroupItem .content a:hover,
+  .itemDetailsGroup a.button-link:hover {
+    background-color: var(--df-raised-2);
+    color: var(--df-ink);
+  }
+}
+
+/* The commas between the chips go; each chip is its own item. */
+.detailsGroupItem > :last-child {
+  font-size: 0;
+}
+
+/*
+ * The order under the title: the tagline and overview first, then genres and people, then the
+ * technical choices (version, audio, subtitles), which Jellyfin puts first.
+ */
+#itemDetailPage .detailSection {
+  display: flex;
+  flex-direction: column;
+}
+
+#itemDetailPage .detailSection > * {
+  order: 4;
+}
+
+#itemDetailPage .detailSection > .detailSectionContent {
+  order: 1;
+}
+
+#itemDetailPage .detailSection > .itemDetailsGroup {
+  order: 2;
+}
+
+#itemDetailPage .detailSection > .trackSelections {
+  order: 3;
+  margin-block-start: var(--df-space-4);
+}
+
+/* Video, audio and subtitle choices: small fields in a row. */
+.trackSelections .selectContainer {
+  margin-block-end: var(--df-space-2);
+}
+
+/*
+ * Jellyfin draws these fields with no room inside, so a field's text touches its edge. Every value
+ * gets the same inset: a choice you can change sits in its field with room around the text and
+ * clear of the arrow, and a fixed one (a single track, drawn without an edge) starts at the same
+ * place, so the values still line up in one column.
+ */
+#itemDetailPage .trackSelections .selectContainer .detailTrackSelect {
+  padding-block: 0.25em;
+  padding-inline: 0.75em 2.2em;
+}
+
+/* Sections (seasons, episodes, cast, more like this) with the app's section titles. */
+.detailVerticalSection .sectionTitle,
+#itemDetailPage .sectionTitle {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+/* A collection's films line up with its title, not one gutter further in. */
+#itemDetailPage .collectionItems .padded-left {
+  padding-inline-start: 0;
+}
+
+.listItem-overview,
+.listItem .listItemBodyText.secondary {
+  color: var(--df-ink-muted);
+}
+
+.detailTableBodyRow-shaded:nth-child(even) {
+  background-color: var(--df-bar);
+}
+
+/* Episodes: the still as a 16:9 card with the poster radius, the title in the row-title size. */
+#itemDetailPage .listItem-largeImage {
+  border-radius: var(--df-radius-lg);
+  padding: var(--df-space-2);
+}
+
+#itemDetailPage .listItemImage-large {
+  border-radius: var(--df-radius-md);
+  overflow: hidden;
+}
+
+#itemDetailPage .listItem-largeImage .listItemBodyText:not(.secondary) {
+  font: var(--df-type-row-title);
+}
+
+/*
+ * From 800 px wide (a tablet across, a computer, a TV) a season's episodes are a grid of stills,
+ * as in the app's season view: the still with its watched check and progress, then the number and
+ * title, the runtime and rating, two lines of the story and the row's buttons. Narrower, they stay
+ * Jellyfin's list. Needs :has(); without it the list stays.
+ */
+@media (min-width: 50em) {
+  #childrenContent > .itemsContainer.vertical-list:has(> .listItem-largeImage) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--df-space-6) var(--df-space-5);
+    padding-inline-end: 0;
+  }
+
+  #childrenContent > .vertical-list > .listItem-largeImage {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border-radius: var(--df-radius-md);
+    /* Jellyfin clips list rows; a still's focus ring is drawn outside it. */
+    overflow: visible;
+  }
+
+  #childrenContent > .vertical-list > .listItem-largeImage > .listItem-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    block-size: 100%;
+  }
+
+  #childrenContent .listItem-largeImage .listItemImage-large {
+    inline-size: 100% !important;
+    block-size: auto !important;
+    aspect-ratio: 16 / 9;
+    margin: 0 !important;
+    background-size: cover;
+    box-shadow: inset 0 0 0 1px var(--df-poster-edge);
+  }
+
+  #childrenContent .listItem-largeImage .listItemBody {
+    padding: var(--df-space-3) var(--df-space-1) 0;
+    flex-grow: 1;
+  }
+
+  #childrenContent .listItem-largeImage .listItemBodyText:not(.secondary) {
+    font: var(--df-type-row-title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-block-end: var(--df-space-1);
+  }
+
+  #childrenContent .listItem-largeImage .listItemMediaInfo {
+    font: var(--df-type-meta);
+    color: var(--df-ink-muted);
+    gap: var(--df-space-3);
+    flex-wrap: wrap;
+  }
+
+  /* The end time is for the episode playing now; in a grid of a whole season it is noise. */
+  #childrenContent .listItem-largeImage .endsAt {
+    display: none;
+  }
+
+  #childrenContent .listItem-largeImage .listItem-overview {
+    font: var(--df-type-secondary);
+    color: var(--df-ink-muted);
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-block-start: var(--df-space-2);
+  }
+
+  #childrenContent .listItem-largeImage .listItem-overview p {
+    margin: 0;
+  }
+
+  /* The buttons in a quiet row under the text, the first one lined up with it. */
+  #childrenContent .listItem-largeImage .listViewUserDataButtons {
+    display: flex;
+    align-items: center;
+    gap: var(--df-space-1);
+    padding-block-start: var(--df-space-2);
+    margin-inline-start: calc(-1 * var(--df-space-2));
+  }
+
+  #childrenContent .listItem-largeImage .listItemButton {
+    color: var(--df-ink-muted);
+  }
+
+  #childrenContent .listItem-largeImage .listItemButton .playstatebutton-icon-played,
+  #childrenContent .listItem-largeImage .listItemButton .ratingbutton-icon-withrating {
+    color: var(--df-accent);
+  }
+
+  #childrenContent .listItem-largeImage .listItem-bottomoverview {
+    display: none;
+  }
+
+  /* The play button on the still; with a mouse it shows when the still is pointed at or focused. */
+  #childrenContent .listItem-largeImage .listItemImageButton {
+    background-color: color-mix(in srgb, var(--df-ground) 55%, transparent);
+    color: var(--df-ink);
+    transition: opacity var(--df-duration-fast) var(--df-ease-standard);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #childrenContent .listItem-largeImage .listItemImageButton {
+      opacity: 0;
+    }
+
+    #childrenContent .listItem-largeImage:hover .listItemImageButton,
+    #childrenContent .listItem-largeImage:focus-within .listItemImageButton {
+      opacity: 1;
+    }
+  }
+
+  #childrenContent .listItem-largeImage .listItemImageButton:hover,
+  #childrenContent .listItem-largeImage .listItemImageButton:focus {
+    background-color: var(--df-accent);
+    color: var(--df-on-accent);
+    transform: none;
+  }
+
+  #childrenContent .listItem-largeImage:hover,
+  #childrenContent .listItem-largeImage:focus {
+    background: none;
+  }
+
+  /* Keyboard and TV focus: the still gets the amber ring, as a poster does. */
+  #childrenContent .listItem-largeImage:focus-visible {
+    outline: none !important;
+  }
+
+  #childrenContent .listItem-largeImage:focus-visible .listItemImage-large,
+  .layout-tv #childrenContent .listItem-largeImage:focus .listItemImage-large {
+    outline: 3px solid var(--df-accent);
+    outline-offset: 3px;
+  }
+
+  /* In the TV layout the focused episode is its still with the ring, not a raised row. */
+  .layout-tv #childrenContent .listItem-largeImage:focus {
+    background: none;
+    box-shadow: none;
+  }
+
+  .layout-tv #childrenContent .listItem-largeImage:focus .listItemBodyText:not(.secondary) {
+    color: var(--df-accent);
+  }
+}
+
+/* Cast and crew: the photo fills its card; faces sit high in a portrait frame. */
+#castContent .cardImageContainer,
+#guestCastContent .cardImageContainer {
+  background-position: center 30%;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Desktop, with the backdrop (Jellyfin shows it from 1000 px wide): the composed hero.
+ * ------------------------------------------------------------------------------------------- */
+@media (min-width: 62.5em) {
+  /* The page starts under the header, so the backdrop runs to the top edge (Jellyfin 12 keeps a
+     spacer the height of its header above the page). */
+  .MuiAppBar-root + div:has(+ main #itemDetailPage:not(.hide)) {
+    display: none;
+  }
+
+  .layout-desktop #itemDetailPage {
+    padding-top: 0 !important;
+  }
+
+  .layout-desktop #itemDetailPage .itemBackdrop {
+    block-size: var(--df-hero);
+  }
+
+  /*
+   * On the title page the backdrop layer is barely dimmed (the scrim above does the dimming where
+   * text sits); elsewhere Jellyfin's own dimming stays.
+   */
+  /* The backdrop layer is as tall as the hero, so the whole picture shows in it. */
+  .layout-desktop:has(#itemDetailPage:not(.hide)) .backdropContainer {
+    block-size: var(--df-hero);
+  }
+
+  .layout-desktop:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
+    background-color: var(--df-ground);
+    opacity: 0.12;
+  }
+
+  /*
+   * Below the hero the page is the plain ground, so text never sits on artwork. The wrapper is
+   * pulled up into the hero by the title block's reach and is see-through there.
+   */
+  .layout-desktop #itemDetailPage .detailPageWrapperContainer {
+    position: relative;
+    margin-block-start: calc(-1 * var(--df-reach));
+    background-color: transparent;
+    background-attachment: scroll;
+    background-image: linear-gradient(
+      to bottom,
+      transparent var(--df-reach),
+      var(--df-ground) var(--df-reach)
+    );
+  }
+
+  /* 10.11 and later: the poster and the title block side by side, the details under the title. */
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer {
+    display: grid;
+    grid-template-columns: var(--df-poster) minmax(0, 1fr);
+    column-gap: var(--df-space-10);
+    padding-inline: var(--df-gutter);
+    background: none;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailImageContainer {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailImageContainer .card {
+    position: relative;
+    float: none;
+    inset: auto;
+    inline-size: 100%;
+    max-inline-size: none;
+    margin: calc(-1 * var(--df-lift) * var(--df-poster)) 0 0;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailRibbon,
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer.detailRibbon {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailPagePrimaryContent {
+    grid-column: 2;
+    grid-row: 2;
+    padding: var(--df-space-6) 0 0;
+  }
+
+  .layout-desktop #itemDetailPage .infoWrapper {
+    padding: 0;
+    flex: none;
+    inline-size: 100%;
+  }
+
+  .layout-desktop #itemDetailPage .mainDetailButtons {
+    margin: var(--df-space-4) 0 0;
+    justify-content: flex-start;
+  }
+
+  .layout-desktop #itemDetailPage .detailPageSecondaryContainer {
+    padding-inline: var(--df-gutter);
+  }
+
+  /* 10.10: the ribbon is the container itself, the poster inside it, the details in their own. */
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer.detailRibbon {
+    display: block;
+    padding-inline: var(--df-column) var(--df-gutter);
+    position: relative;
+  }
+
+  .layout-desktop
+    #itemDetailPage
+    .detailPagePrimaryContainer.detailRibbon
+    .detailImageContainer
+    .card {
+    position: absolute !important;
+    inset-inline-start: var(--df-gutter);
+    top: calc(-1 * var(--df-lift) * var(--df-poster));
+    inline-size: var(--df-poster);
+    max-inline-size: none;
+    transform: none;
+  }
+
+  .layout-desktop #itemDetailPage .detailPageContent {
+    /* Inside the secondary container, which already has the gutter. */
+    padding-inline: calc(var(--df-column) - var(--df-gutter)) 0;
+  }
+
+  .layout-desktop #itemDetailPage .detailPageContent > .detailPagePrimaryContent {
+    padding-inline: 0;
+  }
+
+  /* The rails (cast, more like this) run full width; Next Up, the seasons or episodes and a
+     collection's films stay in the column beside the poster, as from 10.11 on (the poster is
+     lifted out of the flow and would overlap them). */
+  .layout-desktop
+    #itemDetailPage
+    .detailPageContent
+    > :not(.detailPagePrimaryContent, .collectionItems, .nextUpSection, #childrenCollapsible) {
+    margin-inline-start: calc(var(--df-gutter) - var(--df-column));
+  }
+
+  /*
+   * The title logo stands where the title would, above the facts line, and the written title
+   * steps back for sighted readers only (screen readers still read it). Needs :has(); without
+   * it Jellyfin's own logo placement stays.
+   */
+  @supports selector(:has(*)) {
+    .layout-desktop #itemDetailPage .detailLogo {
+      display: none;
+    }
+
+    .layout-desktop #itemDetailPage:has(.nameContainer > .parentNameLast) .detailLogo:not(.hide) {
+      display: block;
+      position: absolute;
+      inset-inline: var(--df-column) auto;
+      top: calc(var(--df-hero) - var(--df-reach) - var(--df-logo-h) - var(--df-space-4));
+      inline-size: min(34rem, 42vw);
+      block-size: var(--df-logo-h);
+      background-position: left bottom;
+      z-index: 1;
+      pointer-events: none;
+      --df-logo-h: clamp(5.5rem, 15vh, 9rem);
+    }
+
+    [dir="rtl"] .layout-desktop #itemDetailPage .detailLogo {
+      background-position: right bottom;
+    }
+
+    .layout-desktop
+      #itemDetailPage:has(.detailLogo:not(.hide)):has(.nameContainer > .parentNameLast)
+      .nameContainer
+      > .parentNameLast {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+/* No banner (Settings → Display) or no backdrop at all: the title block keeps its own space. */
+.noBackdropTransparency .detailPagePrimaryContainer,
+.noBackdropTransparency .detailPageSecondaryContainer {
+  background-color: transparent;
+}
+
+.layout-tv .detailRibbon {
+  background: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Phones: Jellyfin paints the backdrop into #itemBackdrop; it runs to the top edge under the
+ * header and fades into the ground, the poster and title over its foot.
+ * ------------------------------------------------------------------------------------------- */
+.layout-mobile #itemDetailPage {
+  padding-top: 0 !important;
+}
+
+.layout-mobile #itemDetailPage .itemBackdrop {
+  margin-top: 0;
+  block-size: min(58vh, 32rem);
+  background-position: center 30%;
+}
+
+.layout-mobile #itemDetailPage .detailPagePrimaryContainer,
+.layout-mobile #itemDetailPage .detailRibbon {
+  background: none;
+}
+
+.layout-mobile #itemDetailPage .detailPageWrapperContainer {
+  position: relative;
+  margin-top: -7rem;
+}
+
+.layout-mobile #itemDetailPage .detailImageContainer .card {
+  box-shadow: var(--df-shadow-poster);
+  filter: none;
+  border-radius: var(--df-radius-md);
+}
+
+.layout-mobile #itemDetailPage .nameContainer .itemName:not(.originalTitle, .subtitle),
+.layout-mobile #itemDetailPage .nameContainer h1.parentName {
+  font: var(--df-type-large-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.layout-mobile #itemDetailPage .mainDetailButtons {
+  justify-content: flex-start;
+}
+
+/* The poster lifted over the backdrop (the one other place a shadow is allowed). */
+.detailImageContainer .cardScalable {
+  box-shadow: var(--df-shadow-poster);
+}
+
+/* On phones the title block reads from the start edge like everything else, and wraps. */
+.layout-mobile #itemDetailPage .nameContainer,
+.layout-mobile #itemDetailPage .itemMiscInfo,
+.layout-mobile #itemDetailPage .itemName {
+  text-align: start;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+/* The series name over a season or an episode is a link; it reads as a title, underlined on hover. */
+.nameContainer .button-link {
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nameContainer .button-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--df-accent);
+  }
+}

@@ -1,0 +1,90 @@
+name: Something does not work
+description: A bug, a crash, or something that behaves differently from what you expect.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. A few notes first:
+        - A **security problem**? Do not report it here: see [SECURITY.md](https://github.com/dimfall/dimfall/blob/main/SECURITY.md).
+        - A problem with **Jellyfin, Emby, Plex, Tautulli, Seerr, Sonarr or Radarr**? The integration form asks what helps there.
+        - A **question** about setting it up? [Discussions](https://github.com/dimfall/dimfall/discussions) is the better place.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. See …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where in the app
+      options:
+        - Up Next or marking
+        - Calendar or notifications
+        - Search, Discover or a title page
+        - Library, diary, ratings or reviews
+        - Statistics or the year in review
+        - Friends, lists or comments
+        - Import or export
+        - Setup, accounts or Manage
+        - Installing, offline or updates
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where it runs
+      options:
+        - My own server, with Docker
+        - My own server, with the Proxmox installer
+        - My own server, from the release tarball or source
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown on the About page, or in the image tag.
+      placeholder: e.g. 1.0.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: And whether you use it in the browser or installed as an app.
+      placeholder: e.g. Pixel 8, Chrome 131, installed as an app
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log (self-hosted, optional)
+      description: |
+        `docker compose logs` or `journalctl -u dimfall`, around the moment it happened. Logs never contain passwords or tokens, but they can contain titles and usernames: leave out what you would rather keep private.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, a short screen recording, or what you already tried.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched the existing issues and this is not one of them.
+          required: true

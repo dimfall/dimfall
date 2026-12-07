@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!-- Unraid template (Community Applications). -->
+<Container version="2">
+  <Name>Dimfall</Name>
+  <Repository>ghcr.io/dimfall/dimfall:latest</Repository>
+  <Registry>https://github.com/dimfall/dimfall/packages</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/dimfall/dimfall/issues</Support>
+  <Project>https://github.com/dimfall/dimfall</Project>
+  <Overview>A tracker for films and series: Up Next, a calendar, a diary, ratings, statistics, imports from Trakt, TV Time, Simkl, Netflix, Letterboxd and IMDb, friends, and optional Jellyfin, Emby and Plex tracking. Open the web UI, read the setup code from the container log, and follow the wizard.</Overview>
+  <Category>MediaApp:Video Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/dimfall/dimfall/main/apps/web/public/icon-512.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <!-- The image runs as uid 1000 (the node user): the appdata folder must be writable by it. -->
+  <Config Name="Web UI port" Target="8080" Default="8080" Mode="tcp" Description="The port the app listens on." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/dimfall" Mode="rw" Description="The database, backups and the secret key. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dimfall</Config>
+  <Config Name="TMDB key" Target="TMDB_API_KEY" Default="" Mode="" Description="Optional: your free TMDB key. It can also be entered in the setup wizard or in Manage." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Public address" Target="PUBLIC_URL" Default="" Mode="" Description="Optional: the address people use, such as https://tv.example.com. It can also be set in the wizard." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Trusted proxies" Target="TRUSTED_PROXIES" Default="" Mode="" Description="Optional: the address of your reverse proxy, when you use one." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Log level" Target="LOG_LEVEL" Default="info" Mode="" Description="info, warn, error or debug." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
+</Container>

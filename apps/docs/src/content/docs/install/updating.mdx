@@ -1,0 +1,79 @@
+---
+title: Updating
+description: Update Dimfall on Docker or Proxmox, get told when a release is out, and follow the beta channel.
+sidebar:
+  order: 4
+---
+
+Both ways of installing follow GitHub's latest release, which is the newest stable one. Read the
+release notes first: they say at the top when a release changes the database.
+
+## Docker
+
+In the folder with `compose.yml`:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+## Proxmox
+
+Inside the container:
+
+```bash
+bash /root/proxmox.sh update
+```
+
+It downloads the latest release, stops the service, keeps the release it replaces as
+`/opt/dimfall.previous`, and starts the new one. When the new release does not report ready within
+30 seconds, it puts the previous release back and starts that again.
+
+## What happens on the first start of a new version
+
+When a release brings database changes (migrations), the app first makes a **pre-update backup**
+of both databases, the secret key and the profile photos in the `backups` folder, then migrates.
+The last three pre-update backups are kept. Going back to the version you ran before means restoring that backup with the `restore` command:
+see [Rolling back an update](/backup/restore/#rolling-back-an-update).
+
+## Being told when a release is out
+
+The update check is off until an admin switches it on, in the setup wizard or in
+**Settings → Manage → Updates**. Once a day the server then asks GitHub for the newest release, and
+Manage shows when one is out, with its notes and a warning when it changes the database. It sends
+nothing about your server or the people on it; it is the only call to GitHub the app makes. A
+public instance has no update check: its operator updates it.
+
+![Settings → Manage → Updates, with a newer release available](../../../assets/screenshots/manage-updates.png)
+
+Updates shows the version this server runs, when it last checked, and a **Check now** button.
+
+Every admin also gets one notification when a newer version is out ("Dimfall 1.4.0 is available"),
+once per version, with a link to Updates. It reaches your phone or other channels the same way as
+other notifications; choose **Not at all** for **When** under Settings → Notifications to keep it in the bell. A
+beta is announced only when you follow the beta channel.
+
+## The beta channel
+
+Betas are published as GitHub pre-releases (`1.3.0-beta.1`) and arrive first, with rough edges.
+
+| Install | How to run a beta |
+| --- | --- |
+| Docker | Use the image tag `beta` (or an exact one such as `1.3.0-beta.1`) instead of `latest` in `compose.yml` |
+| Proxmox | `RELEASE_URL=https://github.com/dimfall/dimfall/releases/download/v1.3.0-beta.1/dimfall.tar.gz bash /root/proxmox.sh update` |
+| Update check | Choose **Beta too** under Which releases |
+
+The `beta` tag never moves `latest`. To go back to stable, wait for the next stable release that is
+higher than the beta: going back to a lower version needs the pre-update backup.
+
+## Checking what you downloaded
+
+Every release carries checksums and build provenance:
+
+```bash
+sha256sum -c SHA256SUMS
+gh attestation verify dimfall.tar.gz --repo dimfall/dimfall
+gh attestation verify oci://ghcr.io/dimfall/dimfall:latest --repo dimfall/dimfall
+```
+
+How releases are made is in
+[engineering §9](https://github.com/dimfall/dimfall/blob/main/docs/engineering.md#9-releases).

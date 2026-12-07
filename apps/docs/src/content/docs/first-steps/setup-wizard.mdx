@@ -1,0 +1,98 @@
+---
+title: The setup wizard
+description: The first start of a new Dimfall server, the TMDB key and the settings an admin finds in Manage.
+sidebar:
+  order: 1
+---
+
+A new server takes no sign-ins until its first account exists. That account is made in the setup
+wizard, protected by a one-time code that only someone with access to the server can read.
+
+## 1. The setup code
+
+Open the server's address. The browser goes to the wizard and asks for the **setup code**. It is
+printed by the Proxmox installer, and in the server log:
+
+```bash
+docker compose logs | grep "Setup code"                    # Docker
+journalctl -u dimfall | grep "Setup code" | tail -1        # Proxmox, in the container
+```
+
+Each start before the wizard is finished prints a new code, and only the newest one works. After a
+few wrong codes the wizard asks you to wait a few minutes.
+
+![The setup wizard's first step, asking for the setup code](../../../assets/screenshots/wizard-code.png)
+
+## 2. The admin account
+
+Name, username, an optional e-mail address and a password of at least 10 characters. The username
+is what you sign in with; 3 to 32 letters, digits, dots or underscores. The e-mail address is only
+needed for password reset by e-mail.
+
+This person manages users, updates and backups. A second admin is a good idea, so a forgotten
+password never locks the server: see
+[How do I make someone else an admin?](/help/faq/#how-do-i-make-someone-else-an-admin). If you are
+locked out anyway, `reset-admin` on the server makes a reset link
+([I forgot the admin password](/help/faq/#i-forgot-the-admin-password)).
+
+## 3. The address
+
+- **Public address:** the address people type in the browser, such as `https://tv.example.com`.
+  Links, invitations and sign-in with passkeys use it. If you have no domain yet, enter the address
+  you use now (`http://192.0.2.15:8080`) and change it later.
+- **Trusted proxies** (optional): only when you run a reverse proxy, its address. See
+  [HTTPS and the reverse proxy](/reverse-proxy/overview/).
+- **Check for updates:** whether the server may ask GitHub once a day for a newer release
+  ([Updating](/install/updating/#being-told-when-a-release-is-out)).
+
+## 4. Titles
+
+Paste a TMDB key (below), or leave the field empty and add it later. The wizard tries the key at
+the end, right after it creates your account and signs you in (step 5). A key TMDB does not accept
+is not kept: the wizard says so, and **Continue** takes you on; add a working key in Manage.
+
+## 5. Ready
+
+Look the choices over once more and create the account. You are signed in right away.
+
+Next: [Using Dimfall](/using/up-next/).
+
+## The TMDB key
+
+Search, Discover, title pages and air dates need a free key from TMDB, which the server uses on
+everyone's behalf; TMDB never sees who asks.
+
+1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup), then open
+   **Settings → API** and request a key for personal use.
+2. Copy the **API Read Access Token** (the long one starting with `eyJ`); the short API key works
+   too.
+3. Paste it in the wizard's Titles step, or later in **Settings → Manage → Titles (TMDB)**. The app
+   tries the key before it keeps it.
+
+The key is stored encrypted. You can also set it as `TMDB_API_KEY` in the environment; a key
+entered in Manage wins over that one.
+
+## What else is in Manage
+
+**Settings → Manage** is only shown to admins. On your own server it holds:
+
+| Section | What you do there |
+| --- | --- |
+| Friends | Whether everyone on this server is connected ([Friends](/first-steps/friends/)) |
+| Media servers | Jellyfin, Emby and Plex ([Integrations](/integrations/overview/)) |
+| Seerr, Sonarr and Radarr | Requests and what is on the server ([Seerr, Sonarr and Radarr](/integrations/seerr-sonarr-radarr/)) |
+| Accounts | Everyone with an account: make admin or remove admin, block, delete, send a password reset mail or make a reset link |
+| Server | The public address and the trusted proxies |
+| Titles (TMDB) | The TMDB key |
+| Updates | The update check |
+| Invitations | Invitation links for new accounts ([Inviting people](/first-steps/inviting-people/)) |
+| System | The version, health, background jobs and failing jobs ([Troubleshooting](/help/troubleshooting/)) |
+| Backups | The backup list, Run backup now, the backup hour and how many to keep ([Backups](/backup/backups/)) |
+
+A setting fixed by an environment variable is shown as set by the environment; change it there.
+
+## A public instance
+
+On a server started with `MODE=public` the wizard makes the **operator account** instead, and
+then people sign up by themselves. The operator page has the numbers, the sign-up switch and
+account cap, and the legal details for the privacy statement.

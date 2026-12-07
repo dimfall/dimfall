@@ -1,0 +1,75 @@
+# Publishes the documentation site (apps/docs, engineering §12) to GitHub Pages with each stable
+# release, so the docs always describe the release people download. Betas do not move it. Run it by
+# hand (Actions tab, or `gh workflow run docs.yml -f ref=v1.2.0`) to publish again, for example
+# after fixing a typo on main.
+#
+# Settings → Pages takes "GitHub Actions" as the source. Without a domain the site lives at
+# https://<owner>.github.io/<repo>/. With one, set the repository variable DOCS_DOMAIN (for example
+# docs.example.com) and the same name as the custom domain under Settings → Pages: the site then
+# lives at the root of that host.
+name: Docs
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The tag or branch to publish from
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - name: Where the site lives
+        env:
+          DOCS_DOMAIN: ${{ vars.DOCS_DOMAIN }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          if [ -n "$DOCS_DOMAIN" ]; then
+            echo "DOCS_SITE=https://$DOCS_DOMAIN" >> "$GITHUB_ENV"
+            echo "DOCS_BASE=/" >> "$GITHUB_ENV"
+          else
+            echo "DOCS_SITE=https://${OWNER,,}.github.io" >> "$GITHUB_ENV"
+            echo "DOCS_BASE=/$REPO" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the site (fails on a broken link)
+        run: pnpm docs:build
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/docs/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish to GitHub Pages
+      id-token: write # prove the deployment came from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

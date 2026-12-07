@@ -1,0 +1,17 @@
+# One service, one volume. Put a reverse proxy in front for https (docs: reverse proxy).
+services:
+  app:
+    image: ghcr.io/dimfall/dimfall:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - app-data:/data
+    environment:
+      # TMDB_API_KEY: your free key from themoviedb.org (titles, posters, air dates)
+      # PUBLIC_URL: https://tv.example.com
+      # TRUSTED_PROXIES: 172.18.0.0/16
+      LOG_LEVEL: info
+
+volumes:
+  app-data:

@@ -1,0 +1,111 @@
+/*
+ * Jellyfin's TV layout (chosen on TVs, or under Settings → Display → Display mode): everything is
+ * read from a sofa and moved with a remote, so what has focus must be unmistakable from across
+ * the room. The focused poster grows a little and wears a thick amber ring with a soft glow; the
+ * focused button or tab fills amber; the focused row in a list is raised with an amber edge. Text
+ * is a quarter larger (Jellyfin's own TV size, which the theme's sizes follow) and the secondary
+ * text stays bright enough to read at a distance. No blur on TVs: their browsers are slow at it,
+ * so the header and the drawer are solid.
+ */
+
+/* Solid bars: cheaper on a TV and easier to read past. */
+.layout-tv .skinHeader-withBackground:not(.osdHeader, .semiTransparent),
+.layout-tv .mainDrawer,
+.layout-tv .actionSheet:not(.dialog-fullscreen) {
+  background-color: var(--df-bar);
+  backdrop-filter: none;
+}
+
+.layout-tv .skinHeader-withBackground:not(.osdHeader, .semiTransparent) {
+  background-image: none;
+}
+
+.layout-tv .skinHeader-withBackground:not(.osdHeader, .semiTransparent)::before {
+  content: none;
+}
+
+/* The focused poster: Jellyfin's lift, timed by the tokens, with an amber ring and a glow. */
+.layout-tv .card.show-animation .cardBox {
+  transition: transform var(--df-duration-base) var(--df-ease-standard);
+}
+
+.layout-tv .card.show-animation:focus > .cardBox {
+  transform: scale(1.08);
+}
+
+.layout-tv .card:focus .cardScalable {
+  outline: 0.2em solid var(--df-accent);
+  outline-offset: 0.2em;
+  box-shadow: 0 0 2.5em color-mix(in srgb, var(--df-accent) 28%, transparent);
+}
+
+.layout-tv .card:focus .cardText {
+  color: var(--df-ink);
+}
+
+.layout-tv .card:focus .cardText-first {
+  color: var(--df-accent);
+}
+
+/* Buttons, icon buttons and tabs: filled amber when focused, with the dark ink on it. */
+.layout-tv .emby-button:focus,
+.layout-tv .paper-icon-button-light:focus,
+.layout-tv .mainDetailButtons .detailButton:not(.btnPlay):focus,
+.layout-tv .emby-tab-button:focus {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.layout-tv .mainDetailButtons .detailButton.btnPlay:focus {
+  background-color: var(--df-ink);
+  color: var(--df-on-ink);
+}
+
+.layout-tv .paper-icon-button-light.show-focus:focus {
+  transform: scale(1.15);
+}
+
+/* Rows in lists, menus and the drawer: raised, with an amber edge on the reading side. */
+.layout-tv .listItem:focus,
+.layout-tv .actionSheetMenuItem:focus,
+.layout-tv .navMenuOption:focus {
+  background-color: var(--df-raised-2);
+  box-shadow: inset 0.25em 0 0 var(--df-accent);
+  outline: none !important;
+}
+
+[dir="rtl"] .layout-tv .listItem:focus,
+[dir="rtl"] .layout-tv .actionSheetMenuItem:focus,
+[dir="rtl"] .layout-tv .navMenuOption:focus {
+  box-shadow: inset -0.25em 0 0 var(--df-accent);
+}
+
+/* Fields: the text off the edge, and the amber edge thicker when focused. */
+.layout-tv .emby-select-withcolor {
+  padding-inline-start: var(--df-space-3);
+}
+
+.layout-tv .emby-input:focus,
+.layout-tv .emby-select-withcolor:focus,
+.layout-tv .emby-textarea:focus {
+  box-shadow: 0 0 0 2px var(--df-accent);
+}
+
+/* Readable at a distance: secondary text a little larger and never dimmer than the muted ink. */
+.layout-tv .cardText-secondary,
+.layout-tv .listItem .secondary,
+.layout-tv .itemMiscInfo .mediaInfoItem {
+  font-size: 1.05em;
+  opacity: 1;
+}
+
+/* The section titles carry the rows: a little more room above each. */
+.layout-tv .homeSectionsContainer .verticalSection {
+  margin-block-end: var(--df-space-8);
+}
+
+/* A title page on a TV: the backdrop dims into the ground under the title, as on a computer. */
+.layout-tv #itemDetailPage .detailPagePrimaryContainer,
+.layout-tv #itemDetailPage .detailPageSecondaryContainer {
+  background: none;
+}

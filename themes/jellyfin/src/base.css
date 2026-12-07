@@ -1,0 +1,171 @@
+/*
+ * The page itself: the graphite ground, ink text, the two typefaces and a visible focus ring.
+ * Jellyfin's own stylesheets come first; this file only recolours and retypes, it does not move
+ * anything, so every control stays where Jellyfin put it.
+ */
+
+html,
+.backgroundContainer,
+.dialog,
+.nowPlayingPlaylist,
+.nowPlayingContextMenu {
+  background-color: var(--df-ground);
+}
+
+html,
+.skinHeader {
+  color: var(--df-ink);
+}
+
+html {
+  font-family: var(--df-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* With backdrops on, the page lets the artwork through behind a dimmed ground. */
+.backgroundContainer.withBackdrop {
+  background-color: var(--df-scrim);
+  background-color: color-mix(in srgb, var(--df-ground) 88%, transparent);
+}
+
+/* Headings and screen titles in the display face, condensed, as in the app. */
+h1,
+h2,
+.sectionTitle,
+.pageTitle,
+.formDialogHeaderTitle {
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+h3 {
+  font-weight: 700;
+}
+
+.sectionTitle-cards {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+/* Secondary text: the muted ink, 7:1 on the ground (Jellyfin's 50 % white is below AA). */
+.cardText-secondary,
+.fieldDescription,
+.guide-programNameCaret,
+.listItem .secondary,
+.nowPlayingBarSecondaryText,
+.programSecondaryTitle,
+.secondaryText,
+.checkboxListLabel,
+.inputLabel,
+.inputLabelUnfocused,
+.paperListLabel,
+.textareaLabelUnfocused,
+.selectLabelUnfocused {
+  color: var(--df-ink-muted);
+}
+
+/* Amber is kept for what is active or important now; links are ink with an underline. */
+.button-link {
+  color: var(--df-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--df-field-edge);
+  text-underline-offset: 0.2em;
+}
+
+.button-link:hover {
+  text-decoration-color: var(--df-accent);
+}
+
+.button-flat:hover,
+.metadataSidebarIcon,
+.upNextDialog-countdownText,
+.buttonActive {
+  color: var(--df-accent);
+}
+
+.buttonActive {
+  color: var(--df-accent) !important;
+}
+
+::selection {
+  background-color: var(--df-accent-soft);
+  color: var(--df-ink);
+}
+
+/* Scrollbars: thin, raised on the ground. */
+* {
+  scrollbar-color: var(--df-raised-2) transparent;
+}
+
+::-webkit-scrollbar-track-piece {
+  background-color: var(--df-ground);
+}
+
+::-webkit-scrollbar-thumb:horizontal,
+::-webkit-scrollbar-thumb:vertical {
+  background-color: var(--df-raised-2);
+  border-radius: var(--df-radius-full);
+}
+
+/*
+ * Keyboard focus: Jellyfin removes the outline from its buttons and only shows focus in the TV
+ * layout, so the ring comes back for everyone who moves with the keyboard. Cards keep Jellyfin's
+ * own focus frame, recoloured in cards.css; fields show focus with their amber edge (controls.css).
+ */
+a:focus-visible,
+button:not(.card):focus-visible,
+[tabindex]:not(.card):focus-visible,
+.emby-button:not(.card):focus-visible,
+.paper-icon-button-light:focus-visible,
+.emby-tab-button:focus-visible,
+.navMenuOption:focus-visible,
+.listItem:focus-visible {
+  outline: 2px solid var(--df-accent) !important;
+  outline-offset: 2px;
+}
+
+.listItem:focus {
+  background-color: var(--df-raised);
+}
+
+.listItem:hover {
+  background-color: var(--df-hover);
+}
+
+.listItem-border {
+  border-color: var(--df-hairline) !important;
+}
+
+.infoBanner {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-lg);
+}
+
+.mediaInfoText {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-sm);
+}
+
+.progressring-spiner {
+  border-color: var(--df-accent);
+}
+
+.emby-collapsible-button {
+  border-color: var(--df-hairline);
+}
+
+.collapseContent,
+.paperList,
+.visualCardBox,
+.appfooter,
+.playlistSectionButton {
+  background-color: var(--df-surface-card);
+}
+
+.paperList {
+  border-radius: var(--df-radius-lg);
+}

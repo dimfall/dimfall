@@ -1,0 +1,45 @@
+{
+  "name": "Tracker motion",
+  "version": 1,
+  "duration": {
+    "instant": "100ms",
+    "fast": "150ms",
+    "base": "250ms",
+    "slow": "350ms",
+    "celebrate": "700ms",
+    "stagger": "30ms",
+    "pulse": "1400ms"
+  },
+  "ease": {
+    "standard": "cubic-bezier(0.2, 0, 0, 1)",
+    "enter": "cubic-bezier(0, 0, 0, 1)",
+    "exit": "cubic-bezier(0.3, 0, 1, 1)"
+  },
+  "spring": {
+    "snappy": {
+      "stiffness": 500,
+      "damping": 35
+    },
+    "gentle": {
+      "stiffness": 300,
+      "damping": 30
+    },
+    "bouncy": {
+      "stiffness": 400,
+      "damping": 18
+    }
+  },
+  "choreography": {
+    "markEpisode": "fill + check scale 0.7 to 1 over instant (enter), a ring leaves the button once; text exit 100-200ms (8px up, exit); next episode enters 200-350ms (from 12px, fast, enter); progress bar 250ms (standard). Undo reverses direction; a new tap interrupts the running one.",
+    "spoilerReveal": "veil and title cross-fade over base (standard)",
+    "toast": "enter from 24px over base (enter); leave over fast (exit), then visibility hidden; 6s, paused on hover or focus",
+    "posterToTitle": "the tapped poster morphs into the title page's poster over slow (standard) through a shared view-transition name; the page's parts then rise from 12px over base (enter), starting at instant and 30ms (stagger) apart, at most three; the backdrop fades up over base; back runs it in reverse; with reduced motion only a fast cross-fade",
+    "swipeToMark": "touch and pen only: the row follows the finger over a gold layer whose check scales 0.7 to 1; past 35% of the width (at most 140px) a haptic tick, and on release the row slides out and the mark choreography runs; short of it, it returns over base (standard)",
+    "listChange": "a row that leaves fades and lifts 8px over fast (exit); the rows below move into place by transform (FLIP) on spring.gentle, so a second change mid-move continues from the current position and speed; new rows enter from 8px over base (enter); with reduced motion only the fades remain",
+    "seasonFinished": "the card springs in on spring.bouncy and can be caught mid-flight; fourteen dots in the four heat tints burst at different distances over celebrate; then the season's rating rises inside the card from 12px over base (enter); dismiss lifts it away over fast (exit); with reduced motion a fast cross-fade, no burst",
+    "sheetDrag": "the sheet follows the finger; on release the finger's velocity goes into spring.snappy: a flick closes at the flick's speed, a slow pull short of a third springs back; a finger that stopped 50ms before lifting has no flick; the page behind scales to 0.96 and dims in step; with reduced motion a fast fade",
+    "ratePop": "the star under the finger pops on spring.snappy at each half step, with a haptic tick; the chosen reaction springs from the press while the others settle back and dim; with reduced motion only the fill changes",
+    "story": "the year in review is a full-screen story: cards slide 12px and cross-fade over base (enter); the big number springs up on spring.gentle; segments fill over the card's time; tap right or left for next or back, hold to pause; with reduced motion cards only cross-fade and never move on by themselves",
+    "screenEnter": "first visit of a screen: its sections rise from 12px over base (enter), each 30ms (stagger) after the one before, at most three; tab switches cross-fade over fast only"
+  }
+}

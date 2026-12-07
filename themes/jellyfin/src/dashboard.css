@@ -1,0 +1,127 @@
+/* The dashboard and the other React (MUI) screens; their colours come from jellyfin-vars.css. */
+
+/* MUI sets its font on each component; the doubled class wins whichever stylesheet loads last. */
+.MuiTypography-root.MuiTypography-root,
+.MuiButtonBase-root.MuiButtonBase-root,
+.MuiInputBase-root.MuiInputBase-root,
+.MuiFormLabel-root.MuiFormLabel-root,
+.MuiTableCell-root.MuiTableCell-root,
+.MuiMenuItem-root.MuiMenuItem-root,
+.MuiChip-root.MuiChip-root,
+.MuiAlert-message.MuiAlert-message,
+.MuiTooltip-tooltip.MuiTooltip-tooltip {
+  font-family: var(--df-font-body);
+}
+
+.MuiTypography-h1.MuiTypography-h1,
+.MuiTypography-h2.MuiTypography-h2,
+.MuiTypography-h3.MuiTypography-h3,
+.MuiTypography-h4.MuiTypography-h4 {
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+}
+
+.MuiButton-root.MuiButton-root,
+.MuiChip-root.MuiChip-root {
+  border-radius: var(--df-radius-full);
+}
+
+.MuiPaper-root.MuiPaper-rounded {
+  border-radius: var(--df-radius-xl);
+}
+
+.MuiOutlinedInput-root.MuiOutlinedInput-root {
+  background-color: var(--df-field);
+  border-radius: var(--df-radius-lg);
+}
+
+.MuiOutlinedInput-notchedOutline.MuiOutlinedInput-notchedOutline {
+  border-color: var(--df-field-edge);
+}
+
+.Mui-focusVisible {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 2px;
+}
+
+/* The 10.10 dashboard and the settings pages that are still Jellyfin's own HTML. */
+.dashboardFooter {
+  color: var(--df-ink-muted);
+}
+
+.dashboardSection .sectionTitle {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.wizardStartForm,
+.ui-corner-all,
+.ui-shadow {
+  background-color: var(--df-surface-card);
+}
+
+.localnav .emby-button,
+div[data-role="controlgroup"] a.ui-btn-active {
+  border-radius: var(--df-radius-full);
+}
+
+div[data-role="controlgroup"] a.ui-btn-active {
+  background-color: var(--df-raised);
+  color: var(--df-accent);
+}
+
+/*
+ * Jellyfin 10.10's MUI screens take their colours from JavaScript, not from the `--jf-` properties,
+ * so the main ones are set here as well (the same values 10.11 and 12 get from jellyfin-vars.css).
+ */
+.MuiAppBar-root.MuiAppBar-root,
+.MuiDrawer-paper.MuiDrawer-paper {
+  background-color: var(--df-bar);
+  color: var(--df-ink);
+}
+
+.MuiListItemButton-root.Mui-selected,
+.MuiMenuItem-root.Mui-selected {
+  background-color: var(--df-raised);
+}
+
+.MuiListItemButton-root.Mui-selected .MuiListItemIcon-root,
+.MuiListItemButton-root.Mui-selected .MuiListItemText-primary {
+  color: var(--df-accent);
+}
+
+.MuiListItemAvatar-root .MuiAvatar-root.MuiAvatar-root {
+  background-color: var(--df-raised-2);
+  color: var(--df-ink);
+}
+
+.MuiButton-containedPrimary.MuiButton-containedPrimary {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.MuiButton-containedPrimary.MuiButton-containedPrimary:hover {
+  background-color: var(--df-heat-4);
+}
+
+.MuiButton-textPrimary.MuiButton-textPrimary,
+.MuiButton-outlinedPrimary.MuiButton-outlinedPrimary,
+.MuiTab-root.Mui-selected,
+.MuiCheckbox-root.Mui-checked,
+.MuiRadio-root.Mui-checked,
+.MuiSwitch-switchBase.Mui-checked,
+.MuiCircularProgress-root.MuiCircularProgress-root,
+.MuiFormLabel-root.Mui-focused {
+  color: var(--df-accent);
+}
+
+.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track,
+.MuiTabs-indicator.MuiTabs-indicator,
+.MuiLinearProgress-bar.MuiLinearProgress-bar {
+  background-color: var(--df-accent);
+}
+
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--df-accent);
+}

@@ -1,0 +1,88 @@
+/*
+ * Home. Dimfall's start screen is about what to watch now, so the home screen opens under a low
+ * warm light (the same dusk as the sign-in page), the libraries become a short row of banners, and
+ * Continue Watching is the one large rail: its cards a size up, so the first thing you see is
+ * where you left off. The other rails keep Jellyfin's sizes.
+ */
+
+/* The dusk: a faint amber glow from the top edge, on the layer behind every page. */
+html:has(#indexPage:not(.hide)) .backgroundContainer:not(.withBackdrop) {
+  background-image: radial-gradient(
+    ellipse 80% 60% at 25% -15%,
+    var(--df-accent-soft),
+    transparent 70%
+  );
+}
+
+/* Section titles: the app's section title, with room above, and the "see all" chevron quiet. */
+.homeSectionsContainer .sectionTitle-cards {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+.homeSectionsContainer .verticalSection {
+  margin-block-end: var(--df-space-6);
+}
+
+.sectionTitleTextButton .material-icons {
+  color: var(--df-ink-muted);
+}
+
+/* The libraries: short banners instead of full 16:9 cards. */
+.homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"])
+  .cardPadder-overflowBackdrop {
+  padding-bottom: 42%;
+}
+
+/*
+ * Jellyfin draws each library's name into its picture, and writes it under it again. With a
+ * picture the name under it steps back for sighted readers only (the picture's link carries the
+ * name for screen readers, and the text stays in the page); a library without a picture keeps
+ * it. The add-on library-names.css brings the names back.
+ */
+.homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"]):has(
+    .cardImageContainer.coveredImage
+  )
+  .cardText {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"]):has(
+    .cardImageContainer.coveredImage
+  )
+  .cardBox-bottompadded {
+  margin-block-end: var(--df-space-3) !important;
+}
+
+/*
+ * Continue Watching: the rail with progress bars that has no "see all" link (Next Up has one). Its
+ * cards are a size up (cards.css: "feature"), about three across on a computer and one and a bit
+ * on a phone. Needs :has() and container queries; without them the rail keeps the thumb size.
+ */
+@supports (width: 1cqi) {
+  .homeSectionsContainer
+    .verticalSection:has(.itemProgressBar):not(:has(.sectionTitleTextButton))
+    .overflowBackdropCard {
+    inline-size: calc(100cqi / var(--df-cols-feature));
+  }
+}
+
+.homeSectionsContainer
+  .verticalSection:has(.itemProgressBar):not(:has(.sectionTitleTextButton))
+  .cardText-first {
+  font: var(--df-type-row-title);
+}
+
+/* Library tabs (Movies: Movies, Suggestions, Favorites…) sit in the header as pills. */
+.headerTabs .emby-tab-button {
+  font: var(--df-type-label);
+}

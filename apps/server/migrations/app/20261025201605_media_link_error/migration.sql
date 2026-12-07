@@ -1,0 +1,1 @@
+ALTER TABLE `media_links` ADD `last_error` text;

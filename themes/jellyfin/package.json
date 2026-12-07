@@ -1,0 +1,18 @@
+{
+  "name": "@dimfall/jellyfin-theme",
+  "description": "Dimfall theme for Jellyfin: custom CSS that gives Jellyfin's web client Dimfall's colours, type and motion.",
+  "version": "0.1.1",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "@fontsource/atkinson-hyperlegible-next": "5.3.0",
+    "esbuild": "0.28.2"
+  }
+}

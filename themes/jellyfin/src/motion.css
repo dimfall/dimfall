@@ -1,0 +1,83 @@
+/*
+ * Motion. One moment of its own: on a title page the poster, the title and the buttons rise into
+ * place, 30 ms apart, the way the app's screens enter (motion tokens, choreography "screenEnter").
+ * Only transform and opacity move. With reduced motion nothing moves: the entrance becomes a short
+ * fade, and Jellyfin's own scaling and sliding on focus and hover stop.
+ */
+
+@keyframes df-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes df-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+#itemDetailPage .detailImageContainer,
+#itemDetailPage .nameContainer,
+#itemDetailPage .mainDetailButtons {
+  /* Backwards, not both: a finished animation must not keep a stacking context on the poster,
+     or the ribbon paints over it. */
+  animation: df-rise var(--df-duration-base) var(--df-ease-enter) backwards;
+}
+
+#itemDetailPage .nameContainer {
+  animation-delay: var(--df-duration-stagger);
+}
+
+#itemDetailPage .mainDetailButtons {
+  animation-delay: calc(2 * var(--df-duration-stagger));
+}
+
+/* Jellyfin's own transitions, timed with the tokens (they run 200 ms "ease-out" by default). */
+.emby-button,
+.paper-icon-button-light {
+  transition-duration: var(--df-duration-fast);
+  transition-timing-function: var(--df-ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #itemDetailPage .detailImageContainer,
+  #itemDetailPage .nameContainer,
+  #itemDetailPage .mainDetailButtons {
+    animation: df-fade var(--df-duration-fast) var(--df-ease-standard) backwards;
+  }
+
+  .itemBackdrop {
+    animation: none;
+  }
+
+  /* Jellyfin waits for this fade to end before it lets the old picture go, so it stays, briefly. */
+  .backdropImageFadeIn {
+    animation-duration: var(--df-duration-instant);
+  }
+
+  /* Focus and hover stop growing: the amber ring and frame show focus instead. */
+  .emby-button,
+  .paper-icon-button-light,
+  .cardBox,
+  .card-hoverable .cardScalable,
+  .skip-button {
+    transition-property: opacity, color, background-color, border-color, outline-color !important;
+  }
+
+  .emby-button.show-focus:focus,
+  .paper-icon-button-light.show-focus:focus,
+  .emby-tab-button.show-focus:focus,
+  .card.show-animation:focus > .cardBox,
+  .card-hoverable:hover .cardScalable,
+  .videoOsdBottom .sliderContainer:hover .mdl-slider-background-flex {
+    transform: none !important;
+  }
+
+  /* The Media Bar plugin's slow zoom into each backdrop. */
+  #slides-container .backdrop.animate,
+  #slides-container .logo.animate {
+    animation: none;
+  }
+}

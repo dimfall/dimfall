@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+/data/
+*.db
+*.db-wal
+*.db-shm
+secret.key
+release/
+e2e/.setup-code
+test-results/
+playwright-report/
+
+# Compiled messages (Paraglide)
+apps/web/src/paraglide/
+
+
+# The Jellyfin theme is published from its committed dist/ (engineering §15).
+!themes/jellyfin/dist/

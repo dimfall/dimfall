@@ -1,0 +1,3 @@
+# Who is asked to review a pull request. The maintainers team of the organisation owns
+# everything; add people or teams per path here as the project grows.
+*  @dimfall/maintainers

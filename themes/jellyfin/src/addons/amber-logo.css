@@ -1,0 +1,9 @@
+/*
+ * Add-on "Amber logo": Jellyfin's own logo in the amber accent instead of the ink colour, in the
+ * header, on the sign-in page, on the splash screen and in the drawer on phones. Import it after
+ * the theme. It follows the accent if you change --df-accent.
+ */
+
+:root {
+  --df-logo: var(--df-accent);
+}

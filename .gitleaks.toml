@@ -1,0 +1,20 @@
+# Secret scan of the tracked files (CI job "secrets"): the default rules, minus the lockfile,
+# whose integrity hashes look like keys, and minus the made-up values the tests use. Each entry
+# below is a known fake; a real key never belongs here.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lockfile hashes and the tests' fake values"
+paths = ['''pnpm-lock\.yaml''']
+regexTarget = "line"
+regexes = [
+  # A JWT whose payload is {"aud":"test"}: the tests' stand-in for a TMDB read token.
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJhdWQiOiJ0ZXN0In0\.''',
+  # The auth secret from the example in RFC 8291 (web push encryption).
+  '''auth: "BTBZMqHH6r4Tts7J_aSIgg"''',
+  # A placeholder API key in the web tests.
+  '''apiKey: "abcdef123456"''',
+  # Not a key: the sign-in buttons listed in the design.
+  '''Password, passkey, OIDC/Jellyfin buttons''',
+]

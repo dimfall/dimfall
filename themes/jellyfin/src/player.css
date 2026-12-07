@@ -1,0 +1,319 @@
+/*
+ * The video player's on-screen controls, the same in Jellyfin 10.10, 10.11 and 12. The picture
+ * stays the picture: the controls sit on soft scrims of the ground's colour (not black bands) at
+ * the top and the foot. The title is set like a title page's, the scrubber is a rounded track
+ * that fills amber, with the chapters as small gaps in it, and Play/Pause is the one amber
+ * button. Menus (subtitles, audio, settings) open as glass sheets (dialogs.css), Skip Intro and
+ * Up Next as glass cards with an amber action.
+ */
+
+/* The scrims: tall and soft, so the controls read on a bright frame without boxing it in. */
+.videoOsdBottom {
+  background: linear-gradient(0deg, var(--df-scrim) 0%, transparent 100%);
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--df-ground) 92%, transparent) 0%,
+    color-mix(in srgb, var(--df-ground) 62%, transparent) 38%,
+    transparent 100%
+  );
+  padding-block-start: 9em;
+}
+
+.skinHeader-withBackground.osdHeader {
+  background: linear-gradient(180deg, var(--df-scrim) 0%, transparent 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--df-ground) 80%, transparent) 0%,
+    color-mix(in srgb, var(--df-ground) 40%, transparent) 50%,
+    transparent 100%
+  );
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--df-ink);
+}
+
+/* What is playing: in the header (Jellyfin puts it there) and over the scrubber. */
+.osdHeader .pageTitle,
+.osdTitle,
+.osdTitleSmall {
+  font: var(--df-type-row-title);
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+.osdTitle {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.osdHeader .headerButton {
+  border-radius: var(--df-radius-full);
+}
+
+.osdMediaInfo,
+.osdSecondaryMediaInfo,
+.osdMediaStatus,
+.osdTimeText,
+.osdPositionText,
+.osdDurationText {
+  color: var(--df-ink-muted);
+}
+
+.osdPositionText,
+.osdDurationText {
+  font: var(--df-type-meta);
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 3.5em;
+}
+
+.osdPositionText {
+  color: var(--df-ink);
+}
+
+.osdDurationText {
+  justify-content: flex-end;
+}
+
+.osdTimeText {
+  font: var(--df-type-meta);
+}
+
+/*
+ * The scrubber: a rounded track (what is buffered a shade lighter), amber up to where you are, a
+ * round amber thumb with a dark ring that grows a little under the pointer, and the track a little
+ * thicker. Chapters are small dark gaps across the track.
+ */
+.videoOsdBottom .mdl-slider-background-flex {
+  block-size: 0.3em;
+  margin-block-start: -0.15em;
+  border-radius: var(--df-radius-full);
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--df-ink) 16%, transparent);
+  transition: transform var(--df-duration-fast) var(--df-ease-standard);
+}
+
+.videoOsdBottom .mdl-slider-background-upper {
+  background-color: color-mix(in srgb, var(--df-ink) 30%, transparent);
+}
+
+.videoOsdBottom .sliderContainer:hover .mdl-slider-background-flex {
+  transform: scaleY(1.6);
+}
+
+.videoOsdBottom .mdl-slider::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--df-ground);
+  transition: transform var(--df-duration-fast) var(--df-ease-standard);
+}
+
+.videoOsdBottom .mdl-slider::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--df-ground);
+  transition: transform var(--df-duration-fast) var(--df-ease-standard);
+}
+
+.videoOsdBottom .sliderMarkerContainer {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.videoOsdBottom .sliderMarker,
+.videoOsdBottom .sliderMarker.watched,
+.videoOsdBottom .sliderMarker.unwatched {
+  inline-size: 3px;
+  block-size: 0.6em;
+  margin-inline-start: -1px;
+  transform: translateY(0.05em);
+  border-radius: var(--df-radius-full);
+  background-color: var(--df-ground);
+}
+
+/* The time under the pointer: a small glass card. */
+.sliderBubble {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-lg);
+  box-shadow: var(--df-shadow-float);
+}
+
+.sliderBubbleText {
+  font: var(--df-type-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapterThumbContainer {
+  border-radius: var(--df-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--df-shadow-float);
+}
+
+.chapterThumbTextContainer {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--df-ground) 85%, transparent),
+    transparent
+  );
+}
+
+.chapterThumbText {
+  font: var(--df-type-label);
+  text-shadow: none;
+}
+
+/* The controls: round icon buttons that light up; Play/Pause is the amber one, a size larger. */
+.videoOsdBottom .paper-icon-button-light,
+.osdHeader .headerButton {
+  border-radius: var(--df-radius-full);
+}
+
+.videoOsdBottom .buttons {
+  gap: var(--df-space-1);
+  padding-block-start: var(--df-space-2);
+}
+
+.videoOsdBottom .btnPause {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+  margin-inline: var(--df-space-2);
+}
+
+.videoOsdBottom .btnPause:hover,
+.videoOsdBottom .btnPause:focus {
+  background-color: var(--df-heat-4);
+  color: var(--df-on-accent);
+}
+
+.videoOsdBottom .btnUserRating .ratingbutton-icon-withrating,
+.videoOsdBottom .btnUserRating.ratingbutton-withrating {
+  color: var(--df-accent);
+}
+
+.videoOsdBottom .osdVolumeSliderContainer {
+  inline-size: 7em;
+}
+
+/* Skip Intro (Jellyfin's own button, which plugins such as Intro Skipper use): a glass pill. */
+.skip-button {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-full);
+  padding: 0.7em 1.1em 0.7em 1.4em;
+  font: var(--df-type-label);
+  font-size: 1.05em;
+  gap: var(--df-space-2);
+  box-shadow: var(--df-shadow-float);
+  transition: opacity var(--df-duration-fast) var(--df-ease-standard);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .skip-button {
+    background-color: color-mix(in srgb, var(--df-surface-card) 78%, transparent);
+    backdrop-filter: saturate(1.3) blur(18px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .skip-button {
+    background-color: var(--df-surface-card);
+    backdrop-filter: none;
+  }
+}
+
+.skip-button:hover,
+.skip-button:focus {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* Up Next at the end of an episode: a glass card, the countdown in amber, Start now amber. */
+.upNextContainer {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-xl);
+  padding: var(--df-space-5);
+  box-shadow: var(--df-shadow-dialog);
+  outline: 1px solid color-mix(in srgb, var(--df-ink) 8%, transparent);
+  outline-offset: -1px;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .upNextContainer {
+    background-color: color-mix(in srgb, var(--df-surface-card) 84%, transparent);
+    backdrop-filter: saturate(1.3) blur(24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .upNextContainer {
+    background-color: var(--df-surface-card);
+    backdrop-filter: none;
+  }
+}
+
+.upNextDialog-nextVideoText {
+  font: var(--df-type-label);
+  color: var(--df-ink-muted);
+}
+
+.upNextDialog-countdownText {
+  color: var(--df-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.upNextDialog-title {
+  font: var(--df-type-row-title);
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+  color: var(--df-ink);
+}
+
+.upNextDialog-mediainfo {
+  color: var(--df-ink-muted);
+}
+
+.upNextDialog-poster,
+.upNextDialog-poster img {
+  border-radius: var(--df-radius-md);
+}
+
+.upNextDialog-buttons {
+  gap: var(--df-space-2);
+}
+
+.upNextDialog-button {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-full);
+  font-weight: 700;
+}
+
+.upNextContainer .btnStartNow {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.upNextContainer .btnStartNow:hover,
+.upNextContainer .btnStartNow:focus {
+  background-color: var(--df-heat-4);
+}
+
+/* The bar at the bottom while music or a video plays in the background. */
+.nowPlayingBar {
+  background-color: var(--df-bar);
+  border-block-start: 1px solid var(--df-hairline);
+}
+
+.nowPlayingImage {
+  border-radius: var(--df-radius-sm);
+}
+
+/* Statistics and the small on-screen indicators (volume, brightness): glass cards. */
+.playerStats,
+.iconOsd {
+  background-color: color-mix(in srgb, var(--df-surface-card) 86%, transparent);
+  border-radius: var(--df-radius-xl);
+}
+
+.iconOsdProgressInner {
+  background-color: var(--df-accent);
+}

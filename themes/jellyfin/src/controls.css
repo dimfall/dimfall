@@ -1,0 +1,192 @@
+/*
+ * Buttons, fields, checkboxes, switches, radios and sliders. Pills for buttons, a dark well with a
+ * visible edge for fields (3:1 against everything around it), amber for on and for the main action.
+ */
+
+/* Buttons: raised pills; the main action (Jellyfin's submit) is amber. */
+.emby-button.raised,
+.emby-button.fab,
+.raised,
+.fab {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+}
+
+.raised:focus,
+.fab:focus {
+  background-color: var(--df-raised-2);
+}
+
+.emby-button.raised:not(.fab),
+.emby-button.button-submit {
+  border-radius: var(--df-radius-full);
+  font-weight: 700;
+}
+
+.button-submit,
+.emby-button.button-submit {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.button-submit:focus,
+.emby-button.button-submit:focus {
+  background-color: var(--df-heat-4);
+  color: var(--df-on-accent);
+}
+
+.button-delete,
+.emby-button.button-delete {
+  background-color: var(--df-danger);
+  color: var(--df-on-accent);
+}
+
+/* TV and keyboard focus inside Jellyfin's own focus system: a filled amber button. */
+.emby-button.show-focus:focus {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.paper-icon-button-light.show-focus:focus {
+  color: var(--df-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .paper-icon-button-light:hover:not(:disabled) {
+    color: var(--df-accent);
+    background-color: var(--df-accent-soft);
+  }
+}
+
+.paper-icon-button-light:active:not(:disabled) {
+  color: var(--df-accent);
+  background-color: var(--df-accent-soft);
+}
+
+/* Fields: a well darker than the ground with an edge you can see. */
+.emby-input,
+.emby-textarea,
+.emby-select-withcolor {
+  background-color: var(--df-field);
+  color: var(--df-ink);
+  border: 1px solid var(--df-field-edge);
+  border-radius: var(--df-radius-lg);
+}
+
+.emby-select-withcolor > option {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+}
+
+/* Focus: the edge turns amber and doubles, a ring as visible as the one on buttons. */
+.emby-input:focus,
+.emby-textarea:focus,
+.emby-select-withcolor:focus {
+  border-color: var(--df-accent);
+  box-shadow: 0 0 0 1px var(--df-accent);
+}
+
+.emby-select-withcolor:focus {
+  border-color: var(--df-accent) !important;
+}
+
+.emby-select-tv-withcolor:focus {
+  background-color: var(--df-accent) !important;
+  color: var(--df-on-accent) !important;
+}
+
+.inputLabelFocused,
+.selectLabelFocused,
+.textareaLabelFocused {
+  color: var(--df-accent);
+}
+
+.emby-input::placeholder,
+.emby-textarea::placeholder {
+  color: var(--df-ink-muted);
+}
+
+/* Checkboxes: amber when on, with a dark check. */
+.checkboxOutline {
+  border-color: var(--df-field-edge);
+  border-radius: var(--df-radius-sm);
+}
+
+.emby-checkbox:checked + span + .checkboxOutline {
+  background-color: var(--df-accent);
+  border-color: var(--df-accent);
+}
+
+.emby-checkbox:checked + span + .checkboxOutline > .checkboxIcon {
+  color: var(--df-on-accent);
+}
+
+.emby-checkbox:focus + span + .checkboxOutline {
+  border-color: var(--df-ink);
+}
+
+.emby-checkbox:focus:not(:checked) + span + .checkboxOutline {
+  border-color: var(--df-accent);
+}
+
+/* Switches. */
+.mdl-switch__track {
+  background-color: var(--df-track);
+}
+
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__track {
+  background-color: var(--df-heat-2);
+}
+
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__thumb {
+  background-color: var(--df-accent);
+}
+
+.mdl-switch__input:checked:focus
+  + .mdl-switch__label
+  + .mdl-switch__trackContainer
+  .mdl-switch__focus-helper {
+  background-color: var(--df-accent-soft);
+  box-shadow: 0 0 0 1.39em var(--df-accent-soft);
+}
+
+/* Radio buttons. */
+.mdl-radio__button:checked + .mdl-radio__circles .mdl-radio__inner-circle,
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle,
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__inner-circle {
+  color: var(--df-accent);
+}
+
+.mdl-radio__focus-circle {
+  background-color: var(--df-accent);
+}
+
+/* Sliders (volume, settings and the player's seek bar): the played part and the thumb in amber. */
+.mdl-slider {
+  color: var(--df-accent);
+}
+
+.mdl-slider::-webkit-slider-thumb {
+  background-color: var(--df-accent);
+}
+
+.mdl-slider::-moz-range-thumb {
+  background-color: var(--df-accent);
+}
+
+.mdl-slider-background-lower,
+.sliderMarker.watched {
+  background-color: var(--df-accent);
+}
+
+.mdl-slider-background-upper {
+  background-color: var(--df-track);
+}
+
+/* Search: one large pill field, as in the app. */
+.searchfields-txtSearch {
+  border-radius: var(--df-radius-full);
+  padding-inline: var(--df-space-5);
+  font: var(--df-type-body);
+  min-block-size: var(--df-size-mark);
+}

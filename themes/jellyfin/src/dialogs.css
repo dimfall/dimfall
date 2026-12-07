@@ -1,0 +1,97 @@
+/* Dialogs, menus and toasts: cards that float above a dimmed screen. */
+
+.dialog:not(.dialog-fullscreen) {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-2xl);
+  box-shadow: var(--df-shadow-dialog);
+}
+
+.dialog.dialog-fullscreen {
+  background-color: var(--df-ground);
+}
+
+.formDialogHeader:not(.formDialogHeader-clear),
+.formDialogFooter:not(.formDialogFooter-clear) {
+  background-color: var(--df-surface-card);
+}
+
+.formDialogHeader:not(.formDialogHeader-clear) {
+  border-block-end: 1px solid var(--df-hairline);
+}
+
+.formDialogFooter:not(.formDialogFooter-clear) {
+  border-block-start: 1px solid var(--df-hairline);
+}
+
+.layout-tv .formDialogFooter:not(.formDialogFooter-clear) {
+  background-color: transparent;
+}
+
+.formDialogHeaderTitle {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+.dialogBackdropOpened {
+  background-color: var(--df-scrim);
+  opacity: 1;
+}
+
+/* Action sheets (the ⋮ menus): rows with the app's row hover and an amber check. */
+.actionSheetContent > h1 {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.actionSheetMenuItem {
+  border-radius: var(--df-radius-lg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionSheetMenuItem:hover {
+    background-color: var(--df-hover);
+  }
+}
+
+.actionSheetMenuItem .listItemIcon.check {
+  color: var(--df-accent);
+}
+
+.actionsheetDivider {
+  background-color: var(--df-hairline);
+}
+
+.toast {
+  background-color: var(--df-toast);
+  color: var(--df-on-toast);
+  border-radius: var(--df-radius-xl);
+  box-shadow: var(--df-shadow-float);
+}
+
+.upNextContainer {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-xl);
+}
+
+/* Menus and small dialogs are glass where blur is available, with a hairline edge. */
+@supports (backdrop-filter: blur(1px)) {
+  .actionSheet:not(.dialog-fullscreen),
+  .toast {
+    background-color: color-mix(in srgb, var(--df-surface-card) 86%, transparent);
+    backdrop-filter: saturate(1.3) blur(24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .actionSheet:not(.dialog-fullscreen),
+  .toast {
+    background-color: var(--df-surface-card);
+    backdrop-filter: none;
+  }
+}
+
+.dialog:not(.dialog-fullscreen) {
+  outline: 1px solid color-mix(in srgb, var(--df-ink) 8%, transparent);
+  outline-offset: -1px;
+}

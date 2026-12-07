@@ -1,0 +1,256 @@
+/*
+ * The header with its tabs, and the side drawer. The header has no bar and no edge: at the top of
+ * a page it is only a shade of the ground falling from the top of the screen, so the home hero and
+ * a title's backdrop run up to the top edge, the icons readable over them. Once the page scrolls,
+ * glass fades in behind the buttons (a layer, so the buttons stay sharp): the page shows through,
+ * blurred, and the glass feathers out downward instead of ending on a line. The fade follows the
+ * scroll (a scroll-driven animation of the layer's opacity); a browser without those keeps the
+ * glass on all the time, which reads the same once scrolled. Where blur is not available (older
+ * TV browsers) the layer is a plain shade, and with less transparency asked for it is the app's
+ * solid bar. Jellyfin 12 draws the header with MUI. The player's header is left alone.
+ */
+
+.skinHeader-withBackground {
+  background-color: var(--df-bar);
+}
+
+.skinHeader-withBackground:not(.osdHeader),
+.skinHeader.semiTransparent,
+html .MuiAppBar-root.MuiAppBar-positionFixed {
+  background-color: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--df-ground) 62%, transparent),
+    color-mix(in srgb, var(--df-ground) 28%, transparent) 60%,
+    transparent
+  );
+  isolation: isolate;
+}
+
+.skinHeader-withBackground:not(.osdHeader)::before,
+.skinHeader.semiTransparent::before,
+html .MuiAppBar-root.MuiAppBar-positionFixed::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -2rem;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--df-ground) 72%, transparent);
+  mask-image: linear-gradient(to bottom, black 50%, transparent);
+  pointer-events: none;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .skinHeader-withBackground:not(.osdHeader)::before,
+  .skinHeader.semiTransparent::before,
+  html .MuiAppBar-root.MuiAppBar-positionFixed::before {
+    background-color: color-mix(in srgb, var(--df-ground) 55%, transparent);
+    backdrop-filter: saturate(1.3) blur(18px);
+  }
+}
+
+@keyframes df-header-glass {
+  from {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .skinHeader-withBackground:not(.osdHeader)::before,
+  .skinHeader.semiTransparent::before,
+  html .MuiAppBar-root.MuiAppBar-positionFixed::before {
+    animation: df-header-glass var(--df-ease-standard) both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 6rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .skinHeader-withBackground:not(.osdHeader),
+  html .MuiAppBar-root.MuiAppBar-positionFixed {
+    background-color: var(--df-bar);
+    background-image: none;
+  }
+
+  .skinHeader-withBackground:not(.osdHeader)::before,
+  .skinHeader.semiTransparent::before,
+  html .MuiAppBar-root.MuiAppBar-positionFixed::before {
+    content: none;
+  }
+}
+
+.layout-tv .skinHeader.semiTransparent {
+  background: none;
+}
+
+.layout-tv .skinHeader.semiTransparent::before {
+  content: none;
+}
+
+/* Jellyfin's logo is sized in em on the same element, so its title keeps Jellyfin's size. */
+.pageTitle:not(.pageTitleWithDefaultLogo) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+/* Tabs: muted pills until selected; the selected one is amber on a faint amber wash. */
+.emby-tab-button {
+  color: var(--df-ink-muted);
+}
+
+.emby-tab-button:hover {
+  color: var(--df-ink);
+}
+
+.emby-tab-button-active,
+.emby-tab-button-active:hover,
+.emby-tab-button.show-focus:focus {
+  color: var(--df-accent);
+}
+
+.emby-tab-button:not(.guide-date-tab-button) {
+  padding: 0.6em 1.1em;
+  margin: 0.6em 0.15em;
+  border-radius: var(--df-radius-full);
+}
+
+.emby-tab-button-active:not(.guide-date-tab-button) {
+  background-color: var(--df-accent-soft);
+}
+
+.guide-date-tab-button {
+  color: var(--df-ink-muted);
+}
+
+.guide-date-tab-button.emby-tab-button-active,
+.guide-date-tab-button:focus {
+  color: var(--df-accent);
+}
+
+.guide-date-tab-button.show-focus:focus {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* The drawer: the active place is a raised pill with an amber icon, as in the app's sidebar. */
+.mainDrawer,
+.drawer-open {
+  background-color: var(--df-bar);
+}
+
+.mainDrawer {
+  border-inline-end: 1px solid var(--df-hairline);
+}
+
+.navMenuOption {
+  border-radius: var(--df-radius-lg);
+  margin-inline: var(--df-space-2);
+}
+
+.navMenuOption:hover {
+  background-color: var(--df-hover);
+}
+
+.navMenuOption-selected {
+  background-color: var(--df-raised) !important;
+  color: var(--df-ink);
+}
+
+.navMenuOption-selected .navMenuOptionIcon {
+  color: var(--df-accent);
+}
+
+.sidebarHeader {
+  color: var(--df-ink-muted);
+}
+
+.sidebarDivider {
+  background-color: var(--df-hairline);
+}
+
+/* The drawer is glass too, over a dimmed page. */
+@supports (backdrop-filter: blur(1px)) {
+  .mainDrawer {
+    background-color: color-mix(in srgb, var(--df-bar) 84%, transparent);
+    backdrop-filter: saturate(1.3) blur(24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mainDrawer {
+    background-color: var(--df-bar);
+    backdrop-filter: none;
+  }
+}
+
+/*
+ * Jellyfin's own logo (the banner in the header and on the sign-in page, the splash, the drawer's
+ * logo on phones) in one colour instead of its purple-to-blue gradient: the ink colour, so amber
+ * stays for what is active (the amber-logo add-on sets --df-logo to the accent). The logo is only
+ * recoloured, never replaced, and only where Jellyfin shows its own default logo: a title's logo,
+ * an admin's own login backdrop or any other picture is not touched.
+ *
+ * Jellyfin puts the logo in as a background image whose address changes with every release, so it
+ * cannot be named here. The element hides its own background (size 0) and a pseudo-element takes
+ * the same image over (inherit) with a drop-shadow in the logo colour: the pseudo-element sits
+ * far to the left, outside the clipped box, while its shadow falls back inside it (drop-shadow
+ * follows the image's alpha, so edges stay smooth). The shift is done with left, not transform,
+ * because a transform would move the shadow with it.
+ */
+:root {
+  --df-logo: var(--df-ink);
+}
+
+@supports (filter: drop-shadow(0 0 0 transparent)) {
+  .pageTitleWithDefaultLogo,
+  .splashLogo {
+    background-size: 0 0;
+    overflow: hidden;
+  }
+
+  .pageTitleWithDefaultLogo {
+    position: relative;
+  }
+
+  .pageTitleWithDefaultLogo::before,
+  .splashLogo::before {
+    content: "";
+    position: absolute;
+    inset: 0 5000px 0 -5000px;
+    background-image: inherit;
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: 0 center;
+    filter: drop-shadow(5000px 0 0 var(--df-logo));
+    pointer-events: none;
+  }
+
+  [dir="rtl"] .pageTitleWithDefaultLogo::before {
+    background-position: 100% center;
+  }
+
+  .splashLogo::before {
+    background-position: center;
+  }
+
+  /*
+   * Where Jellyfin shows the logo as a picture (an <img>): the drawer logo on phones (10.10), the
+   * header button on Jellyfin 12 (the MUI app bar) and the first entry of 12's drawer and of the
+   * dashboard drawer. The picture is moved out of its clipped holder and shadowed back, as above.
+   */
+  .adminDrawerLogo,
+  .MuiAppBar-root .MuiButton-startIcon,
+  .MuiListItemButton-root[href="#/"] .MuiListItemIcon-root {
+    overflow: hidden;
+  }
+
+  .adminDrawerLogo img,
+  .MuiAppBar-root .MuiButton-startIcon > img,
+  .MuiListItemButton-root[href="#/"] .MuiListItemIcon-root > img {
+    position: relative;
+    left: -5000px;
+    filter: drop-shadow(5000px 0 0 var(--df-logo));
+  }
+}

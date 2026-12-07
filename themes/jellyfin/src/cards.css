@@ -1,0 +1,286 @@
+/*
+ * Posters and cards: the app's poster radius, a faint inset edge so dark artwork does not sink
+ * into the ground, and amber for everything that means progress or done.
+ */
+
+/*
+ * How many cards fit across: decided by the room a row has (a container query on each rail and
+ * grid), not by the window, so a poster is about the same size everywhere (home, a library, the
+ * cast on a title page, search) and a row always ends on a whole card. Posters are about 180 px
+ * wide on a computer and three across on a phone; thumbs are twice as wide; Continue Watching's
+ * cards ("feature") a size up again. The TV layout sets text a quarter larger, and the steps are
+ * in em, so a TV shows fewer, larger cards by itself. Which shape a library shows (Poster, Thumb,
+ * Banner, List) stays Jellyfin's setting. Browsers without container queries keep Jellyfin's sizes.
+ */
+.emby-scroller,
+.itemsContainer.vertical-wrap {
+  container: df-cards / inline-size;
+}
+
+.card {
+  --df-cols-portrait: 3;
+  --df-cols-landscape: 2;
+  --df-cols-square: 3;
+  --df-cols-feature: 1.25;
+}
+
+@container df-cards (min-width: 30em) {
+  .card {
+    --df-cols-portrait: 4;
+    --df-cols-landscape: 2;
+    --df-cols-square: 3;
+    --df-cols-feature: 1.5;
+  }
+}
+
+@container df-cards (min-width: 45em) {
+  .card {
+    --df-cols-portrait: 5;
+    --df-cols-landscape: 3;
+    --df-cols-square: 4;
+    --df-cols-feature: 2;
+  }
+}
+
+@container df-cards (min-width: 60em) {
+  .card {
+    --df-cols-portrait: 6;
+    --df-cols-landscape: 3;
+    --df-cols-square: 5;
+    --df-cols-feature: 2;
+  }
+}
+
+@container df-cards (min-width: 75em) {
+  .card {
+    --df-cols-portrait: 7;
+    --df-cols-landscape: 4;
+    --df-cols-square: 6;
+    --df-cols-feature: 3;
+  }
+}
+
+@container df-cards (min-width: 95em) {
+  .card {
+    --df-cols-portrait: 8;
+    --df-cols-landscape: 4;
+    --df-cols-square: 7;
+    --df-cols-feature: 3;
+  }
+}
+
+@container df-cards (min-width: 110em) {
+  .card {
+    --df-cols-portrait: 9;
+    --df-cols-landscape: 5;
+    --df-cols-square: 8;
+    --df-cols-feature: 4;
+  }
+}
+
+@container df-cards (min-width: 130em) {
+  .card {
+    --df-cols-portrait: 11;
+    --df-cols-landscape: 6;
+    --df-cols-square: 9;
+    --df-cols-feature: 5;
+  }
+}
+
+@supports (width: 1cqi) {
+  :is(.emby-scroller, .vertical-wrap) :is(.portraitCard, .overflowPortraitCard) {
+    inline-size: calc(100cqi / var(--df-cols-portrait));
+  }
+
+  :is(.emby-scroller, .vertical-wrap)
+    :is(.backdropCard, .smallBackdropCard, .overflowBackdropCard, .overflowSmallBackdropCard) {
+    inline-size: calc(100cqi / var(--df-cols-landscape));
+  }
+
+  :is(.emby-scroller, .vertical-wrap) :is(.squareCard, .overflowSquareCard) {
+    inline-size: calc(100cqi / var(--df-cols-square));
+  }
+}
+
+.cardScalable,
+.cardImageContainer,
+.cardContent,
+.cardPadder,
+.cardOverlayContainer,
+.blurhash-canvas,
+.cardBox:not(.visualCardBox) .cardPadder,
+.listItemImage,
+.chapterCardImageContainer {
+  border-radius: var(--df-radius-md);
+}
+
+.cardImageContainer,
+.listItemImage {
+  box-shadow: inset 0 0 0 1px var(--df-poster-edge);
+}
+
+/* Cast and crew stay rectangles with the poster radius: faces are read, not decorated. */
+.personCard .cardBox,
+.personCard .cardScalable,
+.personCard .cardPadder,
+.personCard .cardImageContainer,
+.personCard .cardImage {
+  border-radius: var(--df-radius-md);
+}
+
+/* The space a poster holds while its image loads: raised, and flat (no shadow under cards). */
+.cardBox:not(.visualCardBox) .cardPadder {
+  background-color: var(--df-raised);
+}
+
+.cardContent-shadow,
+.cardBox:not(.visualCardBox) .cardPadder {
+  box-shadow: none;
+}
+
+/* Missing artwork: neutral placeholders from the raised levels, never Jellyfin's blues. */
+.defaultCardBackground1,
+.defaultCardBackground4 {
+  background-color: var(--df-raised-2);
+}
+
+.defaultCardBackground2,
+.defaultCardBackground5 {
+  background-color: var(--df-raised);
+}
+
+.defaultCardBackground3,
+.textCardImageContainer {
+  background-color: var(--df-track);
+}
+
+.cardImageContainer .cardImageIcon,
+.cardDefaultText {
+  color: var(--df-ink-muted);
+}
+
+.cardText {
+  font-family: var(--df-font-body);
+}
+
+.cardText-first {
+  font-weight: 600;
+}
+
+/*
+ * Hover, on pointer devices: the poster rises a little toward you and Jellyfin's buttons appear
+ * on it, dimmed; the play button is the main action. The lift answers the pointer, so it is the
+ * one transition on a card (motion.css stops it with reduced motion).
+ */
+@media (hover: hover) and (pointer: fine) {
+  .card-hoverable .cardScalable {
+    transition: transform var(--df-duration-base) var(--df-ease-standard);
+  }
+
+  .card-hoverable:hover .cardScalable {
+    transform: translateY(-4px);
+  }
+}
+
+/* Under the pointer the poster darkens from its foot, where Jellyfin puts its buttons. */
+.cardOverlayContainer {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--df-ground) 88%, transparent),
+    color-mix(in srgb, var(--df-ground) 30%, transparent) 55%,
+    transparent
+  );
+}
+
+.cardOverlayFab-primary {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* Keyboard and TV focus: Jellyfin's frame around the poster, in amber. */
+.card:focus .cardBox.visualCardBox,
+.card:focus .cardBox:not(.visualCardBox) .cardScalable {
+  border-color: var(--df-accent) !important;
+}
+
+.card.show-focus:not(.show-animation) .cardBox.visualCardBox,
+.card.show-focus:not(.show-animation) .cardBox:not(.visualCardBox) .cardScalable {
+  border-radius: calc(var(--df-radius-md) + 0.5em);
+}
+
+/* Outside the TV layout Jellyfin draws no frame, so the poster gets the focus ring. */
+.card:not(.show-focus):focus-visible .cardScalable {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 2px;
+}
+
+/* Progress along the poster's bottom edge: an amber bar on the poster scrim, rounded at the end. */
+.itemProgressBar {
+  background-color: var(--df-poster-scrim);
+  block-size: 4px;
+}
+
+.itemProgressBarForeground {
+  background-color: var(--df-accent);
+  border-start-end-radius: var(--df-radius-full);
+  border-end-end-radius: var(--df-radius-full);
+}
+
+/* Jellyfin 12 draws some progress bars with MUI. */
+.itemLinearProgress {
+  background-color: var(--df-poster-scrim);
+}
+
+.itemLinearProgress .MuiLinearProgress-bar {
+  background-color: var(--df-accent);
+  border-radius: var(--df-radius-full);
+}
+
+.itemProgressBarForeground-recording {
+  background-color: var(--df-danger);
+}
+
+/* Watched, counts and versions: an amber badge with a dark check, as on the app's posters. */
+.countIndicator,
+.fullSyncIndicator,
+.mediaSourceIndicator,
+.playedIndicator {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.countIndicator .indicatorIcon,
+.playedIndicator .indicatorIcon,
+.fullSyncIndicator .indicatorIcon {
+  color: var(--df-on-accent);
+}
+
+.countIndicator {
+  font-weight: 700;
+}
+
+/* Multi-select. */
+.itemSelectionPanel {
+  border: 1px solid var(--df-accent);
+}
+
+.selectionCommandsPanel {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* The letter picker beside a library. */
+.alphaPickerButton {
+  color: var(--df-ink-muted);
+  background-color: transparent;
+}
+
+.alphaPickerButton-selected {
+  color: var(--df-accent);
+}
+
+.alphaPickerButton-tv:focus {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent) !important;
+}

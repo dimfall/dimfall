@@ -1,0 +1,201 @@
+# Builds and publishes a release when a GitHub release is published (ADR 0011, ADR 0015,
+# engineering §9). prepare-release.yml drafts the release; publishing the draft creates the tag
+# and starts this workflow. From the tagged commit:
+#   - the release assets, attached to the release: dimfall.tar.gz (the stable name the installer
+#     downloads), dimfall-<version>.tar.gz, proxmox.sh (the one-line install) and SHA256SUMS;
+#   - the image ghcr.io/<owner>/<repo> for amd64 and arm64: x.y.z, x.y and latest for a stable
+#     release, x.y.z-beta.n and beta for a beta (a pre-release); never latest for a beta;
+#   - build provenance (GitHub artifact attestations) for the assets and the image.
+# The release directory is built once. The image for each architecture copies it as it is (the
+# Dockerfile's `release` stage replaced by a named build context), so the tarball and every image
+# hold the same files. Attestations need a public repository.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach the assets; mark the newest stable release as latest
+      actions: read # CI's result on the tagged commit
+      id-token: write # sign the attestation
+      attestations: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0 # the other release tags, for the image tags and "latest"
+          persist-credentials: false
+
+      - name: The version, from the tag
+        id: version
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version="${TAG#v}"
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.(0|[1-9][0-9]*))?$ ]]; then
+            echo "::error::$TAG is not vX.Y.Z or vX.Y.Z-beta.N"
+            exit 1
+          fi
+          beta=false
+          if [[ "$version" == *-beta.* ]]; then beta=true; fi
+          if [ "$beta" != "$PRERELEASE" ]; then
+            echo "::error::$TAG must be published as a pre-release exactly when it is a beta"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: CI passed on the tagged commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$sha" \
+            --event push --json status,conclusion --jq '.[0] | "\(.status)/\(.conclusion)"')
+          if [ "$result" != "completed/success" ]; then
+            echo "::error::CI on main for $sha is '${result:-not run}'; release a commit whose CI passed"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # The version lives in the tag; it is stamped into this build only, never committed.
+      - name: Build the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm pkg set "version=$VERSION"
+          pnpm release:build
+          (cd release && sha256sum -c SHA256SUMS)
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS
+
+      - name: Attach the assets to the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            release/dimfall.tar.gz "release/dimfall-$VERSION.tar.gz" release/proxmox.sh \
+            release/SHA256SUMS
+
+      # The installer and the update check follow GitHub's latest release. Releases come from main,
+      # but one published by hand for an older version would take that mark; give it back to the
+      # newest stable release.
+      - name: Latest stays on the newest stable release
+        if: ${{ !github.event.release.prerelease }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          newest=$(node scripts/release.mjs latest "$VERSION")
+          gh release edit "$newest" --repo "$GITHUB_REPOSITORY" --latest
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-tarball
+          path: release/dimfall.tar.gz
+          retention-days: 1
+
+  image:
+    needs: assets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write # sign the attestation
+      attestations: write
+      artifact-metadata: write # the attestation's storage record for the image
+    env:
+      VERSION: ${{ needs.assets.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-tarball
+          path: ${{ runner.temp }}/release
+      - name: Unpack the release directory
+        run: tar -xzf "$RUNNER_TEMP/release/dimfall.tar.gz" -C "$RUNNER_TEMP/release"
+
+      - name: Image name and tags
+        id: image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+          echo "tags=$(node scripts/release.mjs tags "$VERSION" "$image")" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Start the amd64 image on an empty volume before anything is pushed; it must report the
+      # release's version.
+      - name: Build for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-contexts: release=${{ runner.temp }}/release/dimfall
+          platforms: linux/amd64
+          load: true
+          tags: dimfall:smoke
+      - name: Smoke test
+        run: |
+          docker run -d --name dimfall -p 8080:8080 dimfall:smoke
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/api/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/v1/instance | grep -qF "\"version\":\"$VERSION\""
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">'
+          docker rm -f dimfall
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-contexts: release=${{ runner.temp }}/release/dimfall
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.image.outputs.tags }}
+          # The provenance is GitHub's attestation below; no extra entries in the image index.
+          provenance: false
+          sbom: false
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

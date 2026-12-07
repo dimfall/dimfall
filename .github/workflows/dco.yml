@@ -1,0 +1,43 @@
+# The Developer Certificate of Origin (CONTRIBUTING.md): every commit in a pull request carries a
+# "Signed-off-by:" line with its author's e-mail address. Bots (Dependabot) are
+# exempt. No third-party action: the check is the few lines of git below.
+name: DCO
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit is signed off by its author
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for commit in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            email=$(git log -1 --format='%ae' "$commit")
+            case "$email" in
+              *'[bot]@users.noreply.github.com') continue ;;
+            esac
+            if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$commit" \
+              | grep -qiF "<$email>"; then
+              echo "::error::Commit $commit by $email has no 'Signed-off-by:' line for that address."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Sign off with 'git commit -s'. To add it to the commits already made:"
+            echo "  git rebase --signoff $BASE && git push --force-with-lease"
+            exit 1
+          fi
+          echo "Every commit is signed off."

@@ -1,0 +1,57 @@
+/*
+ * Dimfall's brand on Starlight's theme properties. Dark values are the design tokens
+ * (design/tokens/tokens.json: ground, raised, hairline, ink, ink-muted, accent). The tokens are
+ * dark only; the light values follow the brand's light logo (design/brand/README.md: the stem
+ * turns dark and the amber deepens to #9A6512 and #73470A), on a warm off-white.
+ */
+
+:root {
+  --sl-font: "Atkinson Hyperlegible Next", "Atkinson Fallback Arial", system-ui, sans-serif;
+  --dimfall-font-display:
+    "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+
+  /* Dark (Starlight's default) */
+  --sl-color-white: #efede8; /* ink: headings */
+  --sl-color-gray-1: #e4e2dc;
+  --sl-color-gray-2: #d2d0c9; /* body text */
+  --sl-color-gray-3: #a9a7a0; /* ink-muted */
+  --sl-color-gray-4: #7a7980; /* field-edge */
+  --sl-color-gray-5: #3a3b42; /* raised-2 */
+  --sl-color-gray-6: #24252a; /* surface-card: nav and sidebar */
+  --sl-color-black: #1b1c20; /* ground */
+
+  --sl-color-accent-low: #3d3220;
+  --sl-color-accent: #e9b65c; /* accent */
+  --sl-color-accent-high: #f4d7a1;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #17171a;
+  --sl-color-gray-1: #24252a;
+  --sl-color-gray-2: #3a3b42;
+  --sl-color-gray-3: #55545b;
+  --sl-color-gray-4: #85837d;
+  --sl-color-gray-5: #c9c6be;
+  --sl-color-gray-6: #e9e6df;
+  --sl-color-gray-7: #f3f1ec;
+  --sl-color-black: #fbfaf7;
+
+  --sl-color-accent-low: #f3e3c4;
+  --sl-color-accent: #9a6512;
+  --sl-color-accent-high: #73470a;
+}
+
+/* Headings and the site title in the display face, as in the app. */
+h1,
+h2,
+h3,
+.site-title,
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  font-family: var(--dimfall-font-display);
+  font-variation-settings: "wdth" 90;
+  letter-spacing: -0.01em;
+}
+
+.site-title {
+  font-weight: 750;
+}

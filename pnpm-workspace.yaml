@@ -1,0 +1,23 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "themes/*"
+minimumReleaseAgeExclude:
+  - "@vitest/mocker@5.0.4"
+  - "@vitest/spy@5.0.4"
+  - vitest@5.0.4
+  - zod@4.6.6
+  - "@tanstack/query-core@5.104.2 || 5.104.4"
+  - "@tanstack/react-query@5.104.2 || 5.104.4"
+  - "@tanstack/query-persist-client-core@5.104.4"
+  - "@tanstack/react-query-persist-client@5.104.4"
+
+allowBuilds:
+  esbuild: true
+
+# One Vite for the whole workspace: the web app, Vitest and Astro (apps/docs) share it, so the
+# test types and plugins see a single copy.
+overrides:
+  vite: 8.3.8
+  # A transitive dependency of the router (apps/web) with a fixed advisory; drop once it moves on.
+  seroval: 1.6.11

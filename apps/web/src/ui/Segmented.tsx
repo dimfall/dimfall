@@ -1,0 +1,65 @@
+import { Check } from "lucide-react";
+import type { ReactNode } from "react";
+import { Radio, RadioGroup } from "react-aria-components";
+
+export interface SegmentedProps<T extends string> {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; icon?: ReactNode }[];
+  /** One joined control with a single outline (a view switch such as List / Grid), not chips. */
+  joined?: boolean;
+  isDisabled?: boolean;
+}
+
+/**
+ * A filter row (All / Series / Films): one chosen option. The chosen one is filled and carries a
+ * check; the others have an outline, so they read as buttons and not as labels. The fill fades in
+ * and the check scales in (motion tokens), and a press gives way a little.
+ */
+export function Segmented<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  joined = false,
+  isDisabled = false,
+}: SegmentedProps<T>) {
+  return (
+    <RadioGroup
+      aria-label={label}
+      isDisabled={isDisabled}
+      orientation="horizontal"
+      value={value}
+      onChange={(v) => onChange(v as T)}
+      className={
+        joined
+          ? "flex overflow-hidden rounded-full border border-hairline bg-raised"
+          : "flex flex-wrap gap-2"
+      }
+    >
+      {options.map((o) => (
+        <Radio
+          key={o.value}
+          value={o.value}
+          className={`relative isolate flex min-h-[var(--size-tap)] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full ${joined ? "border-0" : "border border-hairline bg-raised"} px-4 t-label text-ink-muted outline-hidden transition-transform duration-[var(--duration-instant)] hover:text-ink ${joined ? "" : "hover:border-ink-muted"} pressed:scale-95 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent selected:text-on-accent ${joined ? "" : "selected:border-accent"}`}
+        >
+          {({ isSelected }) => (
+            <>
+              {/* The fill is a layer that fades in; the check scales in beside the word. */}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-0 -z-10 bg-accent transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-enter)] ${isSelected ? "opacity-100" : "opacity-0"}`}
+              />
+              {o.icon ??
+                (isSelected && (
+                  <Check size={16} strokeWidth={2.5} aria-hidden="true" className="icon-in" />
+                ))}
+              {o.label}
+            </>
+          )}
+        </Radio>
+      ))}
+    </RadioGroup>
+  );
+}

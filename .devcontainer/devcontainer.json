@@ -1,0 +1,7 @@
+{
+  "name": "dimfall",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24",
+  "postCreateCommand": "corepack enable && pnpm install",
+  "forwardPorts": [3000, 5173],
+  "customizations": { "vscode": { "extensions": ["biomejs.biome"] } }
+}

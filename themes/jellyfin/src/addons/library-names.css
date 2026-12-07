@@ -1,0 +1,27 @@
+/*
+ * Add-on "Library names": shows each library's name under its picture on the home screen again,
+ * for pictures that do not have the name drawn into them (Jellyfin's own pictures do, so the theme
+ * hides the second copy). Import it after the theme; the doubled class outranks the theme's rule.
+ */
+
+html
+  .homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"]):has(
+    .cardImageContainer.coveredImage
+  )
+  .cardText.cardText {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: hidden;
+  clip-path: none;
+}
+
+html
+  .homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"]):has(
+    .cardImageContainer.coveredImage
+  )
+  .cardBox-bottompadded.cardBox-bottompadded {
+  margin-block-end: 1.8em !important;
+}

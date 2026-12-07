@@ -1,0 +1,298 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels its older run. On main every commit finishes, so each one
+# has a result a release can be drafted from (ADR 0015).
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only by default; a job that needs more says so. Actions are pinned by commit, with the
+# version beside it (Dependabot updates both in the public repository).
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm arch
+      - run: pnpm check:api
+      - run: pnpm check:tokens
+      # The Jellyfin theme's dist/ is what its build makes from the tokens (engineering §15).
+      - run: pnpm theme:check
+      - run: pnpm test
+      - run: pnpm --filter @dimfall/server test:perf
+      - run: pnpm build
+      # The docs site; starlight-links-validator fails the build on a broken internal link.
+      - run: pnpm docs:build
+      - run: pnpm check:licenses
+      # Every workflow, with shellcheck over their scripts: those in .github/ and any kept in a
+      # subfolder's .github/ for use elsewhere.
+      - name: Workflows (actionlint)
+        run: |
+          shopt -s nullglob
+          files=(.github/workflows/*.yml */.github/workflows/*.yml)
+          docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color "${files[@]}"
+      # Added with the code they check (ADR 0015): visual regression snapshots.
+
+  # Secrets in the tracked files (gitleaks): the files in the tree, not the history.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: gitleaks
+        run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.0
+          dir /repo --redact --verbose --no-banner --config /repo/.gitleaks.toml
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image
+        run: docker build -t dimfall:ci .
+      - name: Start it on an empty volume and check health
+        run: |
+          docker run -d --name dimfall -p 8080:8080 dimfall:ci
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/api/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/v1/instance
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">'
+          docker logs dimfall 2>&1 | grep -q 'Setup code:'
+      - name: Memory at idle
+        run: docker stats --no-stream --format '{{.MemUsage}}' dimfall
+      # Spike S4: the image in 512 MB, idle and through a 20,000-viewing import (docs/spikes/S4).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Memory in 512 MB through an import of about 20,000 viewings
+        run: |
+          docker rm -f dimfall
+          node scripts/memory-test.mjs dimfall:ci --out "$GITHUB_STEP_SUMMARY"
+      # The release workflow's path: a release directory built beforehand replaces the
+      # Dockerfile's `release` stage. Here it is the one from the image above.
+      - name: The same image from a prebuilt release directory
+        run: |
+          docker create --name files dimfall:ci
+          docker cp files:/opt/dimfall "$RUNNER_TEMP/dimfall"
+          docker rm files
+          docker build --build-context release="$RUNNER_TEMP/dimfall" -t dimfall:prebuilt .
+          docker run -d --name prebuilt -p 8081:8080 dimfall:prebuilt
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8081/api/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8081/ | grep -q '<div id="root">'
+          diff <(docker run --rm dimfall:ci find /opt/dimfall | sort) \
+            <(docker run --rm dimfall:prebuilt find /opt/dimfall | sort)
+
+  # The installer: shellcheck, and its copy into the container, from a file and piped in.
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck installer/*.sh
+      - run: bash installer/test-proxmox.sh
+
+  # Upgrade from the previous release on seeded data: the previous release (the newest
+  # stable tag, before the first release a fixed baseline commit) starts on an empty data folder
+  # and is filled through the API, then this commit starts on it: pre-update backup, every
+  # migration applied, the same data, also after rebuild-derived. From source, against the fake
+  # TMDB.
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release tags and the baseline commit.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/upgrade-test.mjs
+
+  # The LXC installer for real (ADR 0011): its in-container part in a Debian 13 container with
+  # systemd, from the release tarball of this commit; then an update and a rollback.
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:build
+      - run: bash installer/test-lxc.sh
+
+  # The Dimfall theme for Jellyfin against real Jellyfin servers (engineering §15): the official
+  # image, pinned by digest, on a generated library with no internet (its DNS points nowhere, so no
+  # metadata or artwork is fetched; the artwork is drawn by Playwright); the wizard through
+  # Jellyfin's API; the theme served from this job as the server's custom CSS, the way it is
+  # installed; then Playwright with axe. The screenshots and page snapshots are kept as an
+  # artifact. Not a required check: a new Jellyfin can break the theme without blocking the app.
+  jellyfin-theme:
+    name: jellyfin-theme (${{ matrix.jellyfin }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - jellyfin: "10.10.7"
+            image: jellyfin/jellyfin:10.10.7@sha256:7ae36aab93ef9b6aaff02b37f8bb23df84bb2d7a3f6054ec8fc466072a648ce2
+          - jellyfin: "10.11.11"
+            image: jellyfin/jellyfin:10.11.11@sha256:aefb67e6a7ff1debdd154a78a7bbb780fd0c873d8639210a7f6a2016ad2b35db
+          - jellyfin: "12.4"
+            image: jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    env:
+      JELLYFIN_IMAGE: ${{ matrix.image }}
+      JELLYFIN_URL: http://127.0.0.1:8096
+      THEME_URL: http://127.0.0.1:8097/dimfall.css
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm theme:check
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start Jellyfin on a generated library
+        run: |
+          docker pull "$JELLYFIN_IMAGE"
+          node themes/jellyfin/test/make-media.mjs "$RUNNER_TEMP/media"
+          docker run -d --name jellyfin --hostname jellyfin --dns 127.0.0.1 -p 127.0.0.1:8096:8096 \
+            -v "$RUNNER_TEMP/media:/media:ro" "$JELLYFIN_IMAGE"
+      - name: Serve the theme
+        run: nohup node themes/jellyfin/test/serve.mjs 8097 > "$RUNNER_TEMP/serve.log" 2>&1 &
+      - name: Run the wizard, add the libraries, set the custom CSS
+        run: node themes/jellyfin/test/setup-jellyfin.mjs "$RUNNER_TEMP/media"
+      - run: pnpm theme:e2e
+        env:
+          CI: "true"
+      - name: Jellyfin's log
+        if: failure()
+        run: docker logs jellyfin 2>&1 | tail -n 200
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: jellyfin-theme-${{ matrix.jellyfin }}
+          path: themes/jellyfin/test-results/
+          retention-days: 14
+
+  # Real servers: the Jellyfin and Emby integration against the real thing in a
+  # container, on a small library whose IDs match the fake TMDB (apps/server/test/real-server.test.ts).
+  # The server runs without DNS, so it reads only the .nfo files and looks nothing up.
+  media-servers:
+    name: media-servers (${{ matrix.kind }} ${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: jellyfin
+            version: "10.10.7"
+            image: jellyfin/jellyfin:10.10.7@sha256:7ae36aab93ef9b6aaff02b37f8bb23df84bb2d7a3f6054ec8fc466072a648ce2
+            # Playback Reporting for this Jellyfin (its targetAbi), from repo.jellyfin.org, by checksum.
+            plugin: "16.0.0.0"
+            plugin_sha256: abf58ad47c74b7efecb747dc39e36f39bc80beca97a303ef4fb057b19cdc421e
+          - kind: jellyfin
+            version: "10.11.11"
+            image: jellyfin/jellyfin:10.11.11@sha256:aefb67e6a7ff1debdd154a78a7bbb780fd0c873d8639210a7f6a2016ad2b35db
+            plugin: "17.0.0.0"
+            plugin_sha256: 56a1785dfc771e62e364724bf96bf2d129d9f540f2423d9186d93ce6033a2eb9
+          - kind: jellyfin
+            version: "12.4"
+            image: jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+            plugin: "19.0.0.0"
+            plugin_sha256: 6599f6d84406e170a176d5177ddea04af682ddb2f34fe9424392f2a81a511180
+          - kind: emby
+            version: "4.10.2.0"
+            image: emby/embyserver:4.10.2.0@sha256:7082c63b10a2fcb3805a7eaebba407d5723bc57c085c9f0b29b7d0a702765cc1
+    env:
+      REAL_SERVER: ${{ matrix.kind }}
+      REAL_SERVER_URL: http://127.0.0.1:8096
+      REAL_SERVER_JSON: ${{ github.workspace }}/real-server.json
+      # The ffmpeg that makes the library's video, whichever server is tested.
+      FFMPEG_IMAGE: jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start the server on a generated library
+        run: |
+          docker pull "$FFMPEG_IMAGE"
+          docker pull "${{ matrix.image }}"
+          node apps/server/test/real/make-library.ts "$RUNNER_TEMP/media"
+          # The server has no internet (--dns 127.0.0.1), so the plugin goes into its plugins folder.
+          plugin=()
+          if [ -n "${{ matrix.plugin }}" ]; then
+            curl -fsSLo "$RUNNER_TEMP/plugin.zip" \
+              "https://repo.jellyfin.org/files/plugin/playback-reporting/playback-reporting_${{ matrix.plugin }}.zip"
+            echo "${{ matrix.plugin_sha256 }}  $RUNNER_TEMP/plugin.zip" | sha256sum -c -
+            mkdir -p "$RUNNER_TEMP/plugin"
+            unzip -q "$RUNNER_TEMP/plugin.zip" -d "$RUNNER_TEMP/plugin"
+            chmod -R a+rwX "$RUNNER_TEMP/plugin"
+            plugin=(-v "$RUNNER_TEMP/plugin:/config/plugins/Playback Reporting_${{ matrix.plugin }}")
+            echo "REAL_PLAYBACK_REPORTING=${{ matrix.plugin }}" >> "$GITHUB_ENV"
+          fi
+          docker run -d --name server --hostname server --dns 127.0.0.1 -p 127.0.0.1:8096:8096 \
+            -v "$RUNNER_TEMP/media:/media:ro" "${plugin[@]}" "${{ matrix.image }}"
+      - name: Run the wizard, add the people and the library, make an API key
+        run: node apps/server/test/real/setup-server.ts "$REAL_SERVER_JSON"
+      - run: pnpm --filter @dimfall/server test:real
+      - name: The server's log
+        if: failure()
+        run: docker logs server 2>&1 | tail -n 200
+
+
+  # Releases are built and published by release.yml, only from a commit on main whose CI run
+  # passed, these jobs included (ADR 0015).

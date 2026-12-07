@@ -1,0 +1,63 @@
+# Publishes a release of the Dimfall theme for Jellyfin (themes/jellyfin, engineering §15) to its
+# own public repository, <owner>/dimfall-jellyfin-theme, from which jsDelivr serves it. Run it by
+# hand (Actions tab, or `gh workflow run jellyfin-theme.yml -f version=1.0.0`) once the version in
+# themes/jellyfin/package.json and its CHANGELOG.md section are on main.
+#
+# It checks that the built theme matches the tokens, copies the theme into the theme repository,
+# commits, tags v<version> and creates the release there. Needs the secret THEME_REPO_TOKEN: a
+# fine-grained token with "Contents: read and write" on the theme repository only.
+name: Jellyfin theme
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The theme version to publish (as in themes/jellyfin/package.json)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jellyfin-theme
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      THEME_REPO: ${{ github.repository_owner }}/dimfall-jellyfin-theme
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The built theme matches the tokens, and its tests pass
+        run: pnpm theme:check && pnpm --filter @dimfall/jellyfin-theme test
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.THEME_REPO }}
+          token: ${{ secrets.THEME_REPO_TOKEN }}
+          path: theme-repo
+      - name: Copy the theme in
+        run: node themes/jellyfin/publish.mjs theme-repo --version "$VERSION"
+      - name: Commit, tag and release
+        env:
+          GH_TOKEN: ${{ secrets.THEME_REPO_TOKEN }}
+        run: |
+          node themes/jellyfin/publish.mjs --notes --version "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cd theme-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Release $VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD "v$VERSION"
+          gh release create "v$VERSION" --repo "$THEME_REPO" --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"

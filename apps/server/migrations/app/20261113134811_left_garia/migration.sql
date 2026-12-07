@@ -1,0 +1,1 @@
+ALTER TABLE `comments` ADD `scope` text DEFAULT 'friends' NOT NULL;

@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+release
+.git
+.claude
+docs
+design
+data
+*.db

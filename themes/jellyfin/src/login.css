@@ -1,0 +1,108 @@
+/* Sign-in: one calm card on the ground, people as round faces, signing in is the amber pill. */
+
+#loginPage .manualLoginForm {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-2xl);
+  padding: var(--df-space-8) var(--df-space-6);
+  box-shadow: var(--df-shadow-dialog);
+}
+
+#loginPage .sectionTitle,
+#loginPage .visualLoginForm > h1 {
+  font: var(--df-type-large-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-large-title);
+}
+
+/* People to pick from are round faces (as avatars are everywhere in Dimfall), not posters. */
+#loginPage .cardBox,
+#loginPage .cardScalable,
+#loginPage .cardPadder,
+#loginPage .cardContent,
+#loginPage .cardImageContainer {
+  border-radius: var(--df-radius-full);
+  overflow: hidden;
+}
+
+#loginPage .cardBox {
+  background: transparent;
+  box-shadow: none;
+}
+
+#loginPage .cardText {
+  font-weight: 600;
+}
+
+/* The card and the choices under it share one narrow column. */
+#loginPage .manualLoginForm,
+#loginPage .readOnlyContent {
+  max-inline-size: 28em;
+}
+
+/* Under the card, the other ways in are quiet text buttons, so the card is the one thing to do. */
+#loginPage .readOnlyContent .emby-button.raised {
+  background-color: transparent;
+  color: var(--df-ink-muted);
+  border-radius: var(--df-radius-full);
+}
+
+#loginPage .readOnlyContent .emby-button.raised:hover,
+#loginPage .readOnlyContent .emby-button.raised:focus {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+}
+
+.loginDisclaimer {
+  color: var(--df-ink-muted);
+}
+
+/*
+ * The sign-in page under a low warm light: an amber glow fading from the top into the ground, the
+ * one atmospheric moment outside the title page (Dimfall's dusk). Faces lift a little when chosen.
+ */
+html:has(#loginPage:not(.hide)) .backgroundContainer {
+  background-image:
+    radial-gradient(
+      ellipse 70% 60% at 50% -12%,
+      color-mix(in srgb, var(--df-accent) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 40% 35% at 85% 110%,
+      color-mix(in srgb, var(--df-heat-1) 30%, transparent),
+      transparent 70%
+    );
+}
+
+#loginPage #divUsers .cardScalable {
+  box-shadow: 0 0 0 2px var(--df-raised-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #loginPage #divUsers .card:hover .cardScalable {
+    box-shadow: 0 0 0 2px var(--df-accent);
+  }
+}
+
+/* Keyboard and TV focus: an amber ring inside the round face (an outer ring would be cut off). */
+#loginPage #divUsers .card:focus .cardScalable {
+  outline: none;
+}
+
+#loginPage #divUsers .card:focus-visible .cardImageContainer,
+.layout-tv #loginPage #divUsers .card:focus .cardImageContainer {
+  box-shadow: inset 0 0 0 0.25em var(--df-accent);
+}
+
+/* Over the sign-in page the header is only its logo: no bar, no edge. */
+html:has(#loginPage:not(.hide)) .skinHeader,
+html:has(#loginPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed {
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html:has(#loginPage:not(.hide)) .skinHeader::before,
+html:has(#loginPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed::before {
+  content: none;
+}

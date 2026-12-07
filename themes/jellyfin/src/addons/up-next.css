@@ -1,0 +1,27 @@
+/*
+ * Add-on "Up Next": Continue Watching and Next Up on the home screen are marked the way Dimfall
+ * marks what to watch now: an amber bar before the row's title, and thicker progress bars on its
+ * posters. Continue Watching is the row with progress bars and no "see all" link; Next Up is the
+ * row whose title links to the Next Up list. Import it after the theme. Needs :has() (every
+ * current browser; older TV browsers simply show the rows as before).
+ */
+
+.homeSectionsContainer
+  .verticalSection:has(.itemProgressBar):not(:has(.sectionTitleTextButton))
+  .sectionTitle-cards::before,
+.homeSectionsContainer .verticalSection:has(a[href*="nextup"]) .sectionTitle-cards::before {
+  content: "";
+  display: inline-block;
+  inline-size: 4px;
+  block-size: 0.9em;
+  margin-inline-end: var(--df-space-2);
+  border-radius: var(--df-radius-full);
+  background-color: var(--df-accent);
+  vertical-align: -0.05em;
+}
+
+.homeSectionsContainer
+  .verticalSection:has(.itemProgressBar):not(:has(.sectionTitleTextButton))
+  .itemProgressBar {
+  block-size: 6px;
+}

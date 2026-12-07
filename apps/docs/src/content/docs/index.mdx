@@ -1,0 +1,82 @@
+---
+title: Dimfall documentation
+description: Install Dimfall on your own server, connect your media servers, bring your history and keep it safe.
+template: splash
+hero:
+  tagline: Every film and series you watch, in one calm place. Run it on your own server, at home or in the cloud.
+  actions:
+    - text: Install with Docker
+      link: /install/docker/
+      icon: right-arrow
+    - text: Install on Proxmox
+      link: /install/proxmox/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+![Up Next on a phone and on a desktop](../../assets/screenshots/hero.png)
+
+## Start here
+
+<CardGrid>
+  <LinkCard
+    title="Install"
+    description="Docker Compose or one command on Proxmox VE, then updating and uninstalling."
+    href="/install/docker/"
+  />
+  <LinkCard
+    title="HTTPS and your reverse proxy"
+    description="Caddy, Nginx Proxy Manager, Traefik, nginx, Tailscale or a Cloudflare Tunnel."
+    href="/reverse-proxy/overview/"
+  />
+  <LinkCard
+    title="First steps"
+    description="The setup wizard, a TMDB key, inviting people and friends."
+    href="/first-steps/setup-wizard/"
+  />
+  <LinkCard
+    title="Using Dimfall"
+    description="Up Next, marking, lists, the calendar, statistics and the app on your phone."
+    href="/using/up-next/"
+  />
+  <LinkCard
+    title="Bring your history"
+    description="Trakt, TV Time, Netflix, Letterboxd, IMDb, Simkl, another Dimfall or any CSV."
+    href="/importing/overview/"
+  />
+  <LinkCard
+    title="Integrations"
+    description="Jellyfin, Emby, Plex and Tautulli, Seerr, Sonarr and Radarr, and notifications."
+    href="/integrations/overview/"
+  />
+  <LinkCard
+    title="Backups"
+    description="What is backed up, how to restore, and moving to a new server."
+    href="/backup/backups/"
+  />
+</CardGrid>
+
+## What Dimfall is
+
+<CardGrid>
+  <Card title="Works on its own" icon="star">
+    Every feature works without an integration. Media servers and imports only fill in what you
+    could also enter by hand.
+  </Card>
+  <Card title="Light to run" icon="rocket">
+    One Node process and two SQLite files: no database server, no Redis. The Proxmox installer
+    gives it 512 MB of memory.
+  </Card>
+  <Card title="Your data stays yours" icon="approve-check">
+    No ads, no analytics, nothing behind a paywall. Download everything you tracked as one file at
+    any time.
+  </Card>
+  <Card title="Private or public" icon="laptop">
+    Your own server and a public instance with open sign-up run the same code, and the export of
+    one imports into the other.
+  </Card>
+</CardGrid>
+
+These pages are for people who run Dimfall or use it. How it is built, and why, is in the
+[architecture decisions](https://github.com/dimfall/dimfall/blob/main/docs/adr/README.md).

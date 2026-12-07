@@ -1,0 +1,67 @@
+# Drafts a release (ADR 0015, engineering §9). Run it from the Actions tab, or with
+#   gh workflow run prepare-release.yml -f version=1.2.0        (a beta: 1.3.0-beta.1)
+# It takes the newest commit on main, checks that CI passed on it and that the version is new,
+# writes the release notes (the pull requests since the previous release, grouped by their labels,
+# under a warning when the release adds database migrations) and creates a draft release.
+# Nothing is published and no tag exists yet: read the draft, edit the notes if needed, and
+# publish it. Publishing creates the tag vX.Y.Z on that commit and starts release.yml.name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, without the v: 1.2.0, or 1.3.0-beta.1 for a beta"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the generated notes and the draft release
+      actions: read # CI's result on the commit
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Run on main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases come from main; run this workflow on main, not $GITHUB_REF"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags and the history since the previous release
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: CI passed on this commit
+        run: |
+          result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --event push --json status,conclusion --jq '.[0] | "\(.status)/\(.conclusion)"')
+          if [ "$result" != "completed/success" ]; then
+            echo "::error::CI on main for $GITHUB_SHA is '${result:-not run}'; wait for it, or fix main first"
+            exit 1
+          fi
+
+      - name: Release notes
+        run: node scripts/release.mjs notes "$VERSION" "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+
+      - name: Draft the release
+        run: |
+          args=(--draft --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md")
+          if [[ "$VERSION" == *-beta.* ]]; then args+=(--prerelease); fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" "${args[@]}"
+          {
+            echo "Draft release v$VERSION created for $GITHUB_SHA."
+            echo "Read it under Releases, then publish it to build and publish the release."
+          } >> "$GITHUB_STEP_SUMMARY"

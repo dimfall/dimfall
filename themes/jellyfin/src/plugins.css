@@ -1,0 +1,304 @@
+/*
+ * Popular plugins that add their own screens to Jellyfin's web client, in the same look. Each
+ * plugin keeps its own layout (it ships its own stylesheet); this file only gives it Dimfall's
+ * colours, type, buttons and focus, through the classes and ids its markup uses. Some plugins set
+ * their colours inline, which only !important can override; those few are marked.
+ *
+ *   Media Bar               the spotlight carousel over the home screen
+ *   Jellyfin Enhanced       its settings panel (press ?) and its toasts
+ *   Home Screen Sections    its extra rows (Top Ten, Discover, Upcoming) and their badges
+ *   Intro Skipper           uses Jellyfin's own Skip button from 10.10 on (player.css)
+ */
+
+/* ---------------------------------------------------------------------------------------------
+ * Media Bar: a full-width spotlight at the top of home, one title at a time.
+ * ------------------------------------------------------------------------------------------- */
+#slides-container {
+  --slideshow-font: var(--df-font-body);
+  color: var(--df-ink);
+}
+
+/* The same scrims as a title page: the ground rising from below and from the reading side. */
+#slides-container .gradient-overlay {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--df-ground) 80%, transparent) 0%,
+    color-mix(in srgb, var(--df-ground) 35%, transparent) 40%,
+    transparent 70%
+  );
+}
+
+#slides-container .backdrop-overlay {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to top,
+    var(--df-ground) 0%,
+    color-mix(in srgb, var(--df-ground) 30%, transparent) 40%,
+    transparent 70%
+  );
+}
+
+#slides-container .logo {
+  filter: none;
+}
+
+#slides-container .plot {
+  font: var(--df-type-body);
+  color: var(--df-ink);
+  max-inline-size: 60ch;
+}
+
+#slides-container .genre,
+#slides-container .misc-info,
+#slides-container .info-container {
+  font: var(--df-type-secondary);
+  color: var(--df-ink-muted);
+}
+
+#slides-container .star,
+#slides-container .community-rating-star {
+  color: var(--df-accent);
+}
+
+/* The dots between the facts: small and quiet. */
+#slides-container .separator-icon {
+  font-size: 0.35em;
+  color: var(--df-ink-muted);
+}
+
+/* The age rating outlined, as on a title page (the plugin fills it white). */
+#slides-container .age-rating {
+  background: transparent;
+  color: var(--df-ink);
+  border: 1px solid var(--df-field-edge);
+  border-radius: var(--df-radius-sm);
+}
+
+/* Play is the amber pill; Details and Favourite are quiet round buttons, as on a title page. */
+#slides-container .play-button {
+  background: var(--df-accent);
+  color: var(--df-on-accent);
+  border-radius: var(--df-radius-full);
+  padding-inline: var(--df-space-5) var(--df-space-6);
+  font: var(--df-type-label);
+}
+
+#slides-container .play-button:hover,
+#slides-container .play-button:focus {
+  background: var(--df-heat-4);
+}
+
+#slides-container .detail-button,
+#slides-container .favorite-button {
+  background: color-mix(in srgb, var(--df-raised) 70%, transparent);
+  border-color: var(--df-hairline);
+  color: var(--df-ink);
+}
+
+#slides-container .detail-button:hover,
+#slides-container .favorite-button:hover {
+  background: var(--df-raised-2);
+  border-color: var(--df-field-edge);
+}
+
+#slides-container .favorite-button.favorited {
+  color: var(--df-accent);
+  border-color: color-mix(in srgb, var(--df-accent) 55%, transparent);
+}
+
+#slides-container
+  :is(.play-button, .detail-button, .favorite-button, .arrow, .pause-button):focus-visible {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 3px;
+}
+
+/* Which slide: small dots, the current one amber (it keeps the plugin's own growth). */
+#slides-container .dot {
+  background-color: color-mix(in srgb, var(--df-ink) 35%, transparent);
+}
+
+#slides-container .dot.active {
+  background-color: var(--df-accent);
+}
+
+#slides-container .arrow {
+  background: color-mix(in srgb, var(--df-surface-card) 80%, transparent);
+  color: var(--df-ink);
+}
+
+#slides-container .arrow:hover {
+  background: var(--df-raised-2);
+}
+
+#slides-container :is(.pause-button, .ss-chrome) {
+  color: var(--df-ink);
+  text-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Jellyfin Enhanced: the settings panel and the toasts. The panel's frame and the toasts are
+ * styled inline by the plugin, hence !important on those.
+ * ------------------------------------------------------------------------------------------- */
+#jellyfin-enhanced-panel {
+  background: var(--df-surface-card) !important;
+  color: var(--df-ink) !important;
+  border: 1px solid color-mix(in srgb, var(--df-ink) 8%, transparent) !important;
+  border-radius: var(--df-radius-2xl) !important;
+  box-shadow: var(--df-shadow-dialog) !important;
+  font-family: var(--df-font-body) !important;
+  backdrop-filter: none !important;
+}
+
+#jellyfin-enhanced-panel .panel-header {
+  background: var(--df-surface-card) !important;
+  border-block-end: 1px solid var(--df-hairline) !important;
+}
+
+#jellyfin-enhanced-panel #jePanelTitle {
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--df-ink);
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+#jellyfin-enhanced-panel #closeSettingsPanel {
+  background: var(--df-raised) !important;
+  color: var(--df-ink) !important;
+  inline-size: 2.25rem !important;
+  block-size: 2.25rem !important;
+}
+
+#jellyfin-enhanced-panel .je-panel-body,
+#jellyfin-enhanced-panel .je-panel-main,
+#jellyfin-enhanced-panel .je-panel-dock {
+  background: var(--df-surface-card);
+}
+
+#jellyfin-enhanced-panel .je-panel-nav {
+  background: var(--df-bar);
+  border-color: var(--df-hairline);
+}
+
+#jellyfin-enhanced-panel .tab-button {
+  color: var(--df-ink-muted);
+  border-radius: var(--df-radius-lg);
+  font: var(--df-type-label);
+}
+
+#jellyfin-enhanced-panel .tab-button:hover {
+  background: var(--df-hover);
+  color: var(--df-ink);
+}
+
+#jellyfin-enhanced-panel .tab-button.active {
+  background: var(--df-raised);
+  color: var(--df-ink);
+}
+
+#jellyfin-enhanced-panel .tab-button.active::before {
+  background: var(--df-accent);
+}
+
+#jellyfin-enhanced-panel .je-panel-search {
+  background: var(--df-field);
+  border-color: var(--df-field-edge);
+  border-radius: var(--df-radius-full);
+  color: var(--df-ink);
+  padding-inline: var(--df-space-4);
+}
+
+#jellyfin-enhanced-panel .je-panel-search:focus {
+  border-color: var(--df-accent);
+  box-shadow: 0 0 0 1px var(--df-accent);
+}
+
+#jellyfin-enhanced-panel .je-pane-title {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+  color: var(--df-ink);
+}
+
+#jellyfin-enhanced-panel :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--df-accent);
+}
+
+#jellyfin-enhanced-panel kbd {
+  background: var(--df-raised) !important;
+  color: var(--df-ink) !important;
+  border-color: var(--df-field-edge) !important;
+  border-radius: var(--df-radius-sm) !important;
+}
+
+#jellyfin-enhanced-panel :is(button, a, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--df-accent) !important;
+  outline-offset: 2px;
+}
+
+.jellyfin-enhanced-toast {
+  background: var(--df-toast) !important;
+  color: var(--df-on-toast) !important;
+  border: none !important;
+  border-radius: var(--df-radius-xl) !important;
+  box-shadow: var(--df-shadow-float) !important;
+  text-shadow: none !important;
+  font-family: var(--df-font-body);
+}
+
+.jellyfin-enhanced-toast-action {
+  background: var(--df-accent);
+  color: var(--df-on-accent);
+  border: none;
+  border-radius: var(--df-radius-full);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Home Screen Sections: its rows are Jellyfin's own cards (so cards.css applies); only its
+ * badges and the Top Ten numbers are its own.
+ * ------------------------------------------------------------------------------------------- */
+:is(
+  .discoverCard-movie,
+  .discoverCard-tv,
+  .upcomingShowCard,
+  .upcomingMovieCard,
+  .upcomingMusicCard,
+  .upcomingBookCard
+)::before {
+  background-color: color-mix(in srgb, var(--df-ground) 78%, transparent);
+  color: var(--df-ink);
+  font: var(--df-type-micro);
+  letter-spacing: 0.08em;
+  padding: 0.35em 0.8em;
+  border-radius: var(--df-radius-full);
+  box-shadow: none;
+}
+
+.upcomingShowCard::before,
+.upcomingMovieCard::before,
+.upcomingMusicCard::before,
+.upcomingBookCard::before {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* Top Ten: the big numbers in the display face, outlined, so the posters stay in front. */
+.top-ten .card::before {
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 800;
+  color: var(--df-ground);
+  -webkit-text-stroke: 2px var(--df-ink-muted);
+  text-shadow: none;
+}
+
+.discover-card .cardText-secondary .material-icons {
+  color: var(--df-accent) !important;
+}
+
+.discover-requestbutton {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}

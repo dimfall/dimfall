@@ -1,0 +1,45 @@
+# Dependency updates for the public repository (ADR 0015, engineering §7.5). Weekly and grouped,
+# so a week of minor and patch updates is one pull request; a new major version gets its own.
+# A cooldown lets a new release settle for a few days before it is proposed. Security updates
+# come as soon as an advisory is published, whatever the schedule.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspaces, through the root lockfile
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+      tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 5
+    labels: [dependencies]
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker # the Node base image in the Dockerfile
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    ignore:
+      # A new Node major is a decision (ADR 0002, engines in package.json), not a routine update.
+      - dependency-name: node
+        update-types: [version-update:semver-major]

@@ -1,0 +1,76 @@
+name: A media server or request service problem
+description: Jellyfin, Emby, Plex, Tautulli, Seerr, Sonarr or Radarr does not connect, misses a viewing, or matches the wrong title.
+labels: [integration]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Integrations talk to software we do not control, so versions and setup matter more than usual. **Manage** shows each connection's status and last error: that message helps most. Never paste an API key, token or password.
+  - type: dropdown
+    id: service
+    attributes:
+      label: Which service
+      options:
+        - Jellyfin
+        - Emby
+        - Plex
+        - Plex with Tautulli
+        - Seerr
+        - Sonarr
+        - Radarr
+    validations:
+      required: true
+  - type: input
+    id: service-version
+    attributes:
+      label: Version of that service
+      description: Shown in its own dashboard or settings. For Jellyfin, also say whether the Playback Reporting plugin is installed.
+      placeholder: e.g. Jellyfin 10.11.2, Playback Reporting 16.0
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Dimfall version
+      description: Shown on the About page.
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What goes wrong
+      options:
+        - It does not connect, or the test fails
+        - Linking a person's account fails
+        - The history import misses viewings or dates
+        - New viewings do not arrive
+        - A title is matched wrongly, or stays unmatched
+        - Write back does not mark it on the server
+        - Now playing or Pick up where you left off is wrong
+        - A request, its status or a problem report fails
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: How Dimfall reaches it
+      options:
+        - Same machine
+        - Same home network
+        - Through a reverse proxy or a tunnel
+        - Over the internet
+        - I don't know
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, what happened instead, and the status or error that Manage shows. For a wrong match, the title and its year, and the IDs the server has for it (TMDB, TVDB, IMDb) if you can find them.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log (optional)
+      description: Lines from around the moment it happened; with `LOG_LEVEL=debug` they say more. Leave out anything private.
+      render: text

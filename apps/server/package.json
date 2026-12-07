@@ -1,0 +1,33 @@
+{
+  "name": "@dimfall/server",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run --testTimeout=20000",
+    "test:perf": "PERF=1 vitest run test/upnext-perf.test.ts",
+    "test:real": "vitest run test/real-server.test.ts",
+    "db:generate": "drizzle-kit generate --config drizzle.catalog.config.ts && drizzle-kit generate --config drizzle.app.config.ts",
+    "auth:generate": "auth generate --config auth-gen.config.ts --output src/db/schema/auth.ts --yes && node scripts/postprocess-auth-schema.mjs"
+  },
+  "dependencies": {
+    "@better-auth/passkey": "1.7.8",
+    "@dimfall/core": "workspace:*",
+    "@hono/node-server": "2.1.11",
+    "@hono/zod-openapi": "1.6.3",
+    "better-auth": "1.7.8",
+    "drizzle-orm": "1.0.0-rc.4",
+    "hono": "4.13.23",
+    "nodemailer": "10.6.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/nodemailer": "^8.0.2",
+    "auth": "1.7.8",
+    "drizzle-kit": "1.0.0-rc.4"
+  }
+}

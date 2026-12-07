@@ -1,0 +1,3260 @@
+/*! Dimfall theme for Jellyfin 0.1.1 | MIT License | Not affiliated with or endorsed by Jellyfin.
+    Fonts: Bricolage Grotesque and Atkinson Hyperlegible Next, SIL Open Font License 1.1 (fonts/).
+    Generated from the Dimfall design tokens; edit themes/jellyfin/src, never this file. */
+/* Fonts, served with the theme (no third party sees who loads them) */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  src: url("fonts/bricolage-grotesque-latin-ext-wdth-normal.woff2") format("woff2-variations"), url("fonts/bricolage-grotesque-latin-ext-wdth-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("fonts/atkinson-hyperlegible-next-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("fonts/atkinson-hyperlegible-next-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("fonts/atkinson-hyperlegible-next-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  src: url("fonts/bricolage-grotesque-latin-wdth-normal.woff2") format("woff2-variations"), url("fonts/bricolage-grotesque-latin-wdth-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* Fallback faces shaped like the web fonts, so text keeps its size while they load */
+@font-face {
+  font-family: "Bricolage Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 100 1000;
+  size-adjust: 96.1%;
+  ascent-override: 96.8%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 100 1000;
+  size-adjust: 86.1%;
+  ascent-override: 108%;
+  descent-override: 31.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 100 549;
+  size-adjust: 109.5%;
+  ascent-override: 89.5%;
+  descent-override: 29.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 550 1000;
+  size-adjust: 111.2%;
+  ascent-override: 88.1%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Arial";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 100 549;
+  size-adjust: 99.3%;
+  ascent-override: 98.7%;
+  descent-override: 32.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 550 1000;
+  size-adjust: 99.6%;
+  ascent-override: 98.4%;
+  descent-override: 32.1%;
+  line-gap-override: 0%;
+}
+
+/* Design tokens (design/tokens) */
+:root {
+  color-scheme: dark;
+  --df-ground: #1B1C20;
+  --df-bar: #1F2025;
+  --df-hover: #222328;
+  --df-raised: #2C2D33;
+  --df-raised-2: #3A3B42;
+  --df-hairline: #303138;
+  --df-field: #17181B;
+  --df-field-edge: #7A7980;
+  --df-poster-edge: rgba(255,255,255,0.08);
+  --df-ink: #EFEDE8;
+  --df-ink-muted: #A9A7A0;
+  --df-on-ink: #1B1C20;
+  --df-accent: #E9B65C;
+  --df-on-accent: #1B1C20;
+  --df-accent-soft: rgba(233,182,92,0.14);
+  --df-danger: #F08A7E;
+  --df-toast: #3A3B42;
+  --df-on-toast: #EFEDE8;
+  --df-poster-scrim: rgba(0,0,0,0.55);
+  --df-track: #393A41;
+  --df-surface-card: #24252A;
+  --df-chart: #E9B65C;
+  --df-heat-1: #5C4A2A;
+  --df-heat-2: #8F6F37;
+  --df-heat-3: #C29447;
+  --df-heat-4: #F0C478;
+  --df-seq-0: #2E2D2E;
+  --df-seq-1: #4A3D27;
+  --df-seq-2: #74592B;
+  --df-seq-3: #A6792F;
+  --df-seq-4: #D49A3C;
+  --df-seq-5: #E9B65C;
+  --df-series-1: #D28E05;
+  --df-series-2: #338CED;
+  --df-series-3: #00A888;
+  --df-series-4: #9887EF;
+  --df-series-5: #E24D8B;
+  --df-div-up: #D28E05;
+  --df-div-mid: #5A5B61;
+  --df-div-down: #338CED;
+  --df-scrim: rgba(0,0,0,0.55);
+  --df-ground-rgb: 27 28 32;
+  --df-bar-rgb: 31 32 37;
+  --df-hover-rgb: 34 35 40;
+  --df-raised-rgb: 44 45 51;
+  --df-raised-2-rgb: 58 59 66;
+  --df-hairline-rgb: 48 49 56;
+  --df-field-rgb: 23 24 27;
+  --df-field-edge-rgb: 122 121 128;
+  --df-ink-rgb: 239 237 232;
+  --df-ink-muted-rgb: 169 167 160;
+  --df-on-ink-rgb: 27 28 32;
+  --df-accent-rgb: 233 182 92;
+  --df-on-accent-rgb: 27 28 32;
+  --df-danger-rgb: 240 138 126;
+  --df-toast-rgb: 58 59 66;
+  --df-on-toast-rgb: 239 237 232;
+  --df-track-rgb: 57 58 65;
+  --df-surface-card-rgb: 36 37 42;
+  --df-chart-rgb: 233 182 92;
+  --df-heat-1-rgb: 92 74 42;
+  --df-heat-2-rgb: 143 111 55;
+  --df-heat-3-rgb: 194 148 71;
+  --df-heat-4-rgb: 240 196 120;
+  --df-seq-0-rgb: 46 45 46;
+  --df-seq-1-rgb: 74 61 39;
+  --df-seq-2-rgb: 116 89 43;
+  --df-seq-3-rgb: 166 121 47;
+  --df-seq-4-rgb: 212 154 60;
+  --df-seq-5-rgb: 233 182 92;
+  --df-series-1-rgb: 210 142 5;
+  --df-series-2-rgb: 51 140 237;
+  --df-series-3-rgb: 0 168 136;
+  --df-series-4-rgb: 152 135 239;
+  --df-series-5-rgb: 226 77 139;
+  --df-div-up-rgb: 210 142 5;
+  --df-div-mid-rgb: 90 91 97;
+  --df-div-down-rgb: 51 140 237;
+  --df-font-display: "Bricolage Grotesque", "Bricolage Fallback Roboto", "Bricolage Fallback Arial", "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", system-ui, sans-serif;
+  --df-font-body: "Atkinson Hyperlegible Next", "Atkinson Fallback Roboto", "Atkinson Fallback Arial", "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", system-ui, sans-serif;
+  --df-display-stretch: 82%;
+  --df-type-display-hero: 750 3.5rem/3.5rem var(--df-font-display);
+  --df-tracking-display-hero: -0.01em;
+  --df-type-large-title: 750 2.125rem/2.125rem var(--df-font-display);
+  --df-tracking-large-title: -0.01em;
+  --df-type-section-title: 750 1.375rem/1.625rem var(--df-font-display);
+  --df-tracking-section-title: -0.01em;
+  --df-type-episode-code: 750 1.375rem/1.5rem var(--df-font-display);
+  --df-tracking-episode-code: -0.01em;
+  --df-type-episode-code-sm: 750 1.0625rem/1.375rem var(--df-font-display);
+  --df-tracking-episode-code-sm: -0.01em;
+  --df-type-row-title: 600 1.0625rem/1.375rem var(--df-font-body);
+  --df-type-body: 400 1.0625rem/1.625rem var(--df-font-body);
+  --df-type-label: 700 0.9375rem/1.25rem var(--df-font-body);
+  --df-type-secondary: 400 0.9375rem/1.25rem var(--df-font-body);
+  --df-type-meta: 400 0.8125rem/1.125rem var(--df-font-body);
+  --df-type-micro: 700 0.6875rem/0.875rem var(--df-font-body);
+  --df-radius-sm: 6px;
+  --df-radius-md: 8px;
+  --df-radius-lg: 12px;
+  --df-radius-xl: 16px;
+  --df-radius-2xl: 24px;
+  --df-radius-full: 999px;
+  --df-shadow-float: 0 8px 24px rgba(0,0,0,0.35);
+  --df-shadow-poster: 0 12px 28px rgba(0,0,0,0.4);
+  --df-shadow-dialog: 0 16px 48px rgba(0,0,0,0.5);
+  --df-space-1: 0.25rem;
+  --df-space-2: 0.5rem;
+  --df-space-3: 0.75rem;
+  --df-space-4: 1rem;
+  --df-space-5: 1.25rem;
+  --df-space-6: 1.5rem;
+  --df-space-8: 2rem;
+  --df-space-10: 2.5rem;
+  --df-space-12: 3rem;
+  --df-size-tap: 44px;
+  --df-size-mark: 52px;
+  --df-size-poster-row: 72px;
+  --df-size-poster-rail: 104px;
+  --df-size-content-max: 1920px;
+  --df-size-sidebar: 232px;
+  --df-size-rail: 72px;
+  --df-size-avatar-s: 24px;
+  --df-size-avatar-m: 40px;
+  --df-size-avatar-l: 72px;
+  --df-duration-instant: 100ms;
+  --df-duration-fast: 150ms;
+  --df-duration-base: 250ms;
+  --df-duration-slow: 350ms;
+  --df-duration-celebrate: 700ms;
+  --df-duration-stagger: 30ms;
+  --df-duration-pulse: 1400ms;
+  --df-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --df-ease-enter: cubic-bezier(0, 0, 0, 1);
+  --df-ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+/* jellyfin-vars.css */
+/*
+ * Jellyfin's own colour variables, pointed at the tokens. Jellyfin 10.11 draws its React screens
+ * (the dashboard) with MUI, whose palette is a set of custom properties prefixed `--jf-`; from
+ * Jellyfin 12 the classic screens read the same properties too. Setting them recolours everything
+ * that uses them at once; 10.10 has none of them, and the rules in the other files cover it.
+ * `html:root` outranks Jellyfin's own `:root` and `[data-theme="…"]` blocks, whichever loads last.
+ */
+
+html:root:not(.df-boost) {
+  --jf-palette-primary-main: var(--df-accent);
+  --jf-palette-primary-mainChannel: var(--df-accent-rgb);
+  --jf-palette-primary-light: var(--df-heat-4);
+  --jf-palette-primary-lightChannel: var(--df-heat-4-rgb);
+  --jf-palette-primary-dark: var(--df-heat-3);
+  --jf-palette-primary-darkChannel: var(--df-heat-3-rgb);
+  --jf-palette-primary-contrastText: var(--df-on-accent);
+  --jf-palette-primary-contrastTextChannel: var(--df-on-accent-rgb);
+  /* Jellyfin 12 uses "secondary" for focus and interactive states: the same, single accent. */
+  --jf-palette-secondary-main: var(--df-accent);
+  --jf-palette-secondary-mainChannel: var(--df-accent-rgb);
+  --jf-palette-secondary-contrastText: var(--df-on-accent);
+  --jf-palette-background-default: var(--df-ground);
+  --jf-palette-background-defaultChannel: var(--df-ground-rgb);
+  --jf-palette-background-defaultImage: none;
+  --jf-palette-background-paper: var(--df-surface-card);
+  --jf-palette-background-paperChannel: var(--df-surface-card-rgb);
+  --jf-palette-AppBar-defaultBg: var(--df-bar);
+  --jf-palette-AppBar-transparentBg: var(--df-scrim);
+  --jf-palette-AppBar-gradient: none;
+  --jf-palette-text-primary: var(--df-ink);
+  --jf-palette-text-primaryChannel: var(--df-ink-rgb);
+  --jf-palette-text-secondary: var(--df-ink-muted);
+  --jf-palette-text-secondaryChannel: var(--df-ink-muted-rgb);
+  --jf-palette-divider: var(--df-hairline);
+  --jf-palette-action-hover: var(--df-accent-soft);
+  --jf-palette-action-focus: var(--df-accent-soft);
+  --jf-palette-action-selectedOpacity: 0.14;
+  --jf-palette-FilledInput-bg: var(--df-field);
+  --jf-palette-FilledInput-borderColor: var(--df-field-edge);
+  --jf-palette-Button-inheritContainedBg: var(--df-raised);
+  --jf-palette-Button-inheritContainedHoverBg: var(--df-raised-2);
+  --jf-palette-SnackbarContent-bg: var(--df-toast);
+  --jf-palette-SnackbarContent-color: var(--df-on-toast);
+  --jf-palette-Alert-infoFilledBg: var(--df-raised-2);
+  --jf-palette-Alert-infoFilledColor: var(--df-ink);
+  --jf-palette-starIcon-main: var(--df-accent);
+  --jf-palette-error-main: var(--df-danger);
+  --jf-palette-error-mainChannel: var(--df-danger-rgb);
+  --jf-palette-error-light: var(--df-danger);
+  --jf-palette-error-contrastText: var(--df-on-accent);
+  --jf-palette-LinearProgress-primaryBg: var(--df-poster-scrim);
+  --jf-card-borderRadius: var(--df-radius-md);
+}
+
+/* base.css */
+/*
+ * The page itself: the graphite ground, ink text, the two typefaces and a visible focus ring.
+ * Jellyfin's own stylesheets come first; this file only recolours and retypes, it does not move
+ * anything, so every control stays where Jellyfin put it.
+ */
+
+html:not(.df-boost),
+.backgroundContainer:not(.df-boost),
+.dialog:not(.df-boost),
+.nowPlayingPlaylist:not(.df-boost),
+.nowPlayingContextMenu:not(.df-boost) {
+  background-color: var(--df-ground);
+}
+
+html:not(.df-boost),
+.skinHeader:not(.df-boost) {
+  color: var(--df-ink);
+}
+
+html:not(.df-boost) {
+  font-family: var(--df-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* With backdrops on, the page lets the artwork through behind a dimmed ground. */
+.backgroundContainer.withBackdrop:not(.df-boost) {
+  background-color: var(--df-scrim);
+  background-color: color-mix(in srgb, var(--df-ground) 88%, transparent);
+}
+
+/* Headings and screen titles in the display face, condensed, as in the app. */
+h1:not(.df-boost),
+h2:not(.df-boost),
+.sectionTitle:not(.df-boost),
+.pageTitle:not(.df-boost),
+.formDialogHeaderTitle:not(.df-boost) {
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+h3:not(.df-boost) {
+  font-weight: 700;
+}
+
+.sectionTitle-cards:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+/* Secondary text: the muted ink, 7:1 on the ground (Jellyfin's 50 % white is below AA). */
+.cardText-secondary:not(.df-boost),
+.fieldDescription:not(.df-boost),
+.guide-programNameCaret:not(.df-boost),
+.listItem .secondary:not(.df-boost),
+.nowPlayingBarSecondaryText:not(.df-boost),
+.programSecondaryTitle:not(.df-boost),
+.secondaryText:not(.df-boost),
+.checkboxListLabel:not(.df-boost),
+.inputLabel:not(.df-boost),
+.inputLabelUnfocused:not(.df-boost),
+.paperListLabel:not(.df-boost),
+.textareaLabelUnfocused:not(.df-boost),
+.selectLabelUnfocused:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+/* Amber is kept for what is active or important now; links are ink with an underline. */
+.button-link:not(.df-boost) {
+  color: var(--df-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--df-field-edge);
+  text-underline-offset: 0.2em;
+}
+
+.button-link:hover:not(.df-boost) {
+  text-decoration-color: var(--df-accent);
+}
+
+.button-flat:hover:not(.df-boost),
+.metadataSidebarIcon:not(.df-boost),
+.upNextDialog-countdownText:not(.df-boost),
+.buttonActive:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.buttonActive:not(.df-boost) {
+  color: var(--df-accent) !important;
+}
+
+::selection {
+  background-color: var(--df-accent-soft);
+  color: var(--df-ink);
+}
+
+/* Scrollbars: thin, raised on the ground. */
+*:not(.df-boost) {
+  scrollbar-color: var(--df-raised-2) transparent;
+}
+
+::-webkit-scrollbar-track-piece {
+  background-color: var(--df-ground);
+}
+
+::-webkit-scrollbar-thumb:horizontal,
+::-webkit-scrollbar-thumb:vertical {
+  background-color: var(--df-raised-2);
+  border-radius: var(--df-radius-full);
+}
+
+/*
+ * Keyboard focus: Jellyfin removes the outline from its buttons and only shows focus in the TV
+ * layout, so the ring comes back for everyone who moves with the keyboard. Cards keep Jellyfin's
+ * own focus frame, recoloured in cards.css; fields show focus with their amber edge (controls.css).
+ */
+a:focus-visible:not(.df-boost),
+button:not(.card):focus-visible:not(.df-boost),
+[tabindex]:not(.card):focus-visible:not(.df-boost),
+.emby-button:not(.card):focus-visible:not(.df-boost),
+.paper-icon-button-light:focus-visible:not(.df-boost),
+.emby-tab-button:focus-visible:not(.df-boost),
+.navMenuOption:focus-visible:not(.df-boost),
+.listItem:focus-visible:not(.df-boost) {
+  outline: 2px solid var(--df-accent) !important;
+  outline-offset: 2px;
+}
+
+.listItem:focus:not(.df-boost) {
+  background-color: var(--df-raised);
+}
+
+.listItem:hover:not(.df-boost) {
+  background-color: var(--df-hover);
+}
+
+.listItem-border:not(.df-boost) {
+  border-color: var(--df-hairline) !important;
+}
+
+.infoBanner:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-lg);
+}
+
+.mediaInfoText:not(.df-boost) {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-sm);
+}
+
+.progressring-spiner:not(.df-boost) {
+  border-color: var(--df-accent);
+}
+
+.emby-collapsible-button:not(.df-boost) {
+  border-color: var(--df-hairline);
+}
+
+.collapseContent:not(.df-boost),
+.paperList:not(.df-boost),
+.visualCardBox:not(.df-boost),
+.appfooter:not(.df-boost),
+.playlistSectionButton:not(.df-boost) {
+  background-color: var(--df-surface-card);
+}
+
+.paperList:not(.df-boost) {
+  border-radius: var(--df-radius-lg);
+}
+
+/* header.css */
+/*
+ * The header with its tabs, and the side drawer. The header has no bar and no edge: at the top of
+ * a page it is only a shade of the ground falling from the top of the screen, so the home hero and
+ * a title's backdrop run up to the top edge, the icons readable over them. Once the page scrolls,
+ * glass fades in behind the buttons (a layer, so the buttons stay sharp): the page shows through,
+ * blurred, and the glass feathers out downward instead of ending on a line. The fade follows the
+ * scroll (a scroll-driven animation of the layer's opacity); a browser without those keeps the
+ * glass on all the time, which reads the same once scrolled. Where blur is not available (older
+ * TV browsers) the layer is a plain shade, and with less transparency asked for it is the app's
+ * solid bar. Jellyfin 12 draws the header with MUI. The player's header is left alone.
+ */
+
+.skinHeader-withBackground:not(.df-boost) {
+  background-color: var(--df-bar);
+}
+
+.skinHeader-withBackground:not(.osdHeader):not(.df-boost),
+.skinHeader.semiTransparent:not(.df-boost),
+html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost) {
+  background-color: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--df-ground) 62%, transparent),
+    color-mix(in srgb, var(--df-ground) 28%, transparent) 60%,
+    transparent
+  );
+  isolation: isolate;
+}
+
+.skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
+.skinHeader.semiTransparent:not(.df-boost)::before,
+html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -2rem;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--df-ground) 72%, transparent);
+  mask-image: linear-gradient(to bottom, black 50%, transparent);
+  pointer-events: none;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
+  .skinHeader.semiTransparent:not(.df-boost)::before,
+  html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
+    background-color: color-mix(in srgb, var(--df-ground) 55%, transparent);
+    backdrop-filter: saturate(1.3) blur(18px);
+  }
+}
+
+@keyframes df-header-glass {
+  from {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
+  .skinHeader.semiTransparent:not(.df-boost)::before,
+  html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
+    animation: df-header-glass var(--df-ease-standard) both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 6rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .skinHeader-withBackground:not(.osdHeader):not(.df-boost),
+  html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost) {
+    background-color: var(--df-bar);
+    background-image: none;
+  }
+
+  .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
+  .skinHeader.semiTransparent:not(.df-boost)::before,
+  html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
+    content: none;
+  }
+}
+
+.layout-tv .skinHeader.semiTransparent:not(.df-boost) {
+  background: none;
+}
+
+.layout-tv .skinHeader.semiTransparent:not(.df-boost)::before {
+  content: none;
+}
+
+/* Jellyfin's logo is sized in em on the same element, so its title keeps Jellyfin's size. */
+.pageTitle:not(.pageTitleWithDefaultLogo):not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+/* Tabs: muted pills until selected; the selected one is amber on a faint amber wash. */
+.emby-tab-button:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.emby-tab-button:hover:not(.df-boost) {
+  color: var(--df-ink);
+}
+
+.emby-tab-button-active:not(.df-boost),
+.emby-tab-button-active:hover:not(.df-boost),
+.emby-tab-button.show-focus:focus:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.emby-tab-button:not(.guide-date-tab-button):not(.df-boost) {
+  padding: 0.6em 1.1em;
+  margin: 0.6em 0.15em;
+  border-radius: var(--df-radius-full);
+}
+
+.emby-tab-button-active:not(.guide-date-tab-button):not(.df-boost) {
+  background-color: var(--df-accent-soft);
+}
+
+.guide-date-tab-button:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.guide-date-tab-button.emby-tab-button-active:not(.df-boost),
+.guide-date-tab-button:focus:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.guide-date-tab-button.show-focus:focus:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* The drawer: the active place is a raised pill with an amber icon, as in the app's sidebar. */
+.mainDrawer:not(.df-boost),
+.drawer-open:not(.df-boost) {
+  background-color: var(--df-bar);
+}
+
+.mainDrawer:not(.df-boost) {
+  border-inline-end: 1px solid var(--df-hairline);
+}
+
+.navMenuOption:not(.df-boost) {
+  border-radius: var(--df-radius-lg);
+  margin-inline: var(--df-space-2);
+}
+
+.navMenuOption:hover:not(.df-boost) {
+  background-color: var(--df-hover);
+}
+
+.navMenuOption-selected:not(.df-boost) {
+  background-color: var(--df-raised) !important;
+  color: var(--df-ink);
+}
+
+.navMenuOption-selected .navMenuOptionIcon:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.sidebarHeader:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.sidebarDivider:not(.df-boost) {
+  background-color: var(--df-hairline);
+}
+
+/* The drawer is glass too, over a dimmed page. */
+@supports (backdrop-filter: blur(1px)) {
+  .mainDrawer:not(.df-boost) {
+    background-color: color-mix(in srgb, var(--df-bar) 84%, transparent);
+    backdrop-filter: saturate(1.3) blur(24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mainDrawer:not(.df-boost) {
+    background-color: var(--df-bar);
+    backdrop-filter: none;
+  }
+}
+
+/*
+ * Jellyfin's own logo (the banner in the header and on the sign-in page, the splash, the drawer's
+ * logo on phones) in one colour instead of its purple-to-blue gradient: the ink colour, so amber
+ * stays for what is active (the amber-logo add-on sets --df-logo to the accent). The logo is only
+ * recoloured, never replaced, and only where Jellyfin shows its own default logo: a title's logo,
+ * an admin's own login backdrop or any other picture is not touched.
+ *
+ * Jellyfin puts the logo in as a background image whose address changes with every release, so it
+ * cannot be named here. The element hides its own background (size 0) and a pseudo-element takes
+ * the same image over (inherit) with a drop-shadow in the logo colour: the pseudo-element sits
+ * far to the left, outside the clipped box, while its shadow falls back inside it (drop-shadow
+ * follows the image's alpha, so edges stay smooth). The shift is done with left, not transform,
+ * because a transform would move the shadow with it.
+ */
+:root {
+  --df-logo: var(--df-ink);
+}
+
+@supports (filter: drop-shadow(0 0 0 transparent)) {
+  .pageTitleWithDefaultLogo:not(.df-boost),
+  .splashLogo:not(.df-boost) {
+    background-size: 0 0;
+    overflow: hidden;
+  }
+
+  .pageTitleWithDefaultLogo:not(.df-boost) {
+    position: relative;
+  }
+
+  .pageTitleWithDefaultLogo:not(.df-boost)::before,
+  .splashLogo:not(.df-boost)::before {
+    content: "";
+    position: absolute;
+    inset: 0 5000px 0 -5000px;
+    background-image: inherit;
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: 0 center;
+    filter: drop-shadow(5000px 0 0 var(--df-logo));
+    pointer-events: none;
+  }
+
+  [dir="rtl"] .pageTitleWithDefaultLogo:not(.df-boost)::before {
+    background-position: 100% center;
+  }
+
+  .splashLogo:not(.df-boost)::before {
+    background-position: center;
+  }
+
+  /*
+   * Where Jellyfin shows the logo as a picture (an <img>): the drawer logo on phones (10.10), the
+   * header button on Jellyfin 12 (the MUI app bar) and the first entry of 12's drawer and of the
+   * dashboard drawer. The picture is moved out of its clipped holder and shadowed back, as above.
+   */
+  .adminDrawerLogo:not(.df-boost),
+  .MuiAppBar-root .MuiButton-startIcon:not(.df-boost),
+  .MuiListItemButton-root[href="#/"] .MuiListItemIcon-root:not(.df-boost) {
+    overflow: hidden;
+  }
+
+  .adminDrawerLogo img:not(.df-boost),
+  .MuiAppBar-root .MuiButton-startIcon > img:not(.df-boost),
+  .MuiListItemButton-root[href="#/"] .MuiListItemIcon-root > img:not(.df-boost) {
+    position: relative;
+    left: -5000px;
+    filter: drop-shadow(5000px 0 0 var(--df-logo));
+  }
+}
+
+/* cards.css */
+/*
+ * Posters and cards: the app's poster radius, a faint inset edge so dark artwork does not sink
+ * into the ground, and amber for everything that means progress or done.
+ */
+
+/*
+ * How many cards fit across: decided by the room a row has (a container query on each rail and
+ * grid), not by the window, so a poster is about the same size everywhere (home, a library, the
+ * cast on a title page, search) and a row always ends on a whole card. Posters are about 180 px
+ * wide on a computer and three across on a phone; thumbs are twice as wide; Continue Watching's
+ * cards ("feature") a size up again. The TV layout sets text a quarter larger, and the steps are
+ * in em, so a TV shows fewer, larger cards by itself. Which shape a library shows (Poster, Thumb,
+ * Banner, List) stays Jellyfin's setting. Browsers without container queries keep Jellyfin's sizes.
+ */
+.emby-scroller:not(.df-boost),
+.itemsContainer.vertical-wrap:not(.df-boost) {
+  container: df-cards / inline-size;
+}
+
+.card {
+  --df-cols-portrait: 3;
+  --df-cols-landscape: 2;
+  --df-cols-square: 3;
+  --df-cols-feature: 1.25;
+}
+
+@container df-cards (min-width: 30em) {
+  .card {
+    --df-cols-portrait: 4;
+    --df-cols-landscape: 2;
+    --df-cols-square: 3;
+    --df-cols-feature: 1.5;
+  }
+}
+
+@container df-cards (min-width: 45em) {
+  .card {
+    --df-cols-portrait: 5;
+    --df-cols-landscape: 3;
+    --df-cols-square: 4;
+    --df-cols-feature: 2;
+  }
+}
+
+@container df-cards (min-width: 60em) {
+  .card {
+    --df-cols-portrait: 6;
+    --df-cols-landscape: 3;
+    --df-cols-square: 5;
+    --df-cols-feature: 2;
+  }
+}
+
+@container df-cards (min-width: 75em) {
+  .card {
+    --df-cols-portrait: 7;
+    --df-cols-landscape: 4;
+    --df-cols-square: 6;
+    --df-cols-feature: 3;
+  }
+}
+
+@container df-cards (min-width: 95em) {
+  .card {
+    --df-cols-portrait: 8;
+    --df-cols-landscape: 4;
+    --df-cols-square: 7;
+    --df-cols-feature: 3;
+  }
+}
+
+@container df-cards (min-width: 110em) {
+  .card {
+    --df-cols-portrait: 9;
+    --df-cols-landscape: 5;
+    --df-cols-square: 8;
+    --df-cols-feature: 4;
+  }
+}
+
+@container df-cards (min-width: 130em) {
+  .card {
+    --df-cols-portrait: 11;
+    --df-cols-landscape: 6;
+    --df-cols-square: 9;
+    --df-cols-feature: 5;
+  }
+}
+
+@supports (width: 1cqi) {
+  :is(.emby-scroller, .vertical-wrap) :is(.portraitCard, .overflowPortraitCard):not(.df-boost) {
+    inline-size: calc(100cqi / var(--df-cols-portrait));
+  }
+
+  :is(.emby-scroller, .vertical-wrap)
+    :is(.backdropCard, .smallBackdropCard, .overflowBackdropCard, .overflowSmallBackdropCard):not(.df-boost) {
+    inline-size: calc(100cqi / var(--df-cols-landscape));
+  }
+
+  :is(.emby-scroller, .vertical-wrap) :is(.squareCard, .overflowSquareCard):not(.df-boost) {
+    inline-size: calc(100cqi / var(--df-cols-square));
+  }
+}
+
+.cardScalable:not(.df-boost),
+.cardImageContainer:not(.df-boost),
+.cardContent:not(.df-boost),
+.cardPadder:not(.df-boost),
+.cardOverlayContainer:not(.df-boost),
+.blurhash-canvas:not(.df-boost),
+.cardBox:not(.visualCardBox) .cardPadder:not(.df-boost),
+.listItemImage:not(.df-boost),
+.chapterCardImageContainer:not(.df-boost) {
+  border-radius: var(--df-radius-md);
+}
+
+.cardImageContainer:not(.df-boost),
+.listItemImage:not(.df-boost) {
+  box-shadow: inset 0 0 0 1px var(--df-poster-edge);
+}
+
+/* Cast and crew stay rectangles with the poster radius: faces are read, not decorated. */
+.personCard .cardBox:not(.df-boost),
+.personCard .cardScalable:not(.df-boost),
+.personCard .cardPadder:not(.df-boost),
+.personCard .cardImageContainer:not(.df-boost),
+.personCard .cardImage:not(.df-boost) {
+  border-radius: var(--df-radius-md);
+}
+
+/* The space a poster holds while its image loads: raised, and flat (no shadow under cards). */
+.cardBox:not(.visualCardBox) .cardPadder:not(.df-boost) {
+  background-color: var(--df-raised);
+}
+
+.cardContent-shadow:not(.df-boost),
+.cardBox:not(.visualCardBox) .cardPadder:not(.df-boost) {
+  box-shadow: none;
+}
+
+/* Missing artwork: neutral placeholders from the raised levels, never Jellyfin's blues. */
+.defaultCardBackground1:not(.df-boost),
+.defaultCardBackground4:not(.df-boost) {
+  background-color: var(--df-raised-2);
+}
+
+.defaultCardBackground2:not(.df-boost),
+.defaultCardBackground5:not(.df-boost) {
+  background-color: var(--df-raised);
+}
+
+.defaultCardBackground3:not(.df-boost),
+.textCardImageContainer:not(.df-boost) {
+  background-color: var(--df-track);
+}
+
+.cardImageContainer .cardImageIcon:not(.df-boost),
+.cardDefaultText:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.cardText:not(.df-boost) {
+  font-family: var(--df-font-body);
+}
+
+.cardText-first:not(.df-boost) {
+  font-weight: 600;
+}
+
+/*
+ * Hover, on pointer devices: the poster rises a little toward you and Jellyfin's buttons appear
+ * on it, dimmed; the play button is the main action. The lift answers the pointer, so it is the
+ * one transition on a card (motion.css stops it with reduced motion).
+ */
+@media (hover: hover) and (pointer: fine) {
+  .card-hoverable .cardScalable:not(.df-boost) {
+    transition: transform var(--df-duration-base) var(--df-ease-standard);
+  }
+
+  .card-hoverable:hover .cardScalable:not(.df-boost) {
+    transform: translateY(-4px);
+  }
+}
+
+/* Under the pointer the poster darkens from its foot, where Jellyfin puts its buttons. */
+.cardOverlayContainer:not(.df-boost) {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--df-ground) 88%, transparent),
+    color-mix(in srgb, var(--df-ground) 30%, transparent) 55%,
+    transparent
+  );
+}
+
+.cardOverlayFab-primary:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* Keyboard and TV focus: Jellyfin's frame around the poster, in amber. */
+.card:focus .cardBox.visualCardBox:not(.df-boost),
+.card:focus .cardBox:not(.visualCardBox) .cardScalable:not(.df-boost) {
+  border-color: var(--df-accent) !important;
+}
+
+.card.show-focus:not(.show-animation) .cardBox.visualCardBox:not(.df-boost),
+.card.show-focus:not(.show-animation) .cardBox:not(.visualCardBox) .cardScalable:not(.df-boost) {
+  border-radius: calc(var(--df-radius-md) + 0.5em);
+}
+
+/* Outside the TV layout Jellyfin draws no frame, so the poster gets the focus ring. */
+.card:not(.show-focus):focus-visible .cardScalable:not(.df-boost) {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 2px;
+}
+
+/* Progress along the poster's bottom edge: an amber bar on the poster scrim, rounded at the end. */
+.itemProgressBar:not(.df-boost) {
+  background-color: var(--df-poster-scrim);
+  block-size: 4px;
+}
+
+.itemProgressBarForeground:not(.df-boost) {
+  background-color: var(--df-accent);
+  border-start-end-radius: var(--df-radius-full);
+  border-end-end-radius: var(--df-radius-full);
+}
+
+/* Jellyfin 12 draws some progress bars with MUI. */
+.itemLinearProgress:not(.df-boost) {
+  background-color: var(--df-poster-scrim);
+}
+
+.itemLinearProgress .MuiLinearProgress-bar:not(.df-boost) {
+  background-color: var(--df-accent);
+  border-radius: var(--df-radius-full);
+}
+
+.itemProgressBarForeground-recording:not(.df-boost) {
+  background-color: var(--df-danger);
+}
+
+/* Watched, counts and versions: an amber badge with a dark check, as on the app's posters. */
+.countIndicator:not(.df-boost),
+.fullSyncIndicator:not(.df-boost),
+.mediaSourceIndicator:not(.df-boost),
+.playedIndicator:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.countIndicator .indicatorIcon:not(.df-boost),
+.playedIndicator .indicatorIcon:not(.df-boost),
+.fullSyncIndicator .indicatorIcon:not(.df-boost) {
+  color: var(--df-on-accent);
+}
+
+.countIndicator:not(.df-boost) {
+  font-weight: 700;
+}
+
+/* Multi-select. */
+.itemSelectionPanel:not(.df-boost) {
+  border: 1px solid var(--df-accent);
+}
+
+.selectionCommandsPanel:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* The letter picker beside a library. */
+.alphaPickerButton:not(.df-boost) {
+  color: var(--df-ink-muted);
+  background-color: transparent;
+}
+
+.alphaPickerButton-selected:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.alphaPickerButton-tv:focus:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent) !important;
+}
+
+/* home.css */
+/*
+ * Home. Dimfall's start screen is about what to watch now, so the home screen opens under a low
+ * warm light (the same dusk as the sign-in page), the libraries become a short row of banners, and
+ * Continue Watching is the one large rail: its cards a size up, so the first thing you see is
+ * where you left off. The other rails keep Jellyfin's sizes.
+ */
+
+/* The dusk: a faint amber glow from the top edge, on the layer behind every page. */
+html:has(#indexPage:not(.hide)) .backgroundContainer:not(.withBackdrop):not(.df-boost) {
+  background-image: radial-gradient(
+    ellipse 80% 60% at 25% -15%,
+    var(--df-accent-soft),
+    transparent 70%
+  );
+}
+
+/* Section titles: the app's section title, with room above, and the "see all" chevron quiet. */
+.homeSectionsContainer .sectionTitle-cards:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+.homeSectionsContainer .verticalSection:not(.df-boost) {
+  margin-block-end: var(--df-space-6);
+}
+
+.sectionTitleTextButton .material-icons:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+/* The libraries: short banners instead of full 16:9 cards. */
+.homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"])
+  .cardPadder-overflowBackdrop:not(.df-boost) {
+  padding-bottom: 42%;
+}
+
+/*
+ * Jellyfin draws each library's name into its picture, and writes it under it again. With a
+ * picture the name under it steps back for sighted readers only (the picture's link carries the
+ * name for screen readers, and the text stays in the page); a library without a picture keeps
+ * it. The add-on library-names.css brings the names back.
+ */
+.homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"]):has(
+    .cardImageContainer.coveredImage
+  )
+  .cardText:not(.df-boost) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.homeSectionsContainer
+  .overflowBackdropCard:is([data-type="CollectionFolder"], [data-type="UserView"]):has(
+    .cardImageContainer.coveredImage
+  )
+  .cardBox-bottompadded:not(.df-boost) {
+  margin-block-end: var(--df-space-3) !important;
+}
+
+/*
+ * Continue Watching: the rail with progress bars that has no "see all" link (Next Up has one). Its
+ * cards are a size up (cards.css: "feature"), about three across on a computer and one and a bit
+ * on a phone. Needs :has() and container queries; without them the rail keeps the thumb size.
+ */
+@supports (width: 1cqi) {
+  .homeSectionsContainer
+    .verticalSection:has(.itemProgressBar):not(:has(.sectionTitleTextButton))
+    .overflowBackdropCard:not(.df-boost) {
+    inline-size: calc(100cqi / var(--df-cols-feature));
+  }
+}
+
+.homeSectionsContainer
+  .verticalSection:has(.itemProgressBar):not(:has(.sectionTitleTextButton))
+  .cardText-first:not(.df-boost) {
+  font: var(--df-type-row-title);
+}
+
+/* Library tabs (Movies: Movies, Suggestions, Favorites…) sit in the header as pills. */
+.headerTabs .emby-tab-button:not(.df-boost) {
+  font: var(--df-type-label);
+}
+
+/* details.css */
+/*
+ * The title page, composed like Dimfall's own: the backdrop runs full width under the header and
+ * dims into the ground like the house lights going down; the poster lifts out of it on the left;
+ * beside it the title (its logo when there is one), a quiet line of facts, the genres as chips and
+ * one amber Play pill. Everything below sits on the plain ground.
+ *
+ * Jellyfin paints the backdrop of a title page into the page-wide backdrop layer
+ * (.backdropContainer) when the window is at least 1000 px wide, and leaves #itemBackdrop as an
+ * empty window onto it; on phones it paints #itemBackdrop itself. The DOM of the top part changed
+ * in 10.11 (the ribbon moved inside .detailPagePrimaryContainer, the poster out of .infoWrapper),
+ * so the rules name both.
+ */
+
+:root {
+  /* The title page: the hero's height, how far the title block reaches up into it, the poster. */
+  --df-hero: clamp(24rem, 70vh, 48rem);
+  --df-reach: clamp(9rem, 22vh, 13rem);
+  --df-poster: clamp(9rem, 14vw, 15rem);
+  /* How much of the poster rises above the title block, into the backdrop. */
+  --df-lift: 0.62;
+  --df-gutter: max(var(--df-space-6), 3.3vw);
+  --df-column: calc(var(--df-gutter) + var(--df-poster) + var(--df-space-10));
+}
+
+/*
+ * A title without a backdrop (a collection, a person) has no picture to rise into: no empty hero,
+ * the poster and the title start just under the header, side by side.
+ */
+:root:not(:has(.backgroundContainer.withBackdrop)) {
+  --df-hero: 5.5rem;
+  --df-reach: 0rem;
+  --df-lift: 0;
+}
+
+/* The scrim: the ground rising from below, a shade from the reading side, and the header's edge. */
+.itemBackdrop:not(.df-boost)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to top,
+      var(--df-ground) 0%,
+      color-mix(in srgb, var(--df-ground) 78%, transparent) 22%,
+      color-mix(in srgb, var(--df-ground) 20%, transparent) 52%,
+      transparent 72%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--df-ground) 82%, transparent) 0%,
+      color-mix(in srgb, var(--df-ground) 35%, transparent) 38%,
+      transparent 62%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--df-ground) 55%, transparent),
+      transparent 9rem
+    );
+}
+
+[dir="rtl"] .itemBackdrop:not(.df-boost)::after {
+  background-image:
+    linear-gradient(
+      to top,
+      var(--df-ground) 0%,
+      color-mix(in srgb, var(--df-ground) 78%, transparent) 22%,
+      color-mix(in srgb, var(--df-ground) 20%, transparent) 52%,
+      transparent 72%
+    ),
+    linear-gradient(
+      to left,
+      color-mix(in srgb, var(--df-ground) 82%, transparent) 0%,
+      color-mix(in srgb, var(--df-ground) 35%, transparent) 38%,
+      transparent 62%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--df-ground) 55%, transparent),
+      transparent 9rem
+    );
+}
+
+.itemBackdrop:not(.df-boost),
+.backdropImageFadeIn:not(.df-boost) {
+  /* Jellyfin fades backdrops in over 800 ms; the app's slowest system transition is 350 ms. */
+  animation-duration: var(--df-duration-slow);
+  animation-timing-function: var(--df-ease-standard);
+}
+
+/* The title: the app's large title, condensed; two lines at most instead of one cut short. */
+.nameContainer .itemName:not(.originalTitle, .subtitle):not(.df-boost),
+.nameContainer h1.parentName:not(.df-boost) {
+  font: var(--df-type-large-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-large-title);
+  color: var(--df-ink);
+  white-space: normal;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.nameContainer .itemName.subtitle:not(.df-boost) {
+  font: var(--df-type-row-title);
+  color: var(--df-ink);
+}
+
+.nameContainer h3.parentName:not(.df-boost),
+.itemName.originalTitle:not(.df-boost) {
+  font: var(--df-type-row-title);
+  color: var(--df-ink-muted);
+}
+
+/* The facts line: muted, in the meta size, the rating box outlined, the score amber. */
+.itemMiscInfo:not(.df-boost) {
+  color: var(--df-ink-muted);
+  column-gap: var(--df-space-1);
+}
+
+.itemMiscInfo .mediaInfoItem:not(.df-boost) {
+  font: var(--df-type-secondary);
+}
+
+.mediaInfoOfficialRating:not(.df-boost) {
+  border: 1px solid var(--df-field-edge);
+  border-radius: var(--df-radius-sm);
+  padding: 0 var(--df-space-2);
+  color: var(--df-ink);
+  font: var(--df-type-meta);
+  font-weight: 700;
+}
+
+.starIcon:not(.df-boost),
+.ratingbutton-icon-withrating:not(.df-boost),
+.playstatebutton-icon-played:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.itemDetailsGroup .label:not(.df-boost),
+.detailsGroupItem > .label:not(.df-boost),
+.tagline:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.tagline:not(.df-boost) {
+  font: var(--df-type-row-title);
+  font-style: italic;
+  margin-block: 0 var(--df-space-3);
+}
+
+/* The overview: the app's body size, at a line length made for reading. */
+.overview:not(.df-boost) {
+  color: var(--df-ink);
+  font: var(--df-type-body);
+  max-inline-size: 68ch;
+}
+
+/*
+ * Play (or Resume) is the one main action: an amber pill that says what it does, next to its icon
+ * (the word is the button's own title). The rest stay quiet round icons that light up on hover.
+ */
+.mainDetailButtons:not(.df-boost) {
+  gap: var(--df-space-2);
+  flex-wrap: wrap;
+}
+
+.mainDetailButtons .detailButton:not(.df-boost) {
+  margin: 0 !important;
+}
+
+.mainDetailButtons .detailButton.btnPlay:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+  border-radius: var(--df-radius-full);
+  padding-inline: var(--df-space-5) var(--df-space-6) !important;
+  min-block-size: var(--df-size-mark);
+  margin-inline-end: var(--df-space-2) !important;
+}
+
+.mainDetailButtons .detailButton.btnPlay .detailButton-content:not(.df-boost) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--df-space-2);
+}
+
+.mainDetailButtons .detailButton.btnPlay .detailButton-content:not(.df-boost)::after {
+  content: attr(title);
+}
+
+.mainDetailButtons .detailButton.btnPlay[title] .detailButton-content:not(.df-boost)::after {
+  content: none;
+}
+
+.mainDetailButtons .detailButton.btnPlay[title]:not(.df-boost)::after {
+  content: attr(title);
+  font: var(--df-type-label);
+  margin-inline-start: var(--df-space-2);
+}
+
+.mainDetailButtons .detailButton.btnPlay[title]:not(.df-boost) {
+  flex-direction: row;
+  align-items: center;
+}
+
+.mainDetailButtons .detailButton.btnPlay:hover:not(.df-boost),
+.mainDetailButtons .detailButton.btnPlay:focus:not(.df-boost) {
+  background-color: var(--df-heat-4);
+  color: var(--df-on-accent);
+}
+
+.mainDetailButtons .detailButton:not(.btnPlay):not(.df-boost) {
+  border-radius: var(--df-radius-full);
+  background-color: color-mix(in srgb, var(--df-raised) 70%, transparent);
+  color: var(--df-ink);
+  min-inline-size: var(--df-size-mark);
+  min-block-size: var(--df-size-mark);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .detailButton:not(.btnPlay):hover:not(.df-boost) {
+    background-color: var(--df-raised-2);
+  }
+}
+
+.emby-button.detailFloatingButton:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.layout-tv .emby-button.detailFloatingButton:focus:not(.df-boost) {
+  background-color: var(--df-ink);
+  color: var(--df-on-ink);
+}
+
+/* Genres, directors and studios: links as quiet chips; genres first, as in the app. */
+.itemDetailsGroup:not(.df-boost) {
+  margin-block-start: var(--df-space-4);
+}
+
+.detailsGroupItem:not(.df-boost) {
+  align-items: baseline;
+  margin-block: var(--df-space-2);
+}
+
+.detailsGroupItem .content a:not(.df-boost),
+.itemDetailsGroup a.button-link:not(.df-boost) {
+  display: inline-block;
+  padding: 0.2em 0.75em;
+  margin: 0 var(--df-space-1) var(--df-space-1) 0;
+  border-radius: var(--df-radius-full);
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+  text-decoration: none;
+  font: var(--df-type-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detailsGroupItem .content a:hover:not(.df-boost),
+  .itemDetailsGroup a.button-link:hover:not(.df-boost) {
+    background-color: var(--df-raised-2);
+    color: var(--df-ink);
+  }
+}
+
+/* The commas between the chips go; each chip is its own item. */
+.detailsGroupItem > :last-child:not(.df-boost) {
+  font-size: 0;
+}
+
+/*
+ * The order under the title: the tagline and overview first, then genres and people, then the
+ * technical choices (version, audio, subtitles), which Jellyfin puts first.
+ */
+#itemDetailPage .detailSection:not(.df-boost) {
+  display: flex;
+  flex-direction: column;
+}
+
+#itemDetailPage .detailSection > *:not(.df-boost) {
+  order: 4;
+}
+
+#itemDetailPage .detailSection > .detailSectionContent:not(.df-boost) {
+  order: 1;
+}
+
+#itemDetailPage .detailSection > .itemDetailsGroup:not(.df-boost) {
+  order: 2;
+}
+
+#itemDetailPage .detailSection > .trackSelections:not(.df-boost) {
+  order: 3;
+  margin-block-start: var(--df-space-4);
+}
+
+/* Video, audio and subtitle choices: small fields in a row. */
+.trackSelections .selectContainer:not(.df-boost) {
+  margin-block-end: var(--df-space-2);
+}
+
+/*
+ * Jellyfin draws these fields with no room inside, so a field's text touches its edge. Every value
+ * gets the same inset: a choice you can change sits in its field with room around the text and
+ * clear of the arrow, and a fixed one (a single track, drawn without an edge) starts at the same
+ * place, so the values still line up in one column.
+ */
+#itemDetailPage .trackSelections .selectContainer .detailTrackSelect:not(.df-boost) {
+  padding-block: 0.25em;
+  padding-inline: 0.75em 2.2em;
+}
+
+/* Sections (seasons, episodes, cast, more like this) with the app's section titles. */
+.detailVerticalSection .sectionTitle:not(.df-boost),
+#itemDetailPage .sectionTitle:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+/* A collection's films line up with its title, not one gutter further in. */
+#itemDetailPage .collectionItems .padded-left:not(.df-boost) {
+  padding-inline-start: 0;
+}
+
+.listItem-overview:not(.df-boost),
+.listItem .listItemBodyText.secondary:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.detailTableBodyRow-shaded:nth-child(even):not(.df-boost) {
+  background-color: var(--df-bar);
+}
+
+/* Episodes: the still as a 16:9 card with the poster radius, the title in the row-title size. */
+#itemDetailPage .listItem-largeImage:not(.df-boost) {
+  border-radius: var(--df-radius-lg);
+  padding: var(--df-space-2);
+}
+
+#itemDetailPage .listItemImage-large:not(.df-boost) {
+  border-radius: var(--df-radius-md);
+  overflow: hidden;
+}
+
+#itemDetailPage .listItem-largeImage .listItemBodyText:not(.secondary):not(.df-boost) {
+  font: var(--df-type-row-title);
+}
+
+/*
+ * From 800 px wide (a tablet across, a computer, a TV) a season's episodes are a grid of stills,
+ * as in the app's season view: the still with its watched check and progress, then the number and
+ * title, the runtime and rating, two lines of the story and the row's buttons. Narrower, they stay
+ * Jellyfin's list. Needs :has(); without it the list stays.
+ */
+@media (min-width: 50em) {
+  #childrenContent > .itemsContainer.vertical-list:has(> .listItem-largeImage):not(.df-boost) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--df-space-6) var(--df-space-5);
+    padding-inline-end: 0;
+  }
+
+  #childrenContent > .vertical-list > .listItem-largeImage:not(.df-boost) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border-radius: var(--df-radius-md);
+    /* Jellyfin clips list rows; a still's focus ring is drawn outside it. */
+    overflow: visible;
+  }
+
+  #childrenContent > .vertical-list > .listItem-largeImage > .listItem-content:not(.df-boost) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    block-size: 100%;
+  }
+
+  #childrenContent .listItem-largeImage .listItemImage-large:not(.df-boost) {
+    inline-size: 100% !important;
+    block-size: auto !important;
+    aspect-ratio: 16 / 9;
+    margin: 0 !important;
+    background-size: cover;
+    box-shadow: inset 0 0 0 1px var(--df-poster-edge);
+  }
+
+  #childrenContent .listItem-largeImage .listItemBody:not(.df-boost) {
+    padding: var(--df-space-3) var(--df-space-1) 0;
+    flex-grow: 1;
+  }
+
+  #childrenContent .listItem-largeImage .listItemBodyText:not(.secondary):not(.df-boost) {
+    font: var(--df-type-row-title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-block-end: var(--df-space-1);
+  }
+
+  #childrenContent .listItem-largeImage .listItemMediaInfo:not(.df-boost) {
+    font: var(--df-type-meta);
+    color: var(--df-ink-muted);
+    gap: var(--df-space-3);
+    flex-wrap: wrap;
+  }
+
+  /* The end time is for the episode playing now; in a grid of a whole season it is noise. */
+  #childrenContent .listItem-largeImage .endsAt:not(.df-boost) {
+    display: none;
+  }
+
+  #childrenContent .listItem-largeImage .listItem-overview:not(.df-boost) {
+    font: var(--df-type-secondary);
+    color: var(--df-ink-muted);
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-block-start: var(--df-space-2);
+  }
+
+  #childrenContent .listItem-largeImage .listItem-overview p:not(.df-boost) {
+    margin: 0;
+  }
+
+  /* The buttons in a quiet row under the text, the first one lined up with it. */
+  #childrenContent .listItem-largeImage .listViewUserDataButtons:not(.df-boost) {
+    display: flex;
+    align-items: center;
+    gap: var(--df-space-1);
+    padding-block-start: var(--df-space-2);
+    margin-inline-start: calc(-1 * var(--df-space-2));
+  }
+
+  #childrenContent .listItem-largeImage .listItemButton:not(.df-boost) {
+    color: var(--df-ink-muted);
+  }
+
+  #childrenContent .listItem-largeImage .listItemButton .playstatebutton-icon-played:not(.df-boost),
+  #childrenContent .listItem-largeImage .listItemButton .ratingbutton-icon-withrating:not(.df-boost) {
+    color: var(--df-accent);
+  }
+
+  #childrenContent .listItem-largeImage .listItem-bottomoverview:not(.df-boost) {
+    display: none;
+  }
+
+  /* The play button on the still; with a mouse it shows when the still is pointed at or focused. */
+  #childrenContent .listItem-largeImage .listItemImageButton:not(.df-boost) {
+    background-color: color-mix(in srgb, var(--df-ground) 55%, transparent);
+    color: var(--df-ink);
+    transition: opacity var(--df-duration-fast) var(--df-ease-standard);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #childrenContent .listItem-largeImage .listItemImageButton:not(.df-boost) {
+      opacity: 0;
+    }
+
+    #childrenContent .listItem-largeImage:hover .listItemImageButton:not(.df-boost),
+    #childrenContent .listItem-largeImage:focus-within .listItemImageButton:not(.df-boost) {
+      opacity: 1;
+    }
+  }
+
+  #childrenContent .listItem-largeImage .listItemImageButton:hover:not(.df-boost),
+  #childrenContent .listItem-largeImage .listItemImageButton:focus:not(.df-boost) {
+    background-color: var(--df-accent);
+    color: var(--df-on-accent);
+    transform: none;
+  }
+
+  #childrenContent .listItem-largeImage:hover:not(.df-boost),
+  #childrenContent .listItem-largeImage:focus:not(.df-boost) {
+    background: none;
+  }
+
+  /* Keyboard and TV focus: the still gets the amber ring, as a poster does. */
+  #childrenContent .listItem-largeImage:focus-visible:not(.df-boost) {
+    outline: none !important;
+  }
+
+  #childrenContent .listItem-largeImage:focus-visible .listItemImage-large:not(.df-boost),
+  .layout-tv #childrenContent .listItem-largeImage:focus .listItemImage-large:not(.df-boost) {
+    outline: 3px solid var(--df-accent);
+    outline-offset: 3px;
+  }
+
+  /* In the TV layout the focused episode is its still with the ring, not a raised row. */
+  .layout-tv #childrenContent .listItem-largeImage:focus:not(.df-boost) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .layout-tv #childrenContent .listItem-largeImage:focus .listItemBodyText:not(.secondary):not(.df-boost) {
+    color: var(--df-accent);
+  }
+}
+
+/* Cast and crew: the photo fills its card; faces sit high in a portrait frame. */
+#castContent .cardImageContainer:not(.df-boost),
+#guestCastContent .cardImageContainer:not(.df-boost) {
+  background-position: center 30%;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Desktop, with the backdrop (Jellyfin shows it from 1000 px wide): the composed hero.
+ * ------------------------------------------------------------------------------------------- */
+@media (min-width: 62.5em) {
+  /* The page starts under the header, so the backdrop runs to the top edge (Jellyfin 12 keeps a
+     spacer the height of its header above the page). */
+  .MuiAppBar-root + div:has(+ main #itemDetailPage:not(.hide)):not(.df-boost) {
+    display: none;
+  }
+
+  .layout-desktop #itemDetailPage:not(.df-boost) {
+    padding-top: 0 !important;
+  }
+
+  .layout-desktop #itemDetailPage .itemBackdrop:not(.df-boost) {
+    block-size: var(--df-hero);
+  }
+
+  /*
+   * On the title page the backdrop layer is barely dimmed (the scrim above does the dimming where
+   * text sits); elsewhere Jellyfin's own dimming stays.
+   */
+  /* The backdrop layer is as tall as the hero, so the whole picture shows in it. */
+  .layout-desktop:has(#itemDetailPage:not(.hide)) .backdropContainer:not(.df-boost) {
+    block-size: var(--df-hero);
+  }
+
+  .layout-desktop:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop:not(.df-boost) {
+    background-color: var(--df-ground);
+    opacity: 0.12;
+  }
+
+  /*
+   * Below the hero the page is the plain ground, so text never sits on artwork. The wrapper is
+   * pulled up into the hero by the title block's reach and is see-through there.
+   */
+  .layout-desktop #itemDetailPage .detailPageWrapperContainer:not(.df-boost) {
+    position: relative;
+    margin-block-start: calc(-1 * var(--df-reach));
+    background-color: transparent;
+    background-attachment: scroll;
+    background-image: linear-gradient(
+      to bottom,
+      transparent var(--df-reach),
+      var(--df-ground) var(--df-reach)
+    );
+  }
+
+  /* 10.11 and later: the poster and the title block side by side, the details under the title. */
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer:not(.df-boost) {
+    display: grid;
+    grid-template-columns: var(--df-poster) minmax(0, 1fr);
+    column-gap: var(--df-space-10);
+    padding-inline: var(--df-gutter);
+    background: none;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailImageContainer:not(.df-boost) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailImageContainer .card:not(.df-boost) {
+    position: relative;
+    float: none;
+    inset: auto;
+    inline-size: 100%;
+    max-inline-size: none;
+    margin: calc(-1 * var(--df-lift) * var(--df-poster)) 0 0;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailRibbon:not(.df-boost),
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer.detailRibbon:not(.df-boost) {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer > .detailPagePrimaryContent:not(.df-boost) {
+    grid-column: 2;
+    grid-row: 2;
+    padding: var(--df-space-6) 0 0;
+  }
+
+  .layout-desktop #itemDetailPage .infoWrapper:not(.df-boost) {
+    padding: 0;
+    flex: none;
+    inline-size: 100%;
+  }
+
+  .layout-desktop #itemDetailPage .mainDetailButtons:not(.df-boost) {
+    margin: var(--df-space-4) 0 0;
+    justify-content: flex-start;
+  }
+
+  .layout-desktop #itemDetailPage .detailPageSecondaryContainer:not(.df-boost) {
+    padding-inline: var(--df-gutter);
+  }
+
+  /* 10.10: the ribbon is the container itself, the poster inside it, the details in their own. */
+  .layout-desktop #itemDetailPage .detailPagePrimaryContainer.detailRibbon:not(.df-boost) {
+    display: block;
+    padding-inline: var(--df-column) var(--df-gutter);
+    position: relative;
+  }
+
+  .layout-desktop
+    #itemDetailPage
+    .detailPagePrimaryContainer.detailRibbon
+    .detailImageContainer
+    .card:not(.df-boost) {
+    position: absolute !important;
+    inset-inline-start: var(--df-gutter);
+    top: calc(-1 * var(--df-lift) * var(--df-poster));
+    inline-size: var(--df-poster);
+    max-inline-size: none;
+    transform: none;
+  }
+
+  .layout-desktop #itemDetailPage .detailPageContent:not(.df-boost) {
+    /* Inside the secondary container, which already has the gutter. */
+    padding-inline: calc(var(--df-column) - var(--df-gutter)) 0;
+  }
+
+  .layout-desktop #itemDetailPage .detailPageContent > .detailPagePrimaryContent:not(.df-boost) {
+    padding-inline: 0;
+  }
+
+  /* The rails (cast, more like this) run full width; Next Up, the seasons or episodes and a
+     collection's films stay in the column beside the poster, as from 10.11 on (the poster is
+     lifted out of the flow and would overlap them). */
+  .layout-desktop
+    #itemDetailPage
+    .detailPageContent
+    > :not(.detailPagePrimaryContent, .collectionItems, .nextUpSection, #childrenCollapsible):not(.df-boost) {
+    margin-inline-start: calc(var(--df-gutter) - var(--df-column));
+  }
+
+  /*
+   * The title logo stands where the title would, above the facts line, and the written title
+   * steps back for sighted readers only (screen readers still read it). Needs :has(); without
+   * it Jellyfin's own logo placement stays.
+   */
+  @supports selector(:has(*)) {
+    .layout-desktop #itemDetailPage .detailLogo:not(.df-boost) {
+      display: none;
+    }
+
+    .layout-desktop #itemDetailPage:has(.nameContainer > .parentNameLast) .detailLogo:not(.hide):not(.df-boost) {
+      display: block;
+      position: absolute;
+      inset-inline: var(--df-column) auto;
+      top: calc(var(--df-hero) - var(--df-reach) - var(--df-logo-h) - var(--df-space-4));
+      inline-size: min(34rem, 42vw);
+      block-size: var(--df-logo-h);
+      background-position: left bottom;
+      z-index: 1;
+      pointer-events: none;
+      --df-logo-h: clamp(5.5rem, 15vh, 9rem);
+    }
+
+    [dir="rtl"] .layout-desktop #itemDetailPage .detailLogo:not(.df-boost) {
+      background-position: right bottom;
+    }
+
+    .layout-desktop
+      #itemDetailPage:has(.detailLogo:not(.hide)):has(.nameContainer > .parentNameLast)
+      .nameContainer
+      > .parentNameLast:not(.df-boost) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+/* No banner (Settings → Display) or no backdrop at all: the title block keeps its own space. */
+.noBackdropTransparency .detailPagePrimaryContainer:not(.df-boost),
+.noBackdropTransparency .detailPageSecondaryContainer:not(.df-boost) {
+  background-color: transparent;
+}
+
+.layout-tv .detailRibbon:not(.df-boost) {
+  background: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Phones: Jellyfin paints the backdrop into #itemBackdrop; it runs to the top edge under the
+ * header and fades into the ground, the poster and title over its foot.
+ * ------------------------------------------------------------------------------------------- */
+.layout-mobile #itemDetailPage:not(.df-boost) {
+  padding-top: 0 !important;
+}
+
+.layout-mobile #itemDetailPage .itemBackdrop:not(.df-boost) {
+  margin-top: 0;
+  block-size: min(58vh, 32rem);
+  background-position: center 30%;
+}
+
+.layout-mobile #itemDetailPage .detailPagePrimaryContainer:not(.df-boost),
+.layout-mobile #itemDetailPage .detailRibbon:not(.df-boost) {
+  background: none;
+}
+
+.layout-mobile #itemDetailPage .detailPageWrapperContainer:not(.df-boost) {
+  position: relative;
+  margin-top: -7rem;
+}
+
+.layout-mobile #itemDetailPage .detailImageContainer .card:not(.df-boost) {
+  box-shadow: var(--df-shadow-poster);
+  filter: none;
+  border-radius: var(--df-radius-md);
+}
+
+.layout-mobile #itemDetailPage .nameContainer .itemName:not(.originalTitle, .subtitle):not(.df-boost),
+.layout-mobile #itemDetailPage .nameContainer h1.parentName:not(.df-boost) {
+  font: var(--df-type-large-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.layout-mobile #itemDetailPage .mainDetailButtons:not(.df-boost) {
+  justify-content: flex-start;
+}
+
+/* The poster lifted over the backdrop (the one other place a shadow is allowed). */
+.detailImageContainer .cardScalable:not(.df-boost) {
+  box-shadow: var(--df-shadow-poster);
+}
+
+/* On phones the title block reads from the start edge like everything else, and wraps. */
+.layout-mobile #itemDetailPage .nameContainer:not(.df-boost),
+.layout-mobile #itemDetailPage .itemMiscInfo:not(.df-boost),
+.layout-mobile #itemDetailPage .itemName:not(.df-boost) {
+  text-align: start;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+/* The series name over a season or an episode is a link; it reads as a title, underlined on hover. */
+.nameContainer .button-link:not(.df-boost) {
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nameContainer .button-link:hover:not(.df-boost) {
+    text-decoration: underline;
+    text-decoration-color: var(--df-accent);
+  }
+}
+
+/* controls.css */
+/*
+ * Buttons, fields, checkboxes, switches, radios and sliders. Pills for buttons, a dark well with a
+ * visible edge for fields (3:1 against everything around it), amber for on and for the main action.
+ */
+
+/* Buttons: raised pills; the main action (Jellyfin's submit) is amber. */
+.emby-button.raised:not(.df-boost),
+.emby-button.fab:not(.df-boost),
+.raised:not(.df-boost),
+.fab:not(.df-boost) {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+}
+
+.raised:focus:not(.df-boost),
+.fab:focus:not(.df-boost) {
+  background-color: var(--df-raised-2);
+}
+
+.emby-button.raised:not(.fab):not(.df-boost),
+.emby-button.button-submit:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+  font-weight: 700;
+}
+
+.button-submit:not(.df-boost),
+.emby-button.button-submit:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.button-submit:focus:not(.df-boost),
+.emby-button.button-submit:focus:not(.df-boost) {
+  background-color: var(--df-heat-4);
+  color: var(--df-on-accent);
+}
+
+.button-delete:not(.df-boost),
+.emby-button.button-delete:not(.df-boost) {
+  background-color: var(--df-danger);
+  color: var(--df-on-accent);
+}
+
+/* TV and keyboard focus inside Jellyfin's own focus system: a filled amber button. */
+.emby-button.show-focus:focus:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.paper-icon-button-light.show-focus:focus:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .paper-icon-button-light:hover:not(:disabled):not(.df-boost) {
+    color: var(--df-accent);
+    background-color: var(--df-accent-soft);
+  }
+}
+
+.paper-icon-button-light:active:not(:disabled):not(.df-boost) {
+  color: var(--df-accent);
+  background-color: var(--df-accent-soft);
+}
+
+/* Fields: a well darker than the ground with an edge you can see. */
+.emby-input:not(.df-boost),
+.emby-textarea:not(.df-boost),
+.emby-select-withcolor:not(.df-boost) {
+  background-color: var(--df-field);
+  color: var(--df-ink);
+  border: 1px solid var(--df-field-edge);
+  border-radius: var(--df-radius-lg);
+}
+
+.emby-select-withcolor > option:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+}
+
+/* Focus: the edge turns amber and doubles, a ring as visible as the one on buttons. */
+.emby-input:focus:not(.df-boost),
+.emby-textarea:focus:not(.df-boost),
+.emby-select-withcolor:focus:not(.df-boost) {
+  border-color: var(--df-accent);
+  box-shadow: 0 0 0 1px var(--df-accent);
+}
+
+.emby-select-withcolor:focus:not(.df-boost) {
+  border-color: var(--df-accent) !important;
+}
+
+.emby-select-tv-withcolor:focus:not(.df-boost) {
+  background-color: var(--df-accent) !important;
+  color: var(--df-on-accent) !important;
+}
+
+.inputLabelFocused:not(.df-boost),
+.selectLabelFocused:not(.df-boost),
+.textareaLabelFocused:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.emby-input:not(.df-boost)::placeholder,
+.emby-textarea:not(.df-boost)::placeholder {
+  color: var(--df-ink-muted);
+}
+
+/* Checkboxes: amber when on, with a dark check. */
+.checkboxOutline:not(.df-boost) {
+  border-color: var(--df-field-edge);
+  border-radius: var(--df-radius-sm);
+}
+
+.emby-checkbox:checked + span + .checkboxOutline:not(.df-boost) {
+  background-color: var(--df-accent);
+  border-color: var(--df-accent);
+}
+
+.emby-checkbox:checked + span + .checkboxOutline > .checkboxIcon:not(.df-boost) {
+  color: var(--df-on-accent);
+}
+
+.emby-checkbox:focus + span + .checkboxOutline:not(.df-boost) {
+  border-color: var(--df-ink);
+}
+
+.emby-checkbox:focus:not(:checked) + span + .checkboxOutline:not(.df-boost) {
+  border-color: var(--df-accent);
+}
+
+/* Switches. */
+.mdl-switch__track:not(.df-boost) {
+  background-color: var(--df-track);
+}
+
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__track:not(.df-boost) {
+  background-color: var(--df-heat-2);
+}
+
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__thumb:not(.df-boost) {
+  background-color: var(--df-accent);
+}
+
+.mdl-switch__input:checked:focus
+  + .mdl-switch__label
+  + .mdl-switch__trackContainer
+  .mdl-switch__focus-helper:not(.df-boost) {
+  background-color: var(--df-accent-soft);
+  box-shadow: 0 0 0 1.39em var(--df-accent-soft);
+}
+
+/* Radio buttons. */
+.mdl-radio__button:checked + .mdl-radio__circles .mdl-radio__inner-circle:not(.df-boost),
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle:not(.df-boost),
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__inner-circle:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.mdl-radio__focus-circle:not(.df-boost) {
+  background-color: var(--df-accent);
+}
+
+/* Sliders (volume, settings and the player's seek bar): the played part and the thumb in amber. */
+.mdl-slider:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.mdl-slider:not(.df-boost)::-webkit-slider-thumb {
+  background-color: var(--df-accent);
+}
+
+.mdl-slider:not(.df-boost)::-moz-range-thumb {
+  background-color: var(--df-accent);
+}
+
+.mdl-slider-background-lower:not(.df-boost),
+.sliderMarker.watched:not(.df-boost) {
+  background-color: var(--df-accent);
+}
+
+.mdl-slider-background-upper:not(.df-boost) {
+  background-color: var(--df-track);
+}
+
+/* Search: one large pill field, as in the app. */
+.searchfields-txtSearch:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+  padding-inline: var(--df-space-5);
+  font: var(--df-type-body);
+  min-block-size: var(--df-size-mark);
+}
+
+/* dialogs.css */
+/* Dialogs, menus and toasts: cards that float above a dimmed screen. */
+
+.dialog:not(.dialog-fullscreen):not(.df-boost) {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-2xl);
+  box-shadow: var(--df-shadow-dialog);
+}
+
+.dialog.dialog-fullscreen:not(.df-boost) {
+  background-color: var(--df-ground);
+}
+
+.formDialogHeader:not(.formDialogHeader-clear):not(.df-boost),
+.formDialogFooter:not(.formDialogFooter-clear):not(.df-boost) {
+  background-color: var(--df-surface-card);
+}
+
+.formDialogHeader:not(.formDialogHeader-clear):not(.df-boost) {
+  border-block-end: 1px solid var(--df-hairline);
+}
+
+.formDialogFooter:not(.formDialogFooter-clear):not(.df-boost) {
+  border-block-start: 1px solid var(--df-hairline);
+}
+
+.layout-tv .formDialogFooter:not(.formDialogFooter-clear):not(.df-boost) {
+  background-color: transparent;
+}
+
+.formDialogHeaderTitle:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+.dialogBackdropOpened:not(.df-boost) {
+  background-color: var(--df-scrim);
+  opacity: 1;
+}
+
+/* Action sheets (the ⋮ menus): rows with the app's row hover and an amber check. */
+.actionSheetContent > h1:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.actionSheetMenuItem:not(.df-boost) {
+  border-radius: var(--df-radius-lg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionSheetMenuItem:hover:not(.df-boost) {
+    background-color: var(--df-hover);
+  }
+}
+
+.actionSheetMenuItem .listItemIcon.check:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.actionsheetDivider:not(.df-boost) {
+  background-color: var(--df-hairline);
+}
+
+.toast:not(.df-boost) {
+  background-color: var(--df-toast);
+  color: var(--df-on-toast);
+  border-radius: var(--df-radius-xl);
+  box-shadow: var(--df-shadow-float);
+}
+
+.upNextContainer:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-xl);
+}
+
+/* Menus and small dialogs are glass where blur is available, with a hairline edge. */
+@supports (backdrop-filter: blur(1px)) {
+  .actionSheet:not(.dialog-fullscreen):not(.df-boost),
+  .toast:not(.df-boost) {
+    background-color: color-mix(in srgb, var(--df-surface-card) 86%, transparent);
+    backdrop-filter: saturate(1.3) blur(24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .actionSheet:not(.dialog-fullscreen):not(.df-boost),
+  .toast:not(.df-boost) {
+    background-color: var(--df-surface-card);
+    backdrop-filter: none;
+  }
+}
+
+.dialog:not(.dialog-fullscreen):not(.df-boost) {
+  outline: 1px solid color-mix(in srgb, var(--df-ink) 8%, transparent);
+  outline-offset: -1px;
+}
+
+/* login.css */
+/* Sign-in: one calm card on the ground, people as round faces, signing in is the amber pill. */
+
+#loginPage .manualLoginForm:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-2xl);
+  padding: var(--df-space-8) var(--df-space-6);
+  box-shadow: var(--df-shadow-dialog);
+}
+
+#loginPage .sectionTitle:not(.df-boost),
+#loginPage .visualLoginForm > h1:not(.df-boost) {
+  font: var(--df-type-large-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-large-title);
+}
+
+/* People to pick from are round faces (as avatars are everywhere in Dimfall), not posters. */
+#loginPage .cardBox:not(.df-boost),
+#loginPage .cardScalable:not(.df-boost),
+#loginPage .cardPadder:not(.df-boost),
+#loginPage .cardContent:not(.df-boost),
+#loginPage .cardImageContainer:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+  overflow: hidden;
+}
+
+#loginPage .cardBox:not(.df-boost) {
+  background: transparent;
+  box-shadow: none;
+}
+
+#loginPage .cardText:not(.df-boost) {
+  font-weight: 600;
+}
+
+/* The card and the choices under it share one narrow column. */
+#loginPage .manualLoginForm:not(.df-boost),
+#loginPage .readOnlyContent:not(.df-boost) {
+  max-inline-size: 28em;
+}
+
+/* Under the card, the other ways in are quiet text buttons, so the card is the one thing to do. */
+#loginPage .readOnlyContent .emby-button.raised:not(.df-boost) {
+  background-color: transparent;
+  color: var(--df-ink-muted);
+  border-radius: var(--df-radius-full);
+}
+
+#loginPage .readOnlyContent .emby-button.raised:hover:not(.df-boost),
+#loginPage .readOnlyContent .emby-button.raised:focus:not(.df-boost) {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+}
+
+.loginDisclaimer:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+/*
+ * The sign-in page under a low warm light: an amber glow fading from the top into the ground, the
+ * one atmospheric moment outside the title page (Dimfall's dusk). Faces lift a little when chosen.
+ */
+html:has(#loginPage:not(.hide)) .backgroundContainer:not(.df-boost) {
+  background-image:
+    radial-gradient(
+      ellipse 70% 60% at 50% -12%,
+      color-mix(in srgb, var(--df-accent) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 40% 35% at 85% 110%,
+      color-mix(in srgb, var(--df-heat-1) 30%, transparent),
+      transparent 70%
+    );
+}
+
+#loginPage #divUsers .cardScalable:not(.df-boost) {
+  box-shadow: 0 0 0 2px var(--df-raised-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #loginPage #divUsers .card:hover .cardScalable:not(.df-boost) {
+    box-shadow: 0 0 0 2px var(--df-accent);
+  }
+}
+
+/* Keyboard and TV focus: an amber ring inside the round face (an outer ring would be cut off). */
+#loginPage #divUsers .card:focus .cardScalable:not(.df-boost) {
+  outline: none;
+}
+
+#loginPage #divUsers .card:focus-visible .cardImageContainer:not(.df-boost),
+.layout-tv #loginPage #divUsers .card:focus .cardImageContainer:not(.df-boost) {
+  box-shadow: inset 0 0 0 0.25em var(--df-accent);
+}
+
+/* Over the sign-in page the header is only its logo: no bar, no edge. */
+html:has(#loginPage:not(.hide)) .skinHeader:not(.df-boost),
+html:has(#loginPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost) {
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html:has(#loginPage:not(.hide)) .skinHeader:not(.df-boost)::before,
+html:has(#loginPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
+  content: none;
+}
+
+/* player.css */
+/*
+ * The video player's on-screen controls, the same in Jellyfin 10.10, 10.11 and 12. The picture
+ * stays the picture: the controls sit on soft scrims of the ground's colour (not black bands) at
+ * the top and the foot. The title is set like a title page's, the scrubber is a rounded track
+ * that fills amber, with the chapters as small gaps in it, and Play/Pause is the one amber
+ * button. Menus (subtitles, audio, settings) open as glass sheets (dialogs.css), Skip Intro and
+ * Up Next as glass cards with an amber action.
+ */
+
+/* The scrims: tall and soft, so the controls read on a bright frame without boxing it in. */
+.videoOsdBottom:not(.df-boost) {
+  background: linear-gradient(0deg, var(--df-scrim) 0%, transparent 100%);
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--df-ground) 92%, transparent) 0%,
+    color-mix(in srgb, var(--df-ground) 62%, transparent) 38%,
+    transparent 100%
+  );
+  padding-block-start: 9em;
+}
+
+.skinHeader-withBackground.osdHeader:not(.df-boost) {
+  background: linear-gradient(180deg, var(--df-scrim) 0%, transparent 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--df-ground) 80%, transparent) 0%,
+    color-mix(in srgb, var(--df-ground) 40%, transparent) 50%,
+    transparent 100%
+  );
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--df-ink);
+}
+
+/* What is playing: in the header (Jellyfin puts it there) and over the scrubber. */
+.osdHeader .pageTitle:not(.df-boost),
+.osdTitle:not(.df-boost),
+.osdTitleSmall:not(.df-boost) {
+  font: var(--df-type-row-title);
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+.osdTitle:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.osdHeader .headerButton:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+}
+
+.osdMediaInfo:not(.df-boost),
+.osdSecondaryMediaInfo:not(.df-boost),
+.osdMediaStatus:not(.df-boost),
+.osdTimeText:not(.df-boost),
+.osdPositionText:not(.df-boost),
+.osdDurationText:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.osdPositionText:not(.df-boost),
+.osdDurationText:not(.df-boost) {
+  font: var(--df-type-meta);
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 3.5em;
+}
+
+.osdPositionText:not(.df-boost) {
+  color: var(--df-ink);
+}
+
+.osdDurationText:not(.df-boost) {
+  justify-content: flex-end;
+}
+
+.osdTimeText:not(.df-boost) {
+  font: var(--df-type-meta);
+}
+
+/*
+ * The scrubber: a rounded track (what is buffered a shade lighter), amber up to where you are, a
+ * round amber thumb with a dark ring that grows a little under the pointer, and the track a little
+ * thicker. Chapters are small dark gaps across the track.
+ */
+.videoOsdBottom .mdl-slider-background-flex:not(.df-boost) {
+  block-size: 0.3em;
+  margin-block-start: -0.15em;
+  border-radius: var(--df-radius-full);
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--df-ink) 16%, transparent);
+  transition: transform var(--df-duration-fast) var(--df-ease-standard);
+}
+
+.videoOsdBottom .mdl-slider-background-upper:not(.df-boost) {
+  background-color: color-mix(in srgb, var(--df-ink) 30%, transparent);
+}
+
+.videoOsdBottom .sliderContainer:hover .mdl-slider-background-flex:not(.df-boost) {
+  transform: scaleY(1.6);
+}
+
+.videoOsdBottom .mdl-slider:not(.df-boost)::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--df-ground);
+  transition: transform var(--df-duration-fast) var(--df-ease-standard);
+}
+
+.videoOsdBottom .mdl-slider:not(.df-boost)::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--df-ground);
+  transition: transform var(--df-duration-fast) var(--df-ease-standard);
+}
+
+.videoOsdBottom .sliderMarkerContainer:not(.df-boost) {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.videoOsdBottom .sliderMarker:not(.df-boost),
+.videoOsdBottom .sliderMarker.watched:not(.df-boost),
+.videoOsdBottom .sliderMarker.unwatched:not(.df-boost) {
+  inline-size: 3px;
+  block-size: 0.6em;
+  margin-inline-start: -1px;
+  transform: translateY(0.05em);
+  border-radius: var(--df-radius-full);
+  background-color: var(--df-ground);
+}
+
+/* The time under the pointer: a small glass card. */
+.sliderBubble:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-lg);
+  box-shadow: var(--df-shadow-float);
+}
+
+.sliderBubbleText:not(.df-boost) {
+  font: var(--df-type-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapterThumbContainer:not(.df-boost) {
+  border-radius: var(--df-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--df-shadow-float);
+}
+
+.chapterThumbTextContainer:not(.df-boost) {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--df-ground) 85%, transparent),
+    transparent
+  );
+}
+
+.chapterThumbText:not(.df-boost) {
+  font: var(--df-type-label);
+  text-shadow: none;
+}
+
+/* The controls: round icon buttons that light up; Play/Pause is the amber one, a size larger. */
+.videoOsdBottom .paper-icon-button-light:not(.df-boost),
+.osdHeader .headerButton:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+}
+
+.videoOsdBottom .buttons:not(.df-boost) {
+  gap: var(--df-space-1);
+  padding-block-start: var(--df-space-2);
+}
+
+.videoOsdBottom .btnPause:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+  margin-inline: var(--df-space-2);
+}
+
+.videoOsdBottom .btnPause:hover:not(.df-boost),
+.videoOsdBottom .btnPause:focus:not(.df-boost) {
+  background-color: var(--df-heat-4);
+  color: var(--df-on-accent);
+}
+
+.videoOsdBottom .btnUserRating .ratingbutton-icon-withrating:not(.df-boost),
+.videoOsdBottom .btnUserRating.ratingbutton-withrating:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.videoOsdBottom .osdVolumeSliderContainer:not(.df-boost) {
+  inline-size: 7em;
+}
+
+/* Skip Intro (Jellyfin's own button, which plugins such as Intro Skipper use): a glass pill. */
+.skip-button:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-full);
+  padding: 0.7em 1.1em 0.7em 1.4em;
+  font: var(--df-type-label);
+  font-size: 1.05em;
+  gap: var(--df-space-2);
+  box-shadow: var(--df-shadow-float);
+  transition: opacity var(--df-duration-fast) var(--df-ease-standard);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .skip-button:not(.df-boost) {
+    background-color: color-mix(in srgb, var(--df-surface-card) 78%, transparent);
+    backdrop-filter: saturate(1.3) blur(18px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .skip-button:not(.df-boost) {
+    background-color: var(--df-surface-card);
+    backdrop-filter: none;
+  }
+}
+
+.skip-button:hover:not(.df-boost),
+.skip-button:focus:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* Up Next at the end of an episode: a glass card, the countdown in amber, Start now amber. */
+.upNextContainer:not(.df-boost) {
+  background-color: var(--df-surface-card);
+  border-radius: var(--df-radius-xl);
+  padding: var(--df-space-5);
+  box-shadow: var(--df-shadow-dialog);
+  outline: 1px solid color-mix(in srgb, var(--df-ink) 8%, transparent);
+  outline-offset: -1px;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .upNextContainer:not(.df-boost) {
+    background-color: color-mix(in srgb, var(--df-surface-card) 84%, transparent);
+    backdrop-filter: saturate(1.3) blur(24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .upNextContainer:not(.df-boost) {
+    background-color: var(--df-surface-card);
+    backdrop-filter: none;
+  }
+}
+
+.upNextDialog-nextVideoText:not(.df-boost) {
+  font: var(--df-type-label);
+  color: var(--df-ink-muted);
+}
+
+.upNextDialog-countdownText:not(.df-boost) {
+  color: var(--df-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.upNextDialog-title:not(.df-boost) {
+  font: var(--df-type-row-title);
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+  color: var(--df-ink);
+}
+
+.upNextDialog-mediainfo:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.upNextDialog-poster:not(.df-boost),
+.upNextDialog-poster img:not(.df-boost) {
+  border-radius: var(--df-radius-md);
+}
+
+.upNextDialog-buttons:not(.df-boost) {
+  gap: var(--df-space-2);
+}
+
+.upNextDialog-button:not(.df-boost) {
+  background-color: var(--df-raised);
+  color: var(--df-ink);
+  border-radius: var(--df-radius-full);
+  font-weight: 700;
+}
+
+.upNextContainer .btnStartNow:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.upNextContainer .btnStartNow:hover:not(.df-boost),
+.upNextContainer .btnStartNow:focus:not(.df-boost) {
+  background-color: var(--df-heat-4);
+}
+
+/* The bar at the bottom while music or a video plays in the background. */
+.nowPlayingBar:not(.df-boost) {
+  background-color: var(--df-bar);
+  border-block-start: 1px solid var(--df-hairline);
+}
+
+.nowPlayingImage:not(.df-boost) {
+  border-radius: var(--df-radius-sm);
+}
+
+/* Statistics and the small on-screen indicators (volume, brightness): glass cards. */
+.playerStats:not(.df-boost),
+.iconOsd:not(.df-boost) {
+  background-color: color-mix(in srgb, var(--df-surface-card) 86%, transparent);
+  border-radius: var(--df-radius-xl);
+}
+
+.iconOsdProgressInner:not(.df-boost) {
+  background-color: var(--df-accent);
+}
+
+/* tv.css */
+/*
+ * Jellyfin's TV layout (chosen on TVs, or under Settings → Display → Display mode): everything is
+ * read from a sofa and moved with a remote, so what has focus must be unmistakable from across
+ * the room. The focused poster grows a little and wears a thick amber ring with a soft glow; the
+ * focused button or tab fills amber; the focused row in a list is raised with an amber edge. Text
+ * is a quarter larger (Jellyfin's own TV size, which the theme's sizes follow) and the secondary
+ * text stays bright enough to read at a distance. No blur on TVs: their browsers are slow at it,
+ * so the header and the drawer are solid.
+ */
+
+/* Solid bars: cheaper on a TV and easier to read past. */
+.layout-tv .skinHeader-withBackground:not(.osdHeader, .semiTransparent):not(.df-boost),
+.layout-tv .mainDrawer:not(.df-boost),
+.layout-tv .actionSheet:not(.dialog-fullscreen):not(.df-boost) {
+  background-color: var(--df-bar);
+  backdrop-filter: none;
+}
+
+.layout-tv .skinHeader-withBackground:not(.osdHeader, .semiTransparent):not(.df-boost) {
+  background-image: none;
+}
+
+.layout-tv .skinHeader-withBackground:not(.osdHeader, .semiTransparent):not(.df-boost)::before {
+  content: none;
+}
+
+/* The focused poster: Jellyfin's lift, timed by the tokens, with an amber ring and a glow. */
+.layout-tv .card.show-animation .cardBox:not(.df-boost) {
+  transition: transform var(--df-duration-base) var(--df-ease-standard);
+}
+
+.layout-tv .card.show-animation:focus > .cardBox:not(.df-boost) {
+  transform: scale(1.08);
+}
+
+.layout-tv .card:focus .cardScalable:not(.df-boost) {
+  outline: 0.2em solid var(--df-accent);
+  outline-offset: 0.2em;
+  box-shadow: 0 0 2.5em color-mix(in srgb, var(--df-accent) 28%, transparent);
+}
+
+.layout-tv .card:focus .cardText:not(.df-boost) {
+  color: var(--df-ink);
+}
+
+.layout-tv .card:focus .cardText-first:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+/* Buttons, icon buttons and tabs: filled amber when focused, with the dark ink on it. */
+.layout-tv .emby-button:focus:not(.df-boost),
+.layout-tv .paper-icon-button-light:focus:not(.df-boost),
+.layout-tv .mainDetailButtons .detailButton:not(.btnPlay):focus:not(.df-boost),
+.layout-tv .emby-tab-button:focus:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.layout-tv .mainDetailButtons .detailButton.btnPlay:focus:not(.df-boost) {
+  background-color: var(--df-ink);
+  color: var(--df-on-ink);
+}
+
+.layout-tv .paper-icon-button-light.show-focus:focus:not(.df-boost) {
+  transform: scale(1.15);
+}
+
+/* Rows in lists, menus and the drawer: raised, with an amber edge on the reading side. */
+.layout-tv .listItem:focus:not(.df-boost),
+.layout-tv .actionSheetMenuItem:focus:not(.df-boost),
+.layout-tv .navMenuOption:focus:not(.df-boost) {
+  background-color: var(--df-raised-2);
+  box-shadow: inset 0.25em 0 0 var(--df-accent);
+  outline: none !important;
+}
+
+[dir="rtl"] .layout-tv .listItem:focus:not(.df-boost),
+[dir="rtl"] .layout-tv .actionSheetMenuItem:focus:not(.df-boost),
+[dir="rtl"] .layout-tv .navMenuOption:focus:not(.df-boost) {
+  box-shadow: inset -0.25em 0 0 var(--df-accent);
+}
+
+/* Fields: the text off the edge, and the amber edge thicker when focused. */
+.layout-tv .emby-select-withcolor:not(.df-boost) {
+  padding-inline-start: var(--df-space-3);
+}
+
+.layout-tv .emby-input:focus:not(.df-boost),
+.layout-tv .emby-select-withcolor:focus:not(.df-boost),
+.layout-tv .emby-textarea:focus:not(.df-boost) {
+  box-shadow: 0 0 0 2px var(--df-accent);
+}
+
+/* Readable at a distance: secondary text a little larger and never dimmer than the muted ink. */
+.layout-tv .cardText-secondary:not(.df-boost),
+.layout-tv .listItem .secondary:not(.df-boost),
+.layout-tv .itemMiscInfo .mediaInfoItem:not(.df-boost) {
+  font-size: 1.05em;
+  opacity: 1;
+}
+
+/* The section titles carry the rows: a little more room above each. */
+.layout-tv .homeSectionsContainer .verticalSection:not(.df-boost) {
+  margin-block-end: var(--df-space-8);
+}
+
+/* A title page on a TV: the backdrop dims into the ground under the title, as on a computer. */
+.layout-tv #itemDetailPage .detailPagePrimaryContainer:not(.df-boost),
+.layout-tv #itemDetailPage .detailPageSecondaryContainer:not(.df-boost) {
+  background: none;
+}
+
+/* plugins.css */
+/*
+ * Popular plugins that add their own screens to Jellyfin's web client, in the same look. Each
+ * plugin keeps its own layout (it ships its own stylesheet); this file only gives it Dimfall's
+ * colours, type, buttons and focus, through the classes and ids its markup uses. Some plugins set
+ * their colours inline, which only !important can override; those few are marked.
+ *
+ *   Media Bar               the spotlight carousel over the home screen
+ *   Jellyfin Enhanced       its settings panel (press ?) and its toasts
+ *   Home Screen Sections    its extra rows (Top Ten, Discover, Upcoming) and their badges
+ *   Intro Skipper           uses Jellyfin's own Skip button from 10.10 on (player.css)
+ */
+
+/* ---------------------------------------------------------------------------------------------
+ * Media Bar: a full-width spotlight at the top of home, one title at a time.
+ * ------------------------------------------------------------------------------------------- */
+#slides-container:not(.df-boost) {
+  --slideshow-font: var(--df-font-body);
+  color: var(--df-ink);
+}
+
+/* The same scrims as a title page: the ground rising from below and from the reading side. */
+#slides-container .gradient-overlay:not(.df-boost) {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--df-ground) 80%, transparent) 0%,
+    color-mix(in srgb, var(--df-ground) 35%, transparent) 40%,
+    transparent 70%
+  );
+}
+
+#slides-container .backdrop-overlay:not(.df-boost) {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to top,
+    var(--df-ground) 0%,
+    color-mix(in srgb, var(--df-ground) 30%, transparent) 40%,
+    transparent 70%
+  );
+}
+
+#slides-container .logo:not(.df-boost) {
+  filter: none;
+}
+
+#slides-container .plot:not(.df-boost) {
+  font: var(--df-type-body);
+  color: var(--df-ink);
+  max-inline-size: 60ch;
+}
+
+#slides-container .genre:not(.df-boost),
+#slides-container .misc-info:not(.df-boost),
+#slides-container .info-container:not(.df-boost) {
+  font: var(--df-type-secondary);
+  color: var(--df-ink-muted);
+}
+
+#slides-container .star:not(.df-boost),
+#slides-container .community-rating-star:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+/* The dots between the facts: small and quiet. */
+#slides-container .separator-icon:not(.df-boost) {
+  font-size: 0.35em;
+  color: var(--df-ink-muted);
+}
+
+/* The age rating outlined, as on a title page (the plugin fills it white). */
+#slides-container .age-rating:not(.df-boost) {
+  background: transparent;
+  color: var(--df-ink);
+  border: 1px solid var(--df-field-edge);
+  border-radius: var(--df-radius-sm);
+}
+
+/* Play is the amber pill; Details and Favourite are quiet round buttons, as on a title page. */
+#slides-container .play-button:not(.df-boost) {
+  background: var(--df-accent);
+  color: var(--df-on-accent);
+  border-radius: var(--df-radius-full);
+  padding-inline: var(--df-space-5) var(--df-space-6);
+  font: var(--df-type-label);
+}
+
+#slides-container .play-button:hover:not(.df-boost),
+#slides-container .play-button:focus:not(.df-boost) {
+  background: var(--df-heat-4);
+}
+
+#slides-container .detail-button:not(.df-boost),
+#slides-container .favorite-button:not(.df-boost) {
+  background: color-mix(in srgb, var(--df-raised) 70%, transparent);
+  border-color: var(--df-hairline);
+  color: var(--df-ink);
+}
+
+#slides-container .detail-button:hover:not(.df-boost),
+#slides-container .favorite-button:hover:not(.df-boost) {
+  background: var(--df-raised-2);
+  border-color: var(--df-field-edge);
+}
+
+#slides-container .favorite-button.favorited:not(.df-boost) {
+  color: var(--df-accent);
+  border-color: color-mix(in srgb, var(--df-accent) 55%, transparent);
+}
+
+#slides-container
+  :is(.play-button, .detail-button, .favorite-button, .arrow, .pause-button):focus-visible:not(.df-boost) {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 3px;
+}
+
+/* Which slide: small dots, the current one amber (it keeps the plugin's own growth). */
+#slides-container .dot:not(.df-boost) {
+  background-color: color-mix(in srgb, var(--df-ink) 35%, transparent);
+}
+
+#slides-container .dot.active:not(.df-boost) {
+  background-color: var(--df-accent);
+}
+
+#slides-container .arrow:not(.df-boost) {
+  background: color-mix(in srgb, var(--df-surface-card) 80%, transparent);
+  color: var(--df-ink);
+}
+
+#slides-container .arrow:hover:not(.df-boost) {
+  background: var(--df-raised-2);
+}
+
+#slides-container :is(.pause-button, .ss-chrome):not(.df-boost) {
+  color: var(--df-ink);
+  text-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Jellyfin Enhanced: the settings panel and the toasts. The panel's frame and the toasts are
+ * styled inline by the plugin, hence !important on those.
+ * ------------------------------------------------------------------------------------------- */
+#jellyfin-enhanced-panel:not(.df-boost) {
+  background: var(--df-surface-card) !important;
+  color: var(--df-ink) !important;
+  border: 1px solid color-mix(in srgb, var(--df-ink) 8%, transparent) !important;
+  border-radius: var(--df-radius-2xl) !important;
+  box-shadow: var(--df-shadow-dialog) !important;
+  font-family: var(--df-font-body) !important;
+  backdrop-filter: none !important;
+}
+
+#jellyfin-enhanced-panel .panel-header:not(.df-boost) {
+  background: var(--df-surface-card) !important;
+  border-block-end: 1px solid var(--df-hairline) !important;
+}
+
+#jellyfin-enhanced-panel #jePanelTitle:not(.df-boost) {
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--df-ink);
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+}
+
+#jellyfin-enhanced-panel #closeSettingsPanel:not(.df-boost) {
+  background: var(--df-raised) !important;
+  color: var(--df-ink) !important;
+  inline-size: 2.25rem !important;
+  block-size: 2.25rem !important;
+}
+
+#jellyfin-enhanced-panel .je-panel-body:not(.df-boost),
+#jellyfin-enhanced-panel .je-panel-main:not(.df-boost),
+#jellyfin-enhanced-panel .je-panel-dock:not(.df-boost) {
+  background: var(--df-surface-card);
+}
+
+#jellyfin-enhanced-panel .je-panel-nav:not(.df-boost) {
+  background: var(--df-bar);
+  border-color: var(--df-hairline);
+}
+
+#jellyfin-enhanced-panel .tab-button:not(.df-boost) {
+  color: var(--df-ink-muted);
+  border-radius: var(--df-radius-lg);
+  font: var(--df-type-label);
+}
+
+#jellyfin-enhanced-panel .tab-button:hover:not(.df-boost) {
+  background: var(--df-hover);
+  color: var(--df-ink);
+}
+
+#jellyfin-enhanced-panel .tab-button.active:not(.df-boost) {
+  background: var(--df-raised);
+  color: var(--df-ink);
+}
+
+#jellyfin-enhanced-panel .tab-button.active:not(.df-boost)::before {
+  background: var(--df-accent);
+}
+
+#jellyfin-enhanced-panel .je-panel-search:not(.df-boost) {
+  background: var(--df-field);
+  border-color: var(--df-field-edge);
+  border-radius: var(--df-radius-full);
+  color: var(--df-ink);
+  padding-inline: var(--df-space-4);
+}
+
+#jellyfin-enhanced-panel .je-panel-search:focus:not(.df-boost) {
+  border-color: var(--df-accent);
+  box-shadow: 0 0 0 1px var(--df-accent);
+}
+
+#jellyfin-enhanced-panel .je-pane-title:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+  letter-spacing: var(--df-tracking-section-title);
+  color: var(--df-ink);
+}
+
+#jellyfin-enhanced-panel :is(input[type="checkbox"], input[type="radio"], input[type="range"]):not(.df-boost) {
+  accent-color: var(--df-accent);
+}
+
+#jellyfin-enhanced-panel kbd:not(.df-boost) {
+  background: var(--df-raised) !important;
+  color: var(--df-ink) !important;
+  border-color: var(--df-field-edge) !important;
+  border-radius: var(--df-radius-sm) !important;
+}
+
+#jellyfin-enhanced-panel :is(button, a, input, select, [tabindex]):focus-visible:not(.df-boost) {
+  outline: 2px solid var(--df-accent) !important;
+  outline-offset: 2px;
+}
+
+.jellyfin-enhanced-toast:not(.df-boost) {
+  background: var(--df-toast) !important;
+  color: var(--df-on-toast) !important;
+  border: none !important;
+  border-radius: var(--df-radius-xl) !important;
+  box-shadow: var(--df-shadow-float) !important;
+  text-shadow: none !important;
+  font-family: var(--df-font-body);
+}
+
+.jellyfin-enhanced-toast-action:not(.df-boost) {
+  background: var(--df-accent);
+  color: var(--df-on-accent);
+  border: none;
+  border-radius: var(--df-radius-full);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Home Screen Sections: its rows are Jellyfin's own cards (so cards.css applies); only its
+ * badges and the Top Ten numbers are its own.
+ * ------------------------------------------------------------------------------------------- */
+:is(
+  .discoverCard-movie,
+  .discoverCard-tv,
+  .upcomingShowCard,
+  .upcomingMovieCard,
+  .upcomingMusicCard,
+  .upcomingBookCard
+):not(.df-boost)::before {
+  background-color: color-mix(in srgb, var(--df-ground) 78%, transparent);
+  color: var(--df-ink);
+  font: var(--df-type-micro);
+  letter-spacing: 0.08em;
+  padding: 0.35em 0.8em;
+  border-radius: var(--df-radius-full);
+  box-shadow: none;
+}
+
+.upcomingShowCard:not(.df-boost)::before,
+.upcomingMovieCard:not(.df-boost)::before,
+.upcomingMusicCard:not(.df-boost)::before,
+.upcomingBookCard:not(.df-boost)::before {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* Top Ten: the big numbers in the display face, outlined, so the posters stay in front. */
+.top-ten .card:not(.df-boost)::before {
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 800;
+  color: var(--df-ground);
+  -webkit-text-stroke: 2px var(--df-ink-muted);
+  text-shadow: none;
+}
+
+.discover-card .cardText-secondary .material-icons:not(.df-boost) {
+  color: var(--df-accent) !important;
+}
+
+.discover-requestbutton:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+/* dashboard.css */
+/* The dashboard and the other React (MUI) screens; their colours come from jellyfin-vars.css. */
+
+/* MUI sets its font on each component; the doubled class wins whichever stylesheet loads last. */
+.MuiTypography-root.MuiTypography-root:not(.df-boost),
+.MuiButtonBase-root.MuiButtonBase-root:not(.df-boost),
+.MuiInputBase-root.MuiInputBase-root:not(.df-boost),
+.MuiFormLabel-root.MuiFormLabel-root:not(.df-boost),
+.MuiTableCell-root.MuiTableCell-root:not(.df-boost),
+.MuiMenuItem-root.MuiMenuItem-root:not(.df-boost),
+.MuiChip-root.MuiChip-root:not(.df-boost),
+.MuiAlert-message.MuiAlert-message:not(.df-boost),
+.MuiTooltip-tooltip.MuiTooltip-tooltip:not(.df-boost) {
+  font-family: var(--df-font-body);
+}
+
+.MuiTypography-h1.MuiTypography-h1:not(.df-boost),
+.MuiTypography-h2.MuiTypography-h2:not(.df-boost),
+.MuiTypography-h3.MuiTypography-h3:not(.df-boost),
+.MuiTypography-h4.MuiTypography-h4:not(.df-boost) {
+  font-family: var(--df-font-display);
+  font-stretch: var(--df-display-stretch);
+  font-weight: 750;
+}
+
+.MuiButton-root.MuiButton-root:not(.df-boost),
+.MuiChip-root.MuiChip-root:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+}
+
+.MuiPaper-root.MuiPaper-rounded:not(.df-boost) {
+  border-radius: var(--df-radius-xl);
+}
+
+.MuiOutlinedInput-root.MuiOutlinedInput-root:not(.df-boost) {
+  background-color: var(--df-field);
+  border-radius: var(--df-radius-lg);
+}
+
+.MuiOutlinedInput-notchedOutline.MuiOutlinedInput-notchedOutline:not(.df-boost) {
+  border-color: var(--df-field-edge);
+}
+
+.Mui-focusVisible:not(.df-boost) {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 2px;
+}
+
+/* The 10.10 dashboard and the settings pages that are still Jellyfin's own HTML. */
+.dashboardFooter:not(.df-boost) {
+  color: var(--df-ink-muted);
+}
+
+.dashboardSection .sectionTitle:not(.df-boost) {
+  font: var(--df-type-section-title);
+  font-stretch: var(--df-display-stretch);
+}
+
+.wizardStartForm:not(.df-boost),
+.ui-corner-all:not(.df-boost),
+.ui-shadow:not(.df-boost) {
+  background-color: var(--df-surface-card);
+}
+
+.localnav .emby-button:not(.df-boost),
+div[data-role="controlgroup"] a.ui-btn-active:not(.df-boost) {
+  border-radius: var(--df-radius-full);
+}
+
+div[data-role="controlgroup"] a.ui-btn-active:not(.df-boost) {
+  background-color: var(--df-raised);
+  color: var(--df-accent);
+}
+
+/*
+ * Jellyfin 10.10's MUI screens take their colours from JavaScript, not from the `--jf-` properties,
+ * so the main ones are set here as well (the same values 10.11 and 12 get from jellyfin-vars.css).
+ */
+.MuiAppBar-root.MuiAppBar-root:not(.df-boost),
+.MuiDrawer-paper.MuiDrawer-paper:not(.df-boost) {
+  background-color: var(--df-bar);
+  color: var(--df-ink);
+}
+
+.MuiListItemButton-root.Mui-selected:not(.df-boost),
+.MuiMenuItem-root.Mui-selected:not(.df-boost) {
+  background-color: var(--df-raised);
+}
+
+.MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:not(.df-boost),
+.MuiListItemButton-root.Mui-selected .MuiListItemText-primary:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.MuiListItemAvatar-root .MuiAvatar-root.MuiAvatar-root:not(.df-boost) {
+  background-color: var(--df-raised-2);
+  color: var(--df-ink);
+}
+
+.MuiButton-containedPrimary.MuiButton-containedPrimary:not(.df-boost) {
+  background-color: var(--df-accent);
+  color: var(--df-on-accent);
+}
+
+.MuiButton-containedPrimary.MuiButton-containedPrimary:hover:not(.df-boost) {
+  background-color: var(--df-heat-4);
+}
+
+.MuiButton-textPrimary.MuiButton-textPrimary:not(.df-boost),
+.MuiButton-outlinedPrimary.MuiButton-outlinedPrimary:not(.df-boost),
+.MuiTab-root.Mui-selected:not(.df-boost),
+.MuiCheckbox-root.Mui-checked:not(.df-boost),
+.MuiRadio-root.Mui-checked:not(.df-boost),
+.MuiSwitch-switchBase.Mui-checked:not(.df-boost),
+.MuiCircularProgress-root.MuiCircularProgress-root:not(.df-boost),
+.MuiFormLabel-root.Mui-focused:not(.df-boost) {
+  color: var(--df-accent);
+}
+
+.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track:not(.df-boost),
+.MuiTabs-indicator.MuiTabs-indicator:not(.df-boost),
+.MuiLinearProgress-bar.MuiLinearProgress-bar:not(.df-boost) {
+  background-color: var(--df-accent);
+}
+
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline:not(.df-boost) {
+  border-color: var(--df-accent);
+}
+
+/* motion.css */
+/*
+ * Motion. One moment of its own: on a title page the poster, the title and the buttons rise into
+ * place, 30 ms apart, the way the app's screens enter (motion tokens, choreography "screenEnter").
+ * Only transform and opacity move. With reduced motion nothing moves: the entrance becomes a short
+ * fade, and Jellyfin's own scaling and sliding on focus and hover stop.
+ */
+
+@keyframes df-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes df-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+#itemDetailPage .detailImageContainer:not(.df-boost),
+#itemDetailPage .nameContainer:not(.df-boost),
+#itemDetailPage .mainDetailButtons:not(.df-boost) {
+  /* Backwards, not both: a finished animation must not keep a stacking context on the poster,
+     or the ribbon paints over it. */
+  animation: df-rise var(--df-duration-base) var(--df-ease-enter) backwards;
+}
+
+#itemDetailPage .nameContainer:not(.df-boost) {
+  animation-delay: var(--df-duration-stagger);
+}
+
+#itemDetailPage .mainDetailButtons:not(.df-boost) {
+  animation-delay: calc(2 * var(--df-duration-stagger));
+}
+
+/* Jellyfin's own transitions, timed with the tokens (they run 200 ms "ease-out" by default). */
+.emby-button:not(.df-boost),
+.paper-icon-button-light:not(.df-boost) {
+  transition-duration: var(--df-duration-fast);
+  transition-timing-function: var(--df-ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #itemDetailPage .detailImageContainer:not(.df-boost),
+  #itemDetailPage .nameContainer:not(.df-boost),
+  #itemDetailPage .mainDetailButtons:not(.df-boost) {
+    animation: df-fade var(--df-duration-fast) var(--df-ease-standard) backwards;
+  }
+
+  .itemBackdrop:not(.df-boost) {
+    animation: none;
+  }
+
+  /* Jellyfin waits for this fade to end before it lets the old picture go, so it stays, briefly. */
+  .backdropImageFadeIn:not(.df-boost) {
+    animation-duration: var(--df-duration-instant);
+  }
+
+  /* Focus and hover stop growing: the amber ring and frame show focus instead. */
+  .emby-button:not(.df-boost),
+  .paper-icon-button-light:not(.df-boost),
+  .cardBox:not(.df-boost),
+  .card-hoverable .cardScalable:not(.df-boost),
+  .skip-button:not(.df-boost) {
+    transition-property: opacity, color, background-color, border-color, outline-color !important;
+  }
+
+  .emby-button.show-focus:focus:not(.df-boost),
+  .paper-icon-button-light.show-focus:focus:not(.df-boost),
+  .emby-tab-button.show-focus:focus:not(.df-boost),
+  .card.show-animation:focus > .cardBox:not(.df-boost),
+  .card-hoverable:hover .cardScalable:not(.df-boost),
+  .videoOsdBottom .sliderContainer:hover .mdl-slider-background-flex:not(.df-boost) {
+    transform: none !important;
+  }
+
+  /* The Media Bar plugin's slow zoom into each backdrop. */
+  #slides-container .backdrop.animate:not(.df-boost),
+  #slides-container .logo.animate:not(.df-boost) {
+    animation: none;
+  }
+}

@@ -1,0 +1,53 @@
+/*
+ * Jellyfin's own colour variables, pointed at the tokens. Jellyfin 10.11 draws its React screens
+ * (the dashboard) with MUI, whose palette is a set of custom properties prefixed `--jf-`; from
+ * Jellyfin 12 the classic screens read the same properties too. Setting them recolours everything
+ * that uses them at once; 10.10 has none of them, and the rules in the other files cover it.
+ * `html:root` outranks Jellyfin's own `:root` and `[data-theme="…"]` blocks, whichever loads last.
+ */
+
+html:root {
+  --jf-palette-primary-main: var(--df-accent);
+  --jf-palette-primary-mainChannel: var(--df-accent-rgb);
+  --jf-palette-primary-light: var(--df-heat-4);
+  --jf-palette-primary-lightChannel: var(--df-heat-4-rgb);
+  --jf-palette-primary-dark: var(--df-heat-3);
+  --jf-palette-primary-darkChannel: var(--df-heat-3-rgb);
+  --jf-palette-primary-contrastText: var(--df-on-accent);
+  --jf-palette-primary-contrastTextChannel: var(--df-on-accent-rgb);
+  /* Jellyfin 12 uses "secondary" for focus and interactive states: the same, single accent. */
+  --jf-palette-secondary-main: var(--df-accent);
+  --jf-palette-secondary-mainChannel: var(--df-accent-rgb);
+  --jf-palette-secondary-contrastText: var(--df-on-accent);
+  --jf-palette-background-default: var(--df-ground);
+  --jf-palette-background-defaultChannel: var(--df-ground-rgb);
+  --jf-palette-background-defaultImage: none;
+  --jf-palette-background-paper: var(--df-surface-card);
+  --jf-palette-background-paperChannel: var(--df-surface-card-rgb);
+  --jf-palette-AppBar-defaultBg: var(--df-bar);
+  --jf-palette-AppBar-transparentBg: var(--df-scrim);
+  --jf-palette-AppBar-gradient: none;
+  --jf-palette-text-primary: var(--df-ink);
+  --jf-palette-text-primaryChannel: var(--df-ink-rgb);
+  --jf-palette-text-secondary: var(--df-ink-muted);
+  --jf-palette-text-secondaryChannel: var(--df-ink-muted-rgb);
+  --jf-palette-divider: var(--df-hairline);
+  --jf-palette-action-hover: var(--df-accent-soft);
+  --jf-palette-action-focus: var(--df-accent-soft);
+  --jf-palette-action-selectedOpacity: 0.14;
+  --jf-palette-FilledInput-bg: var(--df-field);
+  --jf-palette-FilledInput-borderColor: var(--df-field-edge);
+  --jf-palette-Button-inheritContainedBg: var(--df-raised);
+  --jf-palette-Button-inheritContainedHoverBg: var(--df-raised-2);
+  --jf-palette-SnackbarContent-bg: var(--df-toast);
+  --jf-palette-SnackbarContent-color: var(--df-on-toast);
+  --jf-palette-Alert-infoFilledBg: var(--df-raised-2);
+  --jf-palette-Alert-infoFilledColor: var(--df-ink);
+  --jf-palette-starIcon-main: var(--df-accent);
+  --jf-palette-error-main: var(--df-danger);
+  --jf-palette-error-mainChannel: var(--df-danger-rgb);
+  --jf-palette-error-light: var(--df-danger);
+  --jf-palette-error-contrastText: var(--df-on-accent);
+  --jf-palette-LinearProgress-primaryBg: var(--df-poster-scrim);
+  --jf-card-borderRadius: var(--df-radius-md);
+}

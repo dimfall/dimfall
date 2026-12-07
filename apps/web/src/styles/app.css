@@ -1,0 +1,909 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wdth.css";
+@import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
+@import "@fontsource/atkinson-hyperlegible-next/latin-600.css";
+@import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
+@import "./tokens.css";
+
+/*
+ * Fallbacks shaped like the web fonts, so text keeps its width and line breaks when the web font
+ * arrives (CLS budget). Measured against Bricolage Grotesque at 750 and 82% width, and
+ * Atkinson Hyperlegible Next at 400 and 700, on a long English sample: Roboto is the system font on
+ * Android, Arial elsewhere. The overrides are divided by size-adjust, which scales them too.
+ */
+@font-face {
+  font-family: "Bricolage Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 100 1000;
+  size-adjust: 96.1%;
+  ascent-override: 96.8%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 100 1000;
+  size-adjust: 86.1%;
+  ascent-override: 108%;
+  descent-override: 31.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 100 549;
+  size-adjust: 109.5%;
+  ascent-override: 89.5%;
+  descent-override: 29.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 550 1000;
+  size-adjust: 111.2%;
+  ascent-override: 88.1%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Arial";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 100 549;
+  size-adjust: 99.3%;
+  ascent-override: 98.7%;
+  descent-override: 32.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 550 1000;
+  size-adjust: 99.6%;
+  ascent-override: 98.4%;
+  descent-override: 32.1%;
+  line-gap-override: 0%;
+}
+
+/* React Aria Components expose their state as data attributes. */
+@custom-variant pressed (&[data-pressed]);
+@custom-variant selected (&[data-selected]);
+
+@layer base {
+  /* Tailwind 4 leaves buttons on the default arrow: everything pressable shows the hand. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="radio"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  summary,
+  select:not(:disabled),
+  label:has(input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+  html {
+    background: var(--c-ground);
+    color: var(--c-ink);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 26px;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    /* Plain zeros in dates and times (the font's slashed zero reads as a stray stroke). */
+    font-feature-settings: "zero" 0;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+  /* Reduced motion: nothing moves, but fades stay, short. Transitions keep only
+     opacity and colour, so anything that slides or scales jumps; the keyframes at the end of this
+     file become opacity-only. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: the reduced-motion rule must win */
+      transition-property: opacity, color, background-color, border-color, outline-color !important;
+    }
+  }
+}
+
+/* Toast: enter from 24px over base, leave over fast (motion tokens); transform and opacity only. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast[data-state="open"] {
+  animation: toast-in var(--duration-base) var(--ease-enter) both;
+}
+.toast[data-state="leaving"] {
+  animation: toast-out var(--duration-fast) var(--ease-exit) both;
+}
+
+/* Loading: a soft band of light moves across the shape. Only the
+   band's transform moves; with reduced motion the shape stays still. */
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--c-ink) 7%, transparent),
+    transparent
+  );
+  animation: skeleton-shimmer var(--duration-pulse) var(--ease-standard) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* The import's poster wall: each poster settles in from slightly smaller. */
+@keyframes mosaic-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.mosaic-in {
+  animation: mosaic-in var(--duration-slow) var(--ease-enter) both;
+}
+
+/* Empty-state drawings: each piece swings from upright into its place and fades in. */
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(calc(-1 * var(--r, 0deg)));
+  }
+}
+.art-in {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: art-in var(--duration-slow) var(--ease-enter) both;
+}
+
+/* Sheet: slide up over base, fade the scrim; leave over fast. Transform and opacity only. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+.sheet-overlay[data-entering] {
+  animation: scrim-in var(--duration-base) var(--ease-enter);
+}
+.sheet-overlay[data-exiting] {
+  animation: scrim-in var(--duration-fast) var(--ease-exit) reverse both;
+}
+/* While a sheet is open the page behind scales back a little, around the middle of
+   what is on screen. Only the page content moves, so the fixed bars stay where they are. */
+@media (max-width: 1023px) {
+  main {
+    transition: transform var(--duration-base) var(--ease-standard);
+  }
+  /* Phones only: on a desktop the sheet is a dialog. While the sheet is pulled down, the page
+     comes back with it (--sheet-pull, 0 to 1). */
+  :root[data-sheet] main {
+    transform: scale(calc(0.96 + 0.04 * var(--sheet-pull, 0)));
+    transform-origin: 50% var(--sheet-origin, 50vh);
+  }
+  :root[data-sheet-drag] main {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sheet] main {
+    transform: none;
+  }
+}
+/* A sheet that was flicked away has already left on the finger's own spring (ui/Sheet.tsx). */
+.sheet[data-dragged][data-exiting] {
+  animation: none;
+  opacity: 0;
+}
+.sheet[data-entering] {
+  animation: sheet-in var(--duration-base) var(--ease-enter);
+}
+.sheet[data-exiting] {
+  animation: sheet-in var(--duration-fast) var(--ease-exit) reverse both;
+}
+
+/* The notifications panel slides in from the right (transform only). */
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+.drawer-overlay[data-entering] {
+  animation: scrim-in var(--duration-base) var(--ease-enter);
+}
+.drawer-overlay[data-exiting] {
+  animation: scrim-in var(--duration-fast) var(--ease-exit) reverse both;
+}
+.drawer[data-entering] {
+  animation: drawer-in var(--duration-slow) var(--ease-enter);
+}
+.drawer[data-exiting] {
+  animation: drawer-in var(--duration-base) var(--ease-exit) reverse both;
+}
+
+/* A faint amber glow behind the top of every screen, and a soft light on cards: depth without a
+   second colour. */
+.app-glow {
+  background-image: radial-gradient(
+    ellipse 70% 420px at 35% -120px,
+    color-mix(in srgb, var(--c-accent) 9%, transparent),
+    transparent
+  );
+  background-repeat: no-repeat;
+}
+.card-sheen {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--c-ink) 4%, transparent),
+    transparent 70%
+  );
+}
+
+/* A banner slide's words rise in as the image cross-fades. */
+@keyframes hero-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(10px);
+  }
+}
+.hero-in {
+  animation: hero-in var(--duration-slow) var(--ease-enter);
+}
+
+/* A pick's label pops in under the poster. */
+@keyframes pick-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+.pick-in {
+  animation: pick-in var(--duration-fast) var(--ease-enter);
+}
+
+/* On a phone the search field opens from where the magnifier was. */
+@keyframes search-open {
+  from {
+    opacity: 0.001;
+    transform: translateX(24px) scaleX(0.92);
+  }
+}
+.search-open {
+  animation: search-open var(--duration-base) var(--ease-enter);
+  transform-origin: right center;
+}
+
+/* The quick search panel drops in under its field. */
+@keyframes drop-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(-4px);
+  }
+}
+.quick-search {
+  animation: drop-in var(--duration-fast) var(--ease-enter);
+}
+
+/* Screens come in from below a little, and lists in a short stagger. */
+@keyframes rise {
+  from {
+    opacity: 0.001;
+    transform: translateY(12px);
+  }
+}
+.rise > * {
+  animation: rise var(--duration-base) var(--ease-enter) both;
+}
+.rise > *:nth-child(2) {
+  animation-delay: var(--duration-stagger);
+}
+.rise > *:nth-child(n + 3) {
+  animation-delay: calc(2 * var(--duration-stagger));
+}
+/* Switching tabs (or going back) is a short cross-fade only: the screen was seen before. */
+:root[data-nav="tab"] .rise > *,
+:root[data-nav="back"] .rise > * {
+  animation: none;
+}
+
+/* Route changes cross-fade (View Transitions): over base into a detail screen, over fast between
+   tabs and back. The bars stay put: they have their own names. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-standard);
+}
+:root[data-nav="tab"]::view-transition-old(root),
+:root[data-nav="tab"]::view-transition-new(root),
+:root[data-nav="back"]::view-transition-old(root),
+:root[data-nav="back"]::view-transition-new(root) {
+  animation-duration: var(--duration-fast);
+}
+::view-transition-group(app-tabs),
+::view-transition-group(app-rail),
+::view-transition-group(app-top) {
+  animation: none;
+}
+
+::view-transition-group(title-backdrop) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-standard);
+}
+::view-transition-group(title-poster) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-standard);
+}
+::view-transition-old(title-poster),
+::view-transition-new(title-poster) {
+  animation-duration: var(--duration-slow);
+  height: 100%;
+}
+
+/* After the poster morph the title page's parts rise in order (12px, `stagger` apart, at most
+   three) over base, from `instant`, and the backdrop's fade comes up over base. Coming back or
+   switching tabs is the quick cross-fade only. */
+@keyframes title-rise {
+  from {
+    opacity: 0.001;
+    transform: translateY(12px);
+  }
+}
+@keyframes title-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+.title-part {
+  animation: title-rise var(--duration-base) var(--ease-enter)
+    calc(var(--duration-instant) + var(--i, 0) * var(--duration-stagger)) both;
+}
+.title-backdrop-in {
+  animation: title-backdrop-in var(--duration-base) var(--ease-enter) both;
+}
+:root[data-nav="tab"] .title-part,
+:root[data-nav="back"] .title-part,
+:root[data-nav="tab"] .title-backdrop-in,
+:root[data-nav="back"] .title-backdrop-in {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-part {
+    animation: title-backdrop-in var(--duration-fast) linear both;
+  }
+  ::view-transition-group(title-backdrop),
+  ::view-transition-group(title-poster),
+  ::view-transition-old(title-poster),
+  ::view-transition-new(title-poster) {
+    animation: none;
+  }
+  .story-art,
+  .story-text {
+    animation-delay: 0ms;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--duration-fast);
+  }
+}
+
+/* The mark moment's reaction: the chosen emoji pops 1, 1.3, 1 (motion tokens, transform only). */
+@keyframes reaction-pop {
+  40% {
+    transform: scale(1.3);
+  }
+}
+.reaction-pop {
+  animation: reaction-pop var(--duration-base) var(--ease-enter);
+}
+
+/* The finished moment: the card arrives on spring.bouncy (solved per frame in ui/Finished.tsx, so
+   only its fade is here), fourteen dots fly outwards over `celebrate` and fade, and "Rate this
+   season" rises into the card after them. Dismissing lifts the card away. Transform and opacity
+   only. */
+@keyframes finished-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes finished-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+  }
+}
+@keyframes finished-dot {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(0.3);
+  }
+}
+@keyframes finished-rate {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.finished {
+  animation: finished-in var(--duration-fast) var(--ease-enter) both;
+}
+.finished[data-leaving] {
+  animation: finished-out var(--duration-fast) var(--ease-exit) both;
+}
+.finished-rate {
+  animation: finished-rate var(--duration-base) var(--ease-enter) var(--duration-slow) both;
+}
+.finished-burst {
+  position: absolute;
+  left: 2.25rem;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.finished-dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  animation: finished-dot var(--duration-celebrate) var(--ease-exit) var(--d, 0s) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pop {
+    animation: none;
+  }
+  .finished-burst {
+    display: none;
+  }
+  .finished[data-leaving] {
+    animation: finished-in var(--duration-fast) linear reverse both;
+  }
+  .finished-rate {
+    animation: finished-in var(--duration-fast) linear both;
+  }
+}
+
+/* Year in review: the words rise, the artwork follows a little later and from further away
+   (a gentle parallax). Transform and opacity only; reduced motion makes both instant. */
+@keyframes story-art {
+  from {
+    opacity: 0.001;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+/* Cards slide 12px and cross-fade: the new one comes in as the old one leaves (transform and
+   opacity). With reduced motion they only cross-fade over fast. */
+@keyframes story-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--dx, 12px));
+  }
+}
+@keyframes story-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--dx, 12px) * -1));
+  }
+}
+@keyframes story-fade {
+  from {
+    opacity: 0;
+  }
+}
+.story-slide-in {
+  animation: story-slide-in var(--duration-base) var(--ease-enter) var(--duration-instant) both;
+}
+.story-slide-out {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: story-slide-out var(--duration-fast) var(--ease-exit) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-slide-in {
+    animation: story-fade var(--duration-fast) linear both;
+  }
+  .story-slide-out {
+    animation: story-fade var(--duration-fast) linear reverse both;
+  }
+}
+/* The full-screen story: the whole screen on a phone, a 9:16 card in the middle on a desktop. */
+.story-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 1024px) {
+  .story-frame {
+    width: min(420px, calc((100dvh - 48px) * 9 / 16));
+    height: min(calc(420px * 16 / 9), calc(100dvh - 48px));
+    overflow: hidden;
+    border-radius: var(--radius-2xl);
+  }
+}
+/* Previous, Pause and Next are real buttons; they show while one has focus. */
+.story-keys {
+  opacity: 0;
+  pointer-events: none;
+}
+.story-keys:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.story-overlay {
+  animation: story-fade var(--duration-base) var(--ease-enter) both;
+}
+.story-art {
+  animation: story-art var(--duration-slow) var(--ease-enter) calc(2 * var(--duration-stagger)) both;
+}
+/* The blurred poster behind a card settles in slowly, like a light coming up. */
+.story-backdrop {
+  animation: fade-in var(--duration-base) var(--ease-enter) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-backdrop {
+    animation-duration: var(--duration-fast);
+  }
+}
+/* The current card's progress bar fills over the card's time (set inline); linear, because it
+   shows time passing. Reduced motion never shows it: the cards do not move on by themselves. */
+@keyframes story-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.story-fill {
+  transform-origin: left;
+  animation-name: story-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+/* Text fields, selects and search: a darker well with an edge of at least 3:1 (field tokens), on
+   the ground and on cards alike. The edge brightens under the pointer; focus is the accent ring. */
+@layer components {
+  /* In the components layer, so a utility such as rounded-full still shapes a field. */
+  .field {
+    background: var(--c-field);
+    border: 1px solid var(--c-field-edge);
+    border-radius: var(--radius-lg);
+  }
+  .field:hover {
+    border-color: var(--c-ink-muted);
+  }
+}
+
+/* An icon that replaces another (Plus to Check): it scales in from 0.6 over fast. */
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.icon-in {
+  animation: icon-in var(--duration-fast) var(--ease-enter) both;
+}
+/* The mark button's check draws itself in over instant. */
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+/* A ring leaves the mark button once as it fills (transform and opacity, exit curve). */
+@keyframes mark-ring {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.mark-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--c-accent);
+  pointer-events: none;
+  animation: mark-ring var(--duration-base) var(--ease-exit) both;
+}
+.check-in {
+  animation: check-in var(--duration-instant) var(--ease-enter) both;
+}
+/* The next episode takes the place of the one just marked: it rises from 12px below (fast,
+   enter), after the old line has left upwards. */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* A message that changes in place (a toast joining a group) cross-fades instead of snapping. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in var(--duration-fast) var(--ease-enter) both;
+}
+/* A comment that arrives (posted, loaded, or the other audience chosen) rises in like a screen's
+   content; with reduced motion the rise keyframes are opacity only. */
+.comment-in {
+  animation: rise var(--duration-base) var(--ease-enter) both;
+}
+/* Focus rings. `outline-hidden` (Tailwind v4) also sets --tw-outline-style to none, and the
+   outline-<n> utilities read that variable, so `outline-hidden focus-visible:outline-2` drew no
+   ring at all. A focused element shows its ring as a solid line. Unlayered, so it wins over the
+   utilities layer. */
+:focus-visible,
+[data-focus-visible] {
+  --tw-outline-style: solid;
+}
+
+/* Chart bars grow from their base to their value (transform only; the value is the inline scale). */
+@keyframes bar-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-y {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-grow-y var(--duration-slow) var(--ease-enter) both;
+}
+/* The area of a chart rises from its baseline; its label and marker follow once it is there. */
+.chart-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-grow-y var(--duration-celebrate) var(--ease-enter) both;
+}
+.chart-mark {
+  animation: fade-in var(--duration-base) var(--ease-enter) var(--duration-slow) both;
+}
+/* A ring turns a little into place as it appears. */
+@keyframes donut-in {
+  from {
+    opacity: 0;
+    transform: rotate(-30deg) scale(0.92);
+  }
+}
+.donut-in {
+  transform-origin: center;
+  animation: donut-in var(--duration-celebrate) var(--ease-enter) both;
+}
+/* A ranked bar slides out of the left of its track (translate keeps its rounded end round). */
+@keyframes bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.bar-slide {
+  animation: bar-slide var(--duration-slow) var(--ease-enter) both;
+}
+.bar-x {
+  transform-origin: left;
+  animation: bar-grow-x var(--duration-slow) var(--ease-enter) both;
+}
+.swap-in {
+  animation: swap-in var(--duration-fast) var(--ease-enter) var(--duration-instant) both;
+}
+
+/* Folded content opens from just above. */
+.open-in {
+  animation: drop-in var(--duration-fast) var(--ease-enter) both;
+}
+
+/* Reduced motion: the same keyframes without movement. What faded still fades (shortened by the
+   components where it matters); what only moved does nothing. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hero-in {
+    from {
+      opacity: 0.001;
+    }
+  }
+  @keyframes pick-in {
+    from {
+      opacity: 0.001;
+    }
+  }
+  @keyframes search-open {
+    from {
+      opacity: 0.001;
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0.001;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0.001;
+    }
+  }
+  @keyframes reaction-pop {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes story-art {
+    from {
+      opacity: 0.001;
+    }
+  }
+  @keyframes icon-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes check-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .mark-ring {
+    display: none;
+  }
+  @keyframes swap-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bar-grow-y {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bar-grow-x {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes donut-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bar-slide {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes art-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes mosaic-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Hover (a pointer only; never with reduced motion): a poster inside a link or button lifts 4px
+   and its picture grows to 1.03 inside the rounded clip. Transform only, `fast`, `standard`.
+   A wrapper that carries `poster-lift` itself (to lift badges with the poster) passes
+   `lift={false}` to its Poster. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .poster-lift {
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+  /* Keeps FadeImg's own opacity fade while the zoom is added. */
+  .poster-lift img {
+    transition:
+      transform var(--duration-fast) var(--ease-standard),
+      opacity var(--duration-base) var(--ease-enter);
+  }
+  :is(a, button, .group):hover .poster-lift {
+    transform: translateY(-4px);
+  }
+  :is(a, button, .group):hover .poster-lift img {
+    transform: scale(1.03);
+  }
+  /* A card that is a link lifts 2px. */
+  .card-lift {
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* A filter panel opens from its chip: a little scale and a fade. */
+@keyframes panel-in {
+  from {
+    opacity: 0.001;
+    transform: scale(0.96);
+  }
+}
+.panel-in {
+  animation: panel-in var(--duration-fast) var(--ease-enter);
+  transform-origin: top left;
+}
+.panel-in[data-flip] {
+  transform-origin: top right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-in {
+    animation: none;
+  }
+}

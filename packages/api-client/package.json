@@ -1,0 +1,22 @@
+{
+  "name": "@dimfall/api-client",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests",
+    "gen:types": "openapi-typescript openapi.json -o src/schema.d.ts"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0",
+    "@dimfall/core": "workspace:*"
+  },
+  "devDependencies": {
+    "msw": "3.0.3",
+    "openapi-typescript": "^7.13.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `media_links` ADD `write_back` integer DEFAULT false NOT NULL;

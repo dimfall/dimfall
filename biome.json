@@ -1,0 +1,64 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "files": {
+    "maxSize": 4194304,
+    "includes": [
+      "**",
+      "!design",
+      "!docs",
+      "!.claude",
+      "!**/dist",
+      "!release",
+      "!apps/docs/.astro",
+      "!apps/web/src/paraglide",
+      "!apps/web/public/tmdb-logo.svg",
+      "!apps/web/project.inlang/cache",
+      "!apps/web/project.inlang/.meta.json",
+      "!test-results",
+      "!playwright-report",
+      "!apps/server/migrations",
+      "!apps/web/src/styles/tokens.css",
+      "!packages/api-client/src/schema.d.ts",
+      "!pnpm-lock.yaml"
+    ]
+  },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "overrides": [
+    {
+      "includes": ["themes/jellyfin/src/**/*.css"],
+      "linter": {
+        "rules": {
+          "complexity": { "noImportantStyles": "off" },
+          "style": { "noDescendingSpecificity": "off" },
+          "suspicious": { "noDuplicateProperties": "off" }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/**", "!apps/web/src/platform/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "localStorage": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "sessionStorage": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "indexedDB": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "navigator": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "Notification": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "PushManager": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "caches": "Browser APIs go through apps/web/src/platform (ADR 0010).",
+                  "fetch": "Data goes through packages/api-client (ADR 0010)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
