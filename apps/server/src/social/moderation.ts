@@ -98,7 +98,7 @@ export function createModeration(o: {
     if (!c) return;
     if (c.state !== "visible") return;
     const weighty = db
-      .select({ n: sql<number>`count(distinct ${commentReports.reporterId})` })
+      .select({ n: sql<number>`count(distinct ${commentReports.reporterId})`.mapWith(Number) })
       .from(commentReports)
       .innerJoin(user, eq(user.id, commentReports.reporterId))
       .where(
@@ -141,7 +141,7 @@ export function createModeration(o: {
     const groups = db
       .select({
         commentId: commentReports.commentId,
-        first: sql<number>`min(${commentReports.createdAt})`,
+        first: sql<number>`min(${commentReports.createdAt})`.mapWith(Number),
         n: count(),
       })
       .from(commentReports)

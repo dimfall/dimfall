@@ -1,0 +1,113 @@
+---
+title: What is Dimfall?
+description: A film and series tracker you run on your own server. What it does, who it is for, and what you need.
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+Dimfall keeps track of every film and series you watch. It knows the next episode of each series
+you follow and what airs this week. It remembers what you watched and when, and what you thought
+of it. It is a tracker in the line of Trakt, TV Time and Letterboxd, with one difference: you run
+it yourself, on a home server, a NAS or a small cloud machine. Your history stays with you.
+
+It is free, without ads, without analytics, and nothing is ever behind a paywall.
+
+![Up Next on a phone and on a desktop](../../assets/screenshots/hero.png)
+
+## Who it is for
+
+- **People who track what they watch** and want their history in their own hands, not in an app
+  that might close, change its rules or show ads.
+- **Households and friends**: everyone gets their own account and history on the same server, and
+  can mark what they watched together.
+- **Jellyfin, Emby and Plex users**: Dimfall can follow what you play there by itself. It also
+  works fine without a media server, for whatever you watch on streaming services, at the
+  cinema or on TV.
+
+## A tour
+
+### Up Next
+
+The heart of Dimfall: the next episode of every series you watch, marked as seen in one tap, and
+undone just as fast. New episodes, series to start, and (with a media server) what is playing
+now and what to pick up where you left off.
+
+![Up Next](../../assets/screenshots/up-next.jpg)
+
+### Every title in one place
+
+A page for every film and series, with seasons and episodes, cast, where to watch it and its
+scores. Unwatched episodes stay behind a spoiler shield. Mark one episode, a season, everything
+up to here, or the whole series, with the date you choose.
+
+![A series page](../../assets/screenshots/title-series.jpg)
+
+### The calendar
+
+What airs, in your time zone, as a list or by month. A private iCal link puts it in your own
+calendar app.
+
+![The calendar by month](../../assets/screenshots/calendar-month.jpg)
+
+### Your diary and statistics
+
+Everything you watched, month by month. Ratings with half stars, reactions and reviews, lists,
+favourites, and statistics on hours, genres, people and networks. Each year ends with a year in
+review you can share as story cards.
+
+![Statistics](../../assets/screenshots/statistics.jpg)
+
+### Bring your history
+
+Start where you left off. Dimfall imports from Trakt, TV Time, Netflix, Letterboxd, IMDb, Simkl,
+another Dimfall, or any CSV. See [Importing your history](/importing/overview/).
+
+![An import that is done](../../assets/screenshots/import-done.png)
+
+### Your media server
+
+Connect Jellyfin, Emby or Plex once, and each person links their own account. Dimfall imports
+what you watched there before, follows new plays, and can write your marks back. Seerr, Sonarr
+and Radarr let you request a title and see where it stands. See
+[Integrations](/integrations/overview/).
+
+![Media servers in Manage](../../assets/screenshots/manage-media-servers.png)
+
+## How it works
+
+<CardGrid>
+  <Card title="Works on its own" icon="star">
+    Every feature works without an integration. Media servers and imports only fill in what you
+    could also enter by hand.
+  </Card>
+  <Card title="Light to run" icon="rocket">
+    One process and two SQLite files: no database server, no Redis. 512 MB of memory is plenty.
+  </Card>
+  <Card title="Private by design" icon="approve-check">
+    Your server asks TMDB and TVmaze for film and series data on your behalf, so they never see
+    you. Anything else, like the update check, is off until you switch it on. See
+    [Privacy and security](/privacy-and-security/).
+  </Card>
+  <Card title="On every screen" icon="laptop">
+    A web app you install on your phone, tablet or computer from the browser. Marks made without a
+    connection sync later.
+  </Card>
+</CardGrid>
+
+## What you need
+
+- A machine that runs Docker, Proxmox VE, or Node 24: a NAS, a mini PC, a Raspberry Pi 4 (64-bit) or a
+  small VPS.
+- A free [TMDB API key](https://www.themoviedb.org/settings/api), for titles, posters and air
+  dates.
+- For the app on your phone, offline use and push notifications: an HTTPS address, through your
+  own reverse proxy or a tunnel. On your home network, plain HTTP works for everything else.
+
+Ready? [Install it with Docker](/install/docker/) or [on Proxmox](/install/proxmox/).
+
+## Status
+
+Dimfall is in beta, on its way to 1.0. It is used every day, but expect rough edges, and please
+report them in the [issues](https://github.com/dimfall/dimfall/issues). Questions and ideas are
+welcome in [Discussions](https://github.com/dimfall/dimfall/discussions). Apps for iOS and Android are
+planned; until then, install the web app from your browser.

@@ -135,7 +135,7 @@ export function createAuthService(opts: AuthServiceOptions) {
   function memberCount(): number {
     const recent = now() - UNCONFIRMED_COUNTS_MS;
     const row = dbs.appDb
-      .select({ n: sql<number>`count(*)` })
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(user)
       .where(
         and(

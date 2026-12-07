@@ -92,11 +92,13 @@ function fromUrl(raw: string): ShareTarget | undefined {
 
 /** Netflix and YouTube links carry no usable ID: their shared title is the search. */
 function cleanTitle(title: string): string {
+  // Titles are short; the cap bounds what the patterns below can cost on hostile input.
   return (
     title
-      .replace(/\s*[|–-]\s*(Netflix|YouTube|IMDb|Letterboxd|JustWatch|Trakt).*$/i, "")
+      .slice(0, 300)
+      .replace(/(?<!\s)\s*[|–-]\s*(Netflix|YouTube|IMDb|Letterboxd|JustWatch|Trakt).*$/is, "")
       // "Name - Official Trailer", "Name (Trailer)", "Name Official Teaser"; not "Trailer Park Boys".
-      .replace(/\s+(?:[-–|:(]\s*(?:official\s+)?|official\s+)(trailer|teaser)\b.*$/i, "")
+      .replace(/(?<!\s)\s+(?:[-–|:(]\s*(?:official\s+)?|official\s+)(trailer|teaser)\b.*$/is, "")
       .replace(/^Watch\s+/i, "")
       .trim()
   );

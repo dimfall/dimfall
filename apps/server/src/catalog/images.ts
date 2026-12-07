@@ -87,7 +87,7 @@ export function createImageCache(o: ImageCacheOptions) {
   function evict() {
     let total = Number(
       o.db
-        .select({ n: sql<number>`coalesce(sum(${imageCache.bytes}), 0)` })
+        .select({ n: sql<number>`coalesce(sum(${imageCache.bytes}), 0)`.mapWith(Number) })
         .from(imageCache)
         .get()?.n ?? 0,
     );

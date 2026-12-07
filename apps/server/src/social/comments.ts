@@ -162,7 +162,7 @@ export function createComments(o: {
           )
         : inArray(comments.userId, [...who.keys()]);
     const onTarget = and(eq(comments.target, target), eq(comments.scope, scope));
-    const withRowid = { ...getTableColumns(comments), rowid: sql<number>`rowid` };
+    const withRowid = { ...getTableColumns(comments), rowid: sql<number>`rowid`.mapWith(Number) };
     const found = db
       .select(withRowid)
       .from(comments)

@@ -689,7 +689,7 @@ export function createNotifications(o: NotificationsOptions) {
     const shown = rows.slice(0, page.limit);
     const unread =
       app
-        .select({ n: sql<number>`count(*)` })
+        .select({ n: sql<number>`count(*)`.mapWith(Number) })
         .from(notifications)
         .where(
           and(

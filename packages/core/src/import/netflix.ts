@@ -39,9 +39,7 @@ export function splitNetflixTitle(title: string): NetflixTitle {
         .slice(i + 1)
         .join(": ")
         .trim();
-      const numbered = /\s*\((?:episode|aflevering|folge|episodio|épisode)\s+(\d{1,4})\)$/i.exec(
-        name,
-      );
+      const numbered = /\((?:episode|aflevering|folge|episodio|épisode)\s+(\d{1,4})\)$/i.exec(name);
       const number = numbered ? Number(numbered[1]) : undefined;
       if (numbered) name = name.slice(0, numbered.index).trim();
       return {
