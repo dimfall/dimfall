@@ -2,7 +2,7 @@
 <!-- Unraid template (Community Applications). -->
 <Container version="2">
   <Name>Dimfall</Name>
-  <Repository>ghcr.io/dimfall/dimfall:latest</Repository>
+  <Repository>ghcr.io/dimfall/dimfall:beta</Repository>
   <Registry>https://github.com/dimfall/dimfall/packages</Registry>
   <Network>bridge</Network>
   <Privileged>false</Privileged>

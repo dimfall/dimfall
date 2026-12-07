@@ -12,7 +12,7 @@ the names to yours.
 ```yaml title="compose.yml"
 services:
   app:
-    image: ghcr.io/dimfall/dimfall:latest
+    image: ghcr.io/dimfall/dimfall:beta
     restart: unless-stopped
     volumes:
       - app-data:/data

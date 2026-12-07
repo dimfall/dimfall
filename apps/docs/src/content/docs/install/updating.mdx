@@ -5,8 +5,10 @@ sidebar:
   order: 4
 ---
 
-Both ways of installing follow GitHub's latest release, which is the newest stable one. Read the
-release notes first: they say at the top when a release changes the database.
+Both ways of installing follow GitHub's latest release, which is the newest stable one. Until 1.0
+every release is a beta, so a new install follows [the beta channel](#the-beta-channel): the
+`beta` image tag, and on Proxmox the newest beta. Read the release notes first: they say at the
+top when a release changes the database.
 
 ## Docker
 
@@ -72,7 +74,7 @@ Every release carries checksums and build provenance:
 ```bash
 sha256sum -c SHA256SUMS
 gh attestation verify dimfall.tar.gz --repo dimfall/dimfall
-gh attestation verify oci://ghcr.io/dimfall/dimfall:latest --repo dimfall/dimfall
+gh attestation verify oci://ghcr.io/dimfall/dimfall:beta --repo dimfall/dimfall
 ```
 
 How releases are made is in

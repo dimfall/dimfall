@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dimfall installer for Proxmox VE (ADR 0011). On the Proxmox host, straight from the latest
 # release:
-#   bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/latest/download/proxmox.sh)"
+#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh)"
 # or with a downloaded copy:
 #   bash proxmox.sh            create a new LXC and install the latest release
 #   bash proxmox.sh update     inside the LXC: fetch the latest release, migrate, restart
@@ -23,9 +23,8 @@ INHERITED_FUNCTIONS="$(declare -F)"
 settings() {
   APP="dimfall"
   REPO="dimfall/dimfall"
-  # The release assets have stable names (docs/engineering.md §9): the same URL always gives the
-  # latest stable release, for a new install and for `update` alike.
-  RELEASE_URL="${RELEASE_URL:-https://github.com/${REPO}/releases/latest/download/${APP}.tar.gz}"
+  # Empty: the latest stable release, found in fetch_release (resolve_release).
+  RELEASE_URL="${RELEASE_URL:-}"
   NODE_MAJOR=24
   APP_DIR="/opt/${APP}"
   DATA_DIR="/var/lib/${APP}"
@@ -50,7 +49,24 @@ install_node() {
   apt-get install -y -qq nodejs >/dev/null
 }
 
+# The release assets have stable names (docs/engineering.md §9): the same URL always gives the
+# latest stable release, for a new install and for `update` alike. Before the first stable release
+# there is none, so the newest beta stands in.
+resolve_release() {
+  [ -n "${RELEASE_URL}" ] && return
+  local stable="https://github.com/${REPO}/releases/latest/download/${APP}.tar.gz" tag
+  if curl -fsSLI -o /dev/null "${stable}" 2>/dev/null; then
+    RELEASE_URL="${stable}"
+    return
+  fi
+  tag="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases?per_page=1" |
+    sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
+  [ -n "${tag}" ] || die "No release of ${REPO} found"
+  RELEASE_URL="https://github.com/${REPO}/releases/download/${tag}/${APP}.tar.gz"
+}
+
 fetch_release() {
+  resolve_release
   local tmp file
   tmp="$(mktemp -d)"
   file="${RELEASE_URL##*/}"

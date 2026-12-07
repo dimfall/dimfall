@@ -89,8 +89,11 @@ posters and air dates. For HTTPS, put your reverse proxy or a tunnel in front of
 On Proxmox VE, one command on the host creates a container and installs the latest release:
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/latest/download/proxmox.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh)"
 ```
+
+Until 1.0 every release is a beta: `compose.yml` uses the `beta` image tag, and the installer takes
+the newest beta.
 
 The docs site covers the rest: [Unraid, Synology and TrueNAS](https://dimfall.github.io/dimfall/install/nas/),
 [HTTPS and reverse proxies](https://dimfall.github.io/dimfall/reverse-proxy/overview/),
