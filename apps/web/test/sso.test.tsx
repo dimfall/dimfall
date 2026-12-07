@@ -168,6 +168,39 @@ describe("the sign-in page", () => {
     expect(calls[0]?.body).toEqual({ username: "sam", password: "pw" });
   });
 
+  const askedForNew = async () => {
+    providers = [jelly];
+    jellyfinAnswer = { status: 409, body: { code: "new_account_confirm", message: "x" } };
+    const done = vi.fn();
+    const user = userEvent.setup();
+    renderPage(<SignIn onDone={done} />);
+    await user.click(await screen.findByRole("button", { name: "Sign in with Jellyfin" }));
+    await user.type(screen.getByLabelText("Jellyfin username"), "sam");
+    await user.type(screen.getByLabelText("Jellyfin password"), "pw");
+    const form = screen.getByLabelText("Jellyfin username").closest("form") as HTMLElement;
+    await user.click(within(form).getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText(/No account here uses the Jellyfin user sam yet/)).toBeVisible();
+    return { user, done };
+  };
+
+  test("a Jellyfin user nobody linked is asked first: a new account only when chosen", async () => {
+    const { user, done } = await askedForNew();
+    expect(done).not.toHaveBeenCalled();
+    jellyfinAnswer = { status: 200, body: { token: "t", user: { id: "u", name: "Sam" } } };
+    await user.click(screen.getByRole("button", { name: "Make a new account" }));
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(calls.at(-1)?.body).toEqual({ username: "sam", password: "pw", create: true });
+  });
+
+  test("someone who already has an account is sent to sign in and link instead", async () => {
+    const { user, done } = await askedForNew();
+    await user.click(screen.getByRole("button", { name: "I already have an account" }));
+    expect(await screen.findByText(/then link Jellyfin in Account/)).toBeVisible();
+    expect(screen.queryByLabelText("Jellyfin password")).toBeNull();
+    expect(calls.filter((c) => c.path === "jellyfin")).toHaveLength(1);
+    expect(done).not.toHaveBeenCalled();
+  });
+
   test.each([
     [401, "wrong_credentials", /Wrong Jellyfin username or password/],
     [429, "too_many_attempts", /Too many wrong passwords/],

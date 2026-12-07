@@ -60,6 +60,8 @@ export function jellyfinSignIn(d: JellyfinSignInDeps) {
             username: z.string().trim().min(1).max(100),
             password: z.string().min(1).max(512),
             inviteToken: z.string().max(200).optional(),
+            // The person chose to make a new account for a Jellyfin user nobody linked yet.
+            create: z.boolean().optional(),
           }),
         },
         async (ctx) => {
@@ -70,7 +72,7 @@ export function jellyfinSignIn(d: JellyfinSignInDeps) {
               message: "Sign in with Jellyfin is not switched on",
             });
           }
-          const { username, password, inviteToken } = ctx.body;
+          const { username, password, inviteToken, create } = ctx.body;
           let who: { serverId: string; remoteId: string; name: string };
           try {
             who = await d.authenticate(username, password);
@@ -108,6 +110,20 @@ export function jellyfinSignIn(d: JellyfinSignInDeps) {
             // or an invite is shown. An invite for one address cannot be met by Jellyfin.
             let invite = inviteToken ? openInvite(d.db, inviteToken, d.now()) : undefined;
             if (invite?.email) invite = undefined;
+            if (!invite && on.newAccounts !== "open") {
+              throw new APIError("UNAUTHORIZED", {
+                code: "no_linked_account",
+                message: "This Jellyfin user has no account here",
+              });
+            }
+            // Without an invite, someone who already has an account here would otherwise get a
+            // second one by accident: they say first that a new account is what they want.
+            if (!invite && !create) {
+              throw new APIError("CONFLICT", {
+                code: "new_account_confirm",
+                message: "No account here uses this Jellyfin user: make a new one, or link it",
+              });
+            }
             const claimed = invite ? claimInvite(d.db, invite.id, d.now()) : false;
             if (!claimed && on.newAccounts !== "open") {
               throw new APIError("UNAUTHORIZED", {

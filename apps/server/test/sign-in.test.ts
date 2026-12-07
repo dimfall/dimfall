@@ -130,11 +130,18 @@ const enableJellyfin = async (s: S, newAccounts: "open" | "invite" = "invite") =
   expect(r.status).toBe(200);
   return serverId;
 };
-const jfSignIn = (s: S, username: string, password: string, inviteToken?: string) =>
+const jfSignIn = (
+  s: S,
+  username: string,
+  password: string,
+  inviteToken?: string,
+  create?: boolean,
+) =>
   s.call("POST", "/api/auth/sign-in/jellyfin", {
     username,
     password,
     ...(inviteToken ? { inviteToken } : {}),
+    ...(create ? { create } : {}),
   });
 const invite = async (s: S, body: Record<string, unknown> = {}) =>
   (await s.t.me.post("/invites", body)).body.token as string;
@@ -561,7 +568,14 @@ describe("Sign in with Jellyfin", () => {
   test("newAccounts open: the first sign-in creates a member with a placeholder address, no password, linked for tracking", async () => {
     const s = await setup({ idp: false });
     const server = await enableJellyfin(s, "open");
-    const r = await jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? "");
+    const users = s.count("SELECT count(*) AS n FROM user");
+    // Asked first: someone with an account here would otherwise get a second one.
+    const asked = await jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? "");
+    expect(asked.status).toBe(409);
+    expect(asked.body.code).toBe("new_account_confirm");
+    expect(asked.headers.get("set-auth-token")).toBeFalsy();
+    expect(s.count("SELECT count(*) AS n FROM user")).toBe(users);
+    const r = await jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? "", undefined, true);
     expect(r.status).toBe(200);
     expect(r.headers.get("set-auth-token")).toBeTruthy();
     const u = userByName(s, "sam");
@@ -1147,8 +1161,8 @@ describe("hardening (security review)", () => {
     const s = await setup({ idp: false });
     await enableJellyfin(s, "open");
     const both = await Promise.all([
-      jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? ""),
-      jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? ""),
+      jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? "", undefined, true),
+      jfSignIn(s, "sam", PEOPLE[1]?.Pw ?? "", undefined, true),
     ]);
     expect(both.map((r) => r.status)).toEqual([200, 200]);
     expect(s.count("SELECT count(*) AS n FROM user WHERE username LIKE 'sam%'")).toBe(1);

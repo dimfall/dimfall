@@ -21,7 +21,7 @@ For each provider you choose what happens when someone signs in who has no accou
 | New accounts | What happens |
 | --- | --- |
 | **Only invited people** (default) | Only people who already have an account and linked the provider, or who open an [invitation link](/first-steps/inviting-people/) and choose the provider there instead of a password |
-| **Anyone with a Jellyfin account on that server** / **Anyone who can sign in there** | Everyone who can sign in at the provider gets an account here on first sign-in |
+| **Anyone with a Jellyfin account on that server** / **Anyone who can sign in there** | Everyone who can sign in at the provider gets an account here on first sign-in. With Jellyfin, the person is asked first whether they want a new account or already have one: someone who signed up with a password then signs in that way and links Jellyfin in Account, so they do not end up with two accounts |
 
 For OIDC, "anyone who can sign in there" means anyone with an account at that provider. For Google that is anyone with a Google
 account, so keep Google on **Only invited people**.
@@ -102,3 +102,4 @@ have no other way to sign in; give them a password with **Make reset link** unde
 | An account with this e-mail exists | Sign in another way and link the provider in Account, or verify the address at the provider |
 | The sign-in did not finish, or the sign-in provider could not be reached | The Redirect URI at the provider must match exactly; check the client secret; the server's clock must be right |
 | No account here is linked to this Jellyfin user yet | Link Jellyfin in Account, or send an invitation |
+| That Jellyfin user already belongs to another account here (in Account) | The person has a second account made by signing in with Jellyfin. If it holds nothing they want, delete it in **Manage → Users** and link Jellyfin again |

@@ -84,6 +84,8 @@ export function ProviderButtons({
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  // A Jellyfin user nobody linked: a new account, or sign in another way and link it there.
+  const [ask, setAsk] = useState<"new" | "have" | null>(null);
 
   const list = providers.data ?? [];
   if (list.length === 0) return null;
@@ -117,7 +119,7 @@ export function ProviderButtons({
     setWorking(null);
   }
 
-  async function jellyfin() {
+  async function jellyfin(create = false) {
     onStart?.();
     setWorking("jellyfin");
     setError(undefined);
@@ -126,9 +128,16 @@ export function ProviderButtons({
         username: username.trim(),
         password,
         ...(invite ? { inviteToken: invite } : {}),
+        ...(create ? { create } : {}),
       });
       if (res.ok) return onDone();
       const code = res.error.code;
+      if (code === "new_account_confirm") {
+        // The password stays for the one answer that follows.
+        setAsk("new");
+        setWorking(null);
+        return;
+      }
       setError(
         res.status === 429 || code === "too_many_attempts"
           ? m.sso_jf_too_many()
@@ -173,11 +182,41 @@ export function ProviderButtons({
               isDisabled={disabled}
               aria-expanded={open}
               aria-controls="sso-jellyfin-form"
-              onPress={() => setOpen((o) => !o)}
+              onPress={() => {
+                setOpen((o) => !o);
+                setAsk(null);
+              }}
             >
               {join ? m.sso_jellyfin_join() : m.sso_jellyfin()}
             </Button>
-            {open && (
+            {open && ask === "new" && (
+              <fieldset
+                aria-labelledby="sso-jellyfin-new"
+                className="open-in m-0 flex min-w-0 flex-col gap-3 border-0 p-0"
+              >
+                <p id="sso-jellyfin-new" className="t-body">
+                  {m.sso_jf_new_title({ name: username.trim() })}
+                </p>
+                <p className="t-secondary text-ink-muted">{m.sso_jf_new_body()}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button isDisabled={disabled} onPress={() => void jellyfin(true)}>
+                    {working === "jellyfin" ? m.busy() : m.sso_jf_new_create()}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    isDisabled={disabled}
+                    onPress={() => {
+                      setAsk("have");
+                      setOpen(false);
+                      setPassword("");
+                    }}
+                  >
+                    {m.sso_jf_new_have()}
+                  </Button>
+                </div>
+              </fieldset>
+            )}
+            {open && ask !== "new" && (
               <Form
                 id="sso-jellyfin-form"
                 className="open-in flex flex-col gap-3"
@@ -217,6 +256,11 @@ export function ProviderButtons({
             )}
           </Fragment>
         ),
+      )}
+      {ask === "have" && (
+        <p role="status" className="t-secondary text-ink-muted">
+          {m.sso_jf_new_have_hint()}
+        </p>
       )}
       {error && (
         <p role="alert" className="t-secondary text-danger">
