@@ -173,7 +173,7 @@ export function signInWithOidc(
 }
 
 export function signInWithJellyfin(
-  body: { username: string; password: string; inviteToken?: string },
+  body: { username: string; password: string; inviteToken?: string; create?: boolean },
   o: AuthOptions = {},
 ) {
   return post<SignedIn>("/sign-in/jellyfin", body, o);
