@@ -146,6 +146,9 @@ update_in_container() {
   # migrations are pending. Keep the old release so a failed start can be rolled back.
   rm -rf "${backup}" && mv "${APP_DIR}" "${backup}"
   mv "${rel}" "${APP_DIR}"
+  # The unit as this release writes it, so a fix to it reaches installs made by an older one.
+  write_service
+  systemctl daemon-reload
   systemctl start "${APP}"
   for _ in $(seq 1 30); do
     if curl -fsS http://127.0.0.1:8080/api/health/ready >/dev/null 2>&1; then

@@ -1,5 +1,5 @@
 import { uuidv7 } from "@dimfall/core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bookmark, Check, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { PillSelect } from "../../ui/PillSelect.tsx";
 import { imageUrl } from "../../ui/Poster.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
+import { ToastProvider } from "../../ui/Toast.tsx";
 import { KeyHint, useNeedsKey } from "../browse/KeyHint.tsx";
 import { SearchInput, useSearchQuery } from "../browse/SearchBox.tsx";
 import type { GridItem } from "../browse/TitleGrid.tsx";
@@ -134,8 +135,18 @@ function PickCard({
  * The welcome step for a new account: pick what you watch from a poster grid, as
  * Spotify asks for favourite artists. A tap cycles watching, seen and want to watch; a few picks
  * fill Up Next, the profile and the recommendations from the first minute. Skippable.
+ * It is full screen, outside the app frame and so outside its toasts: it brings its own, for the
+ * media server sign-in on the "where" step.
  */
 export function WelcomePage() {
+  return (
+    <ToastProvider>
+      <Welcome />
+    </ToastProvider>
+  );
+}
+
+function Welcome() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [kind, setKind] = useState<"tv" | "movie">("tv");
@@ -147,6 +158,15 @@ export function WelcomePage() {
   // The series picked as watching: the next step asks how far along each is.
   const [watching, setWatching] = useState<GridItem[]>([]);
   const query = useSearchQuery(text);
+  // Signed in with Jellyfin, or linked already: that history comes in by itself, so picking by
+  // hand is skipped. Until the answer is in, nothing is shown rather than a grid that then goes.
+  const servers = useQuery({
+    queryKey: ["me", "media-servers"],
+    queryFn: async () => unwrap(await api.GET("/me/media-servers")),
+    retry: false,
+  });
+  const linkedTo = (servers.data?.servers ?? []).filter((s) => s.link).map((s) => s.name);
+  const shown = step === "pick" && linkedTo.length > 0 ? "linked" : step;
   // What is on now and the well-known best: TMDB's "popular" also holds talk shows and news.
   const trending = useDiscover({ list: "trending", kind });
   const best = useDiscover({ list: "top_rated", kind });
@@ -281,7 +301,11 @@ export function WelcomePage() {
     await navigate({ to: "/manage", hash: "media", replace: true });
   }
 
-  if (step !== "pick") {
+  if (step === "pick" && servers.isPending) {
+    return <div className="app-glow min-h-dvh bg-ground" />;
+  }
+
+  if (shown !== "pick") {
     return (
       <div className="app-glow min-h-dvh bg-ground text-ink">
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-ground/85 px-5 pb-3 pt-[calc(var(--space-4)+env(safe-area-inset-top))] backdrop-blur-md lg:px-10">
@@ -290,18 +314,39 @@ export function WelcomePage() {
           </span>
           <Button
             variant="quiet"
+            isDisabled={saving}
             onPress={() =>
-              step === "progress" ? setStep("where") : step === "where" ? setStep("notify") : home()
+              shown === "linked"
+                ? void finish(false)
+                : step === "progress"
+                  ? setStep("where")
+                  : step === "where"
+                    ? setStep("notify")
+                    : home()
             }
           >
             {m.welcome_skip()}
           </Button>
         </header>
         <main
-          key={step}
+          key={shown}
           className="rise mx-auto flex w-full max-w-[640px] flex-col gap-6 px-5 pb-16 pt-4 lg:px-10"
         >
-          {step === "progress" ? (
+          {shown === "linked" ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <h1 className="t-large-title">{m.welcome_linked_title()}</h1>
+                <p className="t-body text-ink-muted">
+                  {m.welcome_linked_body({ names: linkedTo.join(", ") })}
+                </p>
+              </div>
+              <div>
+                <Button isDisabled={saving} onPress={() => void finish(false)}>
+                  {m.welcome_next()}
+                </Button>
+              </div>
+            </>
+          ) : step === "progress" ? (
             <ProgressStep
               series={watching}
               onNext={(events) => {

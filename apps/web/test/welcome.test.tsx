@@ -13,7 +13,6 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { registerMutationDefaults } from "../src/features/tracking/mutations.ts";
 import { nextPick, WelcomePage } from "../src/features/welcome/WelcomePage.tsx";
-import { ToastProvider } from "../src/ui/Toast.tsx";
 
 const popular = {
   tv: [
@@ -97,10 +96,9 @@ function renderPage() {
   registerMutationDefaults(client);
   const root = createRootRoute({
     component: () => (
+      // No ToastProvider: the welcome route is outside the app frame, as in the app.
       <QueryClientProvider client={client}>
-        <ToastProvider>
-          <WelcomePage />
-        </ToastProvider>
+        <WelcomePage />
       </QueryClientProvider>
     ),
   });
@@ -191,6 +189,40 @@ describe("picking what you watch", () => {
     expect(await screen.findByRole("heading", { name: "Where do you watch?" })).toBeInTheDocument();
     expect(statuses).toEqual([]);
     expect(prefs[0]).toEqual({ onboarded: true });
+  });
+
+  test("already linked to a media server, nothing is picked by hand", async () => {
+    server.use(
+      http.get("*/api/v1/me/media-servers", () =>
+        HttpResponse.json({
+          servers: [
+            {
+              id: "22222222-2222-4222-8222-222222222222",
+              kind: "jellyfin",
+              name: "Home Jellyfin",
+              link: {
+                remoteName: "robin",
+                importedAt: null,
+                error: null,
+                writeBack: false,
+                canWriteBack: true,
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    expect(
+      await screen.findByRole("heading", { name: "Your history is on its way" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/What you watched on Home Jellyfin comes in/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /tap to pick/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("heading", { name: "Where do you watch?" })).toBeInTheDocument();
+    expect(statuses).toEqual([]);
+    expect(prefs).toContainEqual({ onboarded: true });
   });
 
   test("skipping saves nothing but is remembered", async () => {
