@@ -97,7 +97,7 @@ User=${APP}
 WorkingDirectory=${APP_DIR}
 Environment=DATA_DIR=${DATA_DIR}
 Environment=PORT=8080
-Environment=NODE_OPTIONS=--max-old-space-size=192 --disable-warning=ExperimentalWarning
+Environment="NODE_OPTIONS=--max-old-space-size=192 --disable-warning=ExperimentalWarning"
 ExecStart=/usr/bin/node server.mjs
 Restart=on-failure
 RestartSec=3
