@@ -146,7 +146,8 @@ function heat(rows: StatRow[]) {
   for (const r of rows) {
     if (r.hour === null) noTime++;
     else if (r.weekday >= 0 && r.weekday < 7 && r.hour >= 0 && r.hour < 24) {
-      counts[Math.trunc(r.weekday) * 24 + Math.trunc(r.hour)]++;
+      const at = Math.trunc(r.weekday) * 24 + Math.trunc(r.hour);
+      counts[at] = (counts[at] ?? 0) + 1;
     }
   }
   const cells = Array.from({ length: 7 }, (_, d) =>
