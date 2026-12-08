@@ -49,10 +49,12 @@ API is largely the same.
     same answer. Like the rest of the media module, the route exists only on a self-hosted
     instance.
 - **Live tracking, default:** **no configuration in Jellyfin**. Every 5 minutes, per linked user,
-  fetch the played items whose user data was saved after the last cursor
-  (`minDateLastSavedForUser`, with a minute of overlap), so the cost follows what changed and not
-  the size of the library. An item whose last played moment is newer than the one remembered
-  becomes a `PlaybackEvent` at that moment.
+  fetch the played items newest first by play date (`sortBy=DatePlayed`), page by page until an
+  item was last played before the last cursor (with an hour of overlap), so the cost follows what
+  changed and not the size of the library. An item whose last played moment is newer than the one
+  remembered becomes a `PlaybackEvent` at that moment. Not `minDateLastSavedForUser`, which the
+  first version used: from Jellyfin 10.11 it filters on the item's own save date, which a library
+  scan moves and a viewing does not, so new viewings were missed (seen on 12.4, 2026-12-08).
 - **Endpoints:** Jellyfin 10.9 and later take the user as a parameter (`/Items?userId=…`) and an
   `Authorization: MediaBrowser Token="…"` header; Emby keeps `/Users/{id}/Items` and the
   `X-Emby-Token` header. That is the whole dialect difference so far.

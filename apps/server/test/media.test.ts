@@ -266,10 +266,19 @@ function fakeJellyfin(
         flaky.items--;
         return { status: 503, text: "" };
       }
+      // Jellyfin 10.11 and later: this filter is the item's own save date, not the viewing's.
       const since = u.searchParams.get("minDateLastSavedForUser");
       const shown = items.filter((i) => !since || i.savedAt > Date.parse(since));
+      const playedAt = (i: Item) =>
+        Date.parse(
+          String((i.UserData as { LastPlayedDate?: string } | undefined)?.LastPlayedDate),
+        ) || 0;
+      if (u.searchParams.get("sortBy") === "DatePlayed")
+        shown.sort((a, b) => playedAt(b) - playedAt(a));
+      const from = Number(u.searchParams.get("startIndex") ?? 0);
+      const limit = Number(u.searchParams.get("limit") ?? shown.length);
       return ok({
-        Items: shown.map(shape),
+        Items: shown.slice(from, from + limit).map(shape),
         TotalRecordCount: shown.length,
       });
     }
@@ -480,9 +489,12 @@ describe("Jellyfin", () => {
     t.tick(10 * 60_000);
     const e1 = items.find((i) => i.Id === "e1") as Item;
     e1.UserData = played(2, "2026-10-16T20:05:00.0000000Z");
-    e1.savedAt = t.now();
+    // Jellyfin 10.11 and later leave the item's save date as it was after a viewing, and a
+    // library scan moves it for an item watched long ago.
+    (items.find((i) => i.Id === "f1") as Item).savedAt = t.now();
     await media().poll();
-    expect(calls.at(-2)).toContain("minDateLastSavedForUser=");
+    expect(calls.at(-2)).toContain("sortBy=DatePlayed");
+    expect(calls.at(-2)).not.toContain("minDateLastSavedForUser=");
     expect(viewings()).toHaveLength(before + 1);
     expect(viewings()).toContainEqual({
       k: "tv:9001",
@@ -748,7 +760,7 @@ describe("Jellyfin", () => {
     for (let i = 0; i < 20 && hooks() > 0; i++) await t.core.queue.runOne();
     expect(hooks()).toBe(0);
     expect(viewings()).toHaveLength(before + 1);
-    expect(calls.slice(asked).some((c) => c.includes("minDateLastSavedForUser="))).toBe(true);
+    expect(calls.slice(asked).some((c) => c.includes("sortBy=DatePlayed"))).toBe(true);
     expect(cursor(other)).toBe(otherBefore);
 
     // A new address replaces the old one; off is off.
@@ -1368,7 +1380,6 @@ describe("Jellyfin with the Playback Reporting plugin", () => {
   /** A third play of the film, on the server and in the log, which the poll records. */
   const playAgain = async (s: Awaited<ReturnType<typeof setup>>) => {
     const f1 = s.items[0] as Item;
-    f1.UserData = played(3, "2026-10-01T20:00:00.0000000Z");
     s.plugin.rows.push({
       UserId: "u1",
       ItemId: "f1",
@@ -1376,7 +1387,7 @@ describe("Jellyfin with the Playback Reporting plugin", () => {
       PlayDuration: 6900,
     });
     s.t.tick(10 * 60_000);
-    f1.savedAt = s.t.now();
+    f1.UserData = played(3, new Date(s.t.now() - 60_000).toISOString());
     await s.media().poll();
   };
   const films = (s: Awaited<ReturnType<typeof setup>>) =>
