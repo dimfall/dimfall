@@ -274,6 +274,10 @@ type Queued = { part: MediaPart };
 const ids = (r: RawItem["ProviderIds"]) =>
   Object.fromEntries(Object.entries(r ?? {}).flatMap(([k, v]) => (v ? [[k, v]] : [])));
 
+/** When the person last played the item, as the server says; NaN when it does not say. */
+const playedAt = (r: RawItem | undefined) =>
+  r?.UserData?.LastPlayedDate ? Date.parse(r.UserData.LastPlayedDate) : Number.NaN;
+
 export function toMediaItem(r: RawItem): MediaItem | null {
   if (r.Type !== "Movie" && r.Type !== "Episode") return null;
   const last = r.UserData?.LastPlayedDate ? Date.parse(r.UserData.LastPlayedDate) : Number.NaN;
@@ -962,7 +966,6 @@ export function createMediaServers(o: {
             : { sortBy: "SortName,Id", sortOrder: "Ascending" }),
           startIndex: String(start),
           limit: String(PAGE),
-          ...(since ? { minDateLastSavedForUser: new Date(since).toISOString() } : {}),
         }),
         itemPage,
         { list: true },
@@ -973,8 +976,14 @@ export function createMediaServers(o: {
       if (page.Items.length === 0 || (total !== null ? start >= total : page.Items.length < PAGE)) {
         break;
       }
+      // The poll goes back by play date until it reaches what it saw before. Not by
+      // `minDateLastSavedForUser`: from Jellyfin 10.11 that is the item's own save date, which a
+      // library scan moves and a viewing does not.
+      if (since !== null && !(playedAt(page.Items.at(-1)) >= since)) break;
     }
-    const items = raw.flatMap((r) => toMediaItem(r) ?? []);
+    const items = raw
+      .filter((r) => since === null || playedAt(r) >= since)
+      .flatMap((r) => toMediaItem(r) ?? []);
     return { items, series: await seriesOf(c, s.kind, remoteUserId, items) };
   }
 
