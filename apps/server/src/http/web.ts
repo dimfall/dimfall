@@ -4,6 +4,8 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import type { Router } from "../api/env.ts";
 import type { LinkPreview } from "../social/links.ts";
 
+/** Serves the built web app with an SPA fallback, and the Open Graph tags for public links. */
+
 export interface WebOptions {
   /** The preview of a public link, for the page's Open Graph tags. */
   preview?: (id: string) => LinkPreview | null;

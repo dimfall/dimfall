@@ -1,3 +1,5 @@
+// The calendar: the agenda of upcoming episodes and releases, and the private iCal feed.
+
 import { createHash, randomBytes } from "node:crypto";
 import { buildIcs, type CalendarEntry, entryDay, flagEpisodes, type TitleKey } from "@dimfall/core";
 import { and, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
@@ -14,7 +16,9 @@ export const FEED_DAYS = 90;
 /** The agenda answers at most this many days at once. */
 export const MAX_RANGE_DAYS = 100;
 
+/** Which titles the calendar covers. */
 export type CalendarFilter = "all" | "watching" | "watchlist";
+/** One calendar entry, with its poster and whether it was watched. */
 export type CalendarItem = CalendarEntry & {
   posterPath: string | null;
   watched: boolean;
@@ -27,6 +31,7 @@ const dayMs = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 const valid = (d: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(dayMs(d)) && isoDay(dayMs(d)) === d;
 
+/** What the calendar needs: the databases, tracking and the metadata languages. */
 export interface CalendarOptions {
   dbs: Databases;
   tracking: Tracking;

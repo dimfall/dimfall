@@ -91,6 +91,7 @@ function People({ people }: { people: StatsData["topPeople"] }) {
   );
 }
 
+/** A number with a label and an optional note. */
 export function Card({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     // The term comes first for screen readers; on screen the number leads.

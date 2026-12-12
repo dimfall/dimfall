@@ -1,3 +1,4 @@
+// The Discover screen: rails, filters, genre and network tiles, and the grid behind "See all".
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Check, X } from "lucide-react";
 import { useState } from "react";

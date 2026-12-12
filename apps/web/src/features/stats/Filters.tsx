@@ -1,3 +1,4 @@
+// The Advanced statistics filters, as a bar or a sheet on phones.
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import {
   type ReactNode,
@@ -23,6 +24,7 @@ export function usePhone() {
   return useSyncExternalStore(phoneQuery.subscribe, phoneQuery.matches, () => false);
 }
 
+/** The values the filters can offer, from the data. */
 export interface Facets {
   sources: string[];
   genres: number[];

@@ -10,6 +10,7 @@ export const MAX_AVATAR_BYTES = 512 * 1024;
 /** The folder in the data directory that holds the photos; the backups copy it too. */
 export const AVATARS_DIR = "avatars";
 
+/** The upload is not an acceptable profile photo. */
 export class AvatarRejected extends Error {}
 
 /** What the bytes are, by their first bytes; the name or type a client claims is not trusted. */

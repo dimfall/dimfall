@@ -64,8 +64,14 @@ import { statsRoutes } from "./routes/stats.ts";
 import { systemRoutes } from "./routes/system.ts";
 import { trackingRoutes } from "./routes/tracking.ts";
 
+/**
+ * Builds the Hono app: security headers, the client IP, body limits, Better Auth under
+ * `/api/auth`, every route module, the OpenAPI spec and the web app.
+ */
+
 export { API_VERSION } from "./routes/instance.ts";
 
+/** The services and settings the API is built from. */
 export interface ApiDeps {
   config: Config;
   dbs: Databases;
@@ -234,6 +240,7 @@ function v1Routes(deps: Deps, extend?: (v1: Router) => void) {
   return v1;
 }
 
+/** Builds the API: middleware, auth, the routes and, when `webDir` is set, the web app. */
 export function createApp(opts: ApiDeps) {
   const now = opts.now ?? Date.now;
   const deps: Deps = {

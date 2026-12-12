@@ -12,6 +12,7 @@ export function safePath(url: unknown): string {
 
 const text = (v: unknown, fallback = "") => (typeof v === "string" ? v.slice(0, 300) : fallback);
 
+/** The title and options of the notification for a push payload; bad fields fall back to defaults. */
 export function notificationFrom(data: unknown): {
   title: string;
   options: { body: string; tag?: string; icon: string; badge: string; data: { url: string } };

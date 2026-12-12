@@ -4,6 +4,8 @@ import { FollowError } from "../../tracking/follows.ts";
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Following and unfollowing people. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 const idParam = z.object({ id: z.coerce.number().int().positive() });

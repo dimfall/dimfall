@@ -1,3 +1,4 @@
+// Queries and cache keys for tracking: session, Up Next, titles, library, search, discover and calendar.
 import { getSession } from "@dimfall/api-client";
 import {
   keepPreviousData,
@@ -12,6 +13,7 @@ import { m } from "../../i18n.ts";
 import { keys } from "./keys.ts";
 import type { Preferences } from "./types.ts";
 
+/** The signed-in session. */
 export const useSession = () =>
   useQuery({ queryKey: keys.session, queryFn: () => getSession(), staleTime: 5 * 60_000 });
 
@@ -20,6 +22,7 @@ export const upNextQuery = queryOptions({
   queryKey: keys.upNext,
   queryFn: async () => unwrap(await api.GET("/up-next")),
 });
+/** Up Next. */
 export const useUpNext = () => useQuery(upNextQuery);
 
 /** A title, also asked for by its route as soon as it is chosen. */
@@ -30,8 +33,10 @@ export const titleQuery = (key: string) =>
     // The cached copy serves while the server refreshes in the background.
     staleTime: 10 * 60_000,
   });
+/** A title's facts. */
 export const useTitle = (key: string) => useQuery(titleQuery(key));
 
+/** My state of a title. */
 export const useTitleState = (key: string) =>
   useQuery({
     queryKey: keys.titleState(key),
@@ -39,6 +44,7 @@ export const useTitleState = (key: string) =>
       unwrap(await api.GET("/library/titles/{key}", { params: { path: { key } } })),
   });
 
+/** My titles, by kind and sort order. */
 export const useLibrary = (kind: "all" | "movie" | "tv" = "all", sort = "status") =>
   useQuery({
     queryKey: [...keys.library, kind, sort],
@@ -51,6 +57,7 @@ export const useLibrary = (kind: "all" | "movie" | "tv" = "all", sort = "status"
       ),
   });
 
+/** My preferences. */
 export const usePreferences = () =>
   useQuery({
     queryKey: keys.preferences,
@@ -101,11 +108,13 @@ export const seriesStatusLabels = (): Record<string, string> => ({
   paused: m.status_paused(),
   stopped: m.status_stopped(),
 });
+/** The status words for films, which differ from series. */
 export const filmStatusLabels = (): Record<string, string> => ({
   want: m.status_want(),
   watched: m.status_watched(),
 });
 
+/** Search results for a text. */
 export const useSearch = (q: string) =>
   useInfiniteQuery({
     queryKey: ["search", q],
@@ -123,6 +132,7 @@ export const useSearch = (q: string) =>
     placeholderData: keepPreviousData,
   });
 
+/** What Discover can be asked for. */
 export interface DiscoverArgs {
   list: "trending" | "popular" | "upcoming" | "anticipated" | "top_rated";
   kind: "all" | "movie" | "tv";
@@ -138,6 +148,7 @@ export interface DiscoverArgs {
   country?: string | undefined;
 }
 
+/** Pages of a Discover list. */
 export const useDiscover = (a: DiscoverArgs) =>
   useInfiniteQuery({
     queryKey: ["discover", a],
@@ -154,6 +165,7 @@ export const useDiscover = (a: DiscoverArgs) =>
     placeholderData: keepPreviousData,
   });
 
+/** The genres of films or series. */
 export const useGenres = (kind: "movie" | "tv") =>
   useQuery({
     queryKey: ["genres", kind],
@@ -217,6 +229,7 @@ export const useCollection = (id: number | null) =>
     staleTime: 24 * 3_600_000,
   });
 
+/** Which titles the calendar shows. */
 export type CalendarFilter = "all" | "watching" | "watchlist";
 
 /** Episodes and films in a range of days (my time zone). */
@@ -228,6 +241,7 @@ export const useCalendar = (from: string, to: string, filter: CalendarFilter) =>
     placeholderData: keepPreviousData,
   });
 
+/** What airs soon, for the calendar. */
 export const useCalendarFeed = () =>
   useQuery({
     queryKey: keys.calendarFeed,

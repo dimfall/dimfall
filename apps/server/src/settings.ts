@@ -9,6 +9,7 @@ export function getSetting<T>(db: NodeSQLiteDatabase, key: string): T | undefine
   return row?.value as T | undefined;
 }
 
+/** Stores a setting as JSON. */
 export function setSetting(db: NodeSQLiteDatabase, key: string, value: unknown, now = Date.now()) {
   db.insert(instanceSettings)
     .values({ key, value, updatedAt: now })
@@ -16,6 +17,7 @@ export function setSetting(db: NodeSQLiteDatabase, key: string, value: unknown, 
     .run();
 }
 
+/** A setting's value and whether it comes from the database or the environment. */
 export interface Effective<T> {
   value: T | undefined;
   /** True when an environment variable overrides the stored value; the admin UI shows it locked. */
@@ -30,6 +32,7 @@ export function publicUrl(db: NodeSQLiteDatabase, config: Config): Effective<str
   return { value: trim(getSetting<string>(db, "publicUrl")), fromEnv: false };
 }
 
+/** The proxies whose forwarded headers are believed (ADR 0012). */
 export function trustedProxies(db: NodeSQLiteDatabase, config: Config): Effective<string[]> {
   if (config.TRUSTED_PROXIES) return { value: config.TRUSTED_PROXIES, fromEnv: true };
   return { value: getSetting<string[]>(db, "trustedProxies") ?? [], fromEnv: false };
@@ -56,6 +59,7 @@ export function legalDetails(db: NodeSQLiteDatabase) {
   return { ...stored, complete: Object.values(stored).every((v) => v.trim() !== "") };
 }
 
+/** Removes a setting, so its default applies again. */
 export function deleteSetting(db: NodeSQLiteDatabase, key: string) {
   db.delete(instanceSettings).where(eq(instanceSettings.key, key)).run();
 }

@@ -1,13 +1,17 @@
 import { z } from "zod";
 
+// Cursor pagination shared by the list endpoints and their clients.
+
 /** Cursor pagination (ADR 0014): `limit` and `cursor` in, `items` and `nextCursor` out. */
 export const pageQuerySchema = /* @__PURE__ */ z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().optional(),
 });
 
+/** A parsed page request. */
 export type PageQuery = z.infer<typeof pageQuerySchema>;
 
+/** The response schema of a page of `item`s. */
 export function pageOf<T extends z.ZodType>(item: T) {
   return z.object({
     items: z.array(item),
@@ -23,6 +27,7 @@ export function encodeCursor(value: unknown): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
+/** The cursor's value, or undefined when it is malformed or does not match `schema`. */
 export function decodeCursor<T>(cursor: string, schema: z.ZodType<T>): T | undefined {
   try {
     const b64 = cursor.replaceAll("-", "+").replaceAll("_", "/");

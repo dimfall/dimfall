@@ -4,6 +4,7 @@
  * both order versions the same way.
  */
 
+/** A parsed release version. */
 export interface Version {
   text: string;
   major: number;

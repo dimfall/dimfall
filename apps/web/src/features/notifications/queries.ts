@@ -1,3 +1,4 @@
+// Queries for notifications, rules and push devices.
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../../app/api.ts";
 import { pushState } from "../../platform/push.ts";
@@ -20,18 +21,21 @@ export const useNotifications = () =>
     refetchInterval: FIVE_MINUTES,
   });
 
+/** When I want to be notified. */
 export const useNotificationRule = () =>
   useQuery({
     queryKey: keys.notificationRules,
     queryFn: async () => unwrap(await api.GET("/notifications/rules")),
   });
 
+/** The devices that get push for me. */
 export const usePushDevices = () =>
   useQuery({
     queryKey: keys.pushDevices,
     queryFn: async () => unwrap(await api.GET("/push/subscriptions")),
   });
 
+/** Whether push is on, off or unsupported on this device. */
 export const usePushState = () =>
   useQuery({ queryKey: keys.pushState, queryFn: () => pushState(), staleTime: 0 });
 

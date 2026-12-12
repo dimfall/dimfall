@@ -1,3 +1,4 @@
+// The trailer links and the facts on the title page.
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Play } from "lucide-react";
 import { m } from "../../i18n.ts";

@@ -5,6 +5,8 @@ import { ListsFail } from "../../tracking/lists.ts";
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Lists: items, order, and members for shared lists. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 const missing = { 404: problemResponse("No such list or title") };

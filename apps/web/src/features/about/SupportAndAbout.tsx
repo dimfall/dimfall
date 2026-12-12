@@ -1,9 +1,11 @@
+// The support entry and the way to About, plus the instance info they depend on.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { instanceInfo } from "../../app/instance.ts";
 import { m } from "../../i18n.ts";
 
+/** The instance's public details, such as the support link. */
 export const useInstanceInfo = () =>
   useQuery({ queryKey: ["instance-info"], queryFn: instanceInfo, staleTime: 5 * 60_000 });
 

@@ -1,3 +1,4 @@
+// Public comments on a title, with replies, reporting and blocking (ADR 0022).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { MoreHorizontal } from "lucide-react";

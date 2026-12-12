@@ -1,3 +1,4 @@
+// Sheet where an admin picks the title for an unmatched media-server item.
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, problemCode, unwrap } from "../../app/api.ts";
@@ -10,6 +11,7 @@ import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
 import { useSearch } from "../tracking/queries.ts";
 
+/** An unmatched item from a media server's queue. */
 export interface Queued {
   serverId: string;
   userId: string;

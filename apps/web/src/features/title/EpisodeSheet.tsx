@@ -1,3 +1,4 @@
+// The sheet that shows one episode in full.
 import { m } from "../../i18n.ts";
 import { formatDate, minutesLabel } from "../../lib.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -12,6 +13,7 @@ import { type CastMember, CharacterVote } from "./CharacterVote.tsx";
 
 type Episode = TitleView["seasons"][number]["episodes"][number];
 
+/** Props of the episode sheet. */
 export interface EpisodeSheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;

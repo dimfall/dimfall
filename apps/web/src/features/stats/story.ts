@@ -25,6 +25,7 @@ export interface StoryCard {
 
 /** "2026" is a year, "2026-10" a month. */
 export const isMonth = (period: string) => /^\d{4}-\d{2}$/.test(period);
+/** The title of a story's period: a month in words, or the year. */
 export const periodLabel = (period: string) => (isMonth(period) ? monthLong(period) : period);
 
 const card = (c: Partial<StoryCard> & Pick<StoryCard, "id" | "eyebrow" | "headline">) => ({

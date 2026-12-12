@@ -4,6 +4,8 @@ import { NO_EMAIL_DOMAIN } from "../../auth/auth.ts";
 import { type Deps, problemResponse, type Router, requireAdmin } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** User management for admins: the user list, roles, blocking, reset links and instance counts. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const guard = {
   401: problemResponse("Not signed in"),

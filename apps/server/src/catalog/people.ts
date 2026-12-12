@@ -1,3 +1,5 @@
+// A person's page from TMDB: biography and credits.
+
 import { type TitleKey, titleKey } from "@dimfall/core";
 import { z } from "zod";
 import type { Tmdb } from "./tmdb.ts";
@@ -42,6 +44,7 @@ const personSchema = z.object({
     .default({ cast: [], crew: [] }),
 });
 
+/** One title a person worked on. */
 export interface PersonCredit {
   key: TitleKey;
   kind: "movie" | "tv";
@@ -61,6 +64,7 @@ export interface PersonCredit {
   episodes: number | null;
 }
 
+/** A person with their biography and credits. */
 export interface Person {
   id: number;
   name: string;

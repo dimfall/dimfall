@@ -1,6 +1,9 @@
+// Steps, draft and validation of the setup wizard.
 import { m } from "../../i18n.ts";
 
+/** A step of the wizard. */
 export type Step = "code" | "account" | "address" | "metadata" | "review";
+/** The steps in order, with their labels. */
 export const steps: { id: Step; label: string }[] = [
   {
     id: "code",
@@ -34,6 +37,7 @@ export const steps: { id: Step; label: string }[] = [
   },
 ];
 
+/** What the wizard has collected so far. */
 export interface Draft {
   code: string;
   name: string;
@@ -46,6 +50,7 @@ export interface Draft {
   tmdbKey: string;
 }
 
+/** A draft with nothing filled in. */
 export const emptyDraft: Draft = {
   code: "",
   name: "",
@@ -57,11 +62,15 @@ export const emptyDraft: Draft = {
   tmdbKey: "",
 };
 
+/** A loose e-mail shape; the server checks properly. */
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Letters, digits, dot and underscore, 3 to 32 long. */
 export const USERNAME = /^[A-Za-z0-9_.]{3,32}$/;
 
+/** Field errors by draft field. */
 export type Errors = Partial<Record<keyof Draft, string>>;
 
+/** Splits the trusted proxies field into addresses. */
 export function parseProxies(input: string): string[] {
   return input
     .split(/[,\s]+/)

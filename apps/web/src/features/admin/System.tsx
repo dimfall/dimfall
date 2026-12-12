@@ -1,3 +1,4 @@
+// Manage: system health, failing jobs and backups (engineering §2, §8).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { useOnline } from "../../app/online.ts";

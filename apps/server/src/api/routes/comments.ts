@@ -5,6 +5,8 @@ import { ModerationFail, REASONS } from "../../social/moderation.ts";
 import { type Deps, problemResponse, type Router, requireAdmin, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Title and episode comments, reports, and the admin's moderation settings, blocks and bans. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 

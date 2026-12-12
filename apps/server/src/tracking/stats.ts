@@ -1,3 +1,5 @@
+// Statistics: the figures, rankings and recaps computed from a person's viewings.
+
 import {
   type Advanced,
   advanced,
@@ -24,6 +26,7 @@ import { isoDateIn, type Tracking, viewingClock } from "./tracking.ts";
 /** The top-billed cast of a title counts for "people you watched most". */
 const CAST = 5;
 
+/** One title in a ranking, with the time spent on it. */
 export interface TitleStat {
   titleKey: string;
   title: string;

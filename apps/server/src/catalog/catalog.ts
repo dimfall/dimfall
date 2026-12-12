@@ -1,3 +1,6 @@
+// The title catalog: fetches titles from TMDB, stores them with their seasons and episodes,
+// and refreshes them on a schedule.
+
 import { parseTitleKey, showState, type TitleKey, titleKey } from "@dimfall/core";
 import { and, asc, eq, inArray, lte, notInArray } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
@@ -27,6 +30,9 @@ const SEASONS_PER_CALL = 20;
 const DEFAULT_EPISODE_MINUTES = 45;
 const CAST_SIZE = 15;
 
+/**
+ * What the catalog needs: the database, a TMDB client, the metadata languages and an update hook.
+ */
 export interface CatalogOptions {
   db: NodeSQLiteDatabase;
   tmdb: Tmdb;

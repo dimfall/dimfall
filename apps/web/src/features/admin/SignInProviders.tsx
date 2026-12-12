@@ -1,3 +1,4 @@
+// Manage: sign in with Jellyfin and OIDC providers (ADR 0009).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Form } from "react-aria-components";

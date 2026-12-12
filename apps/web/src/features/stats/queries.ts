@@ -1,3 +1,4 @@
+// Queries for statistics.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "../../app/api.ts";
 import type { toQuery } from "./filters.ts";
@@ -15,5 +16,7 @@ export const useAdvancedStats = (query: Query, enabled: boolean) =>
     placeholderData: keepPreviousData,
   });
 
+/** The Advanced statistics answer. */
 export type AdvancedStats = NonNullable<ReturnType<typeof useAdvancedStats>["data"]>;
+/** The extra insights of the Advanced answer. */
 export type AdvancedData = NonNullable<AdvancedStats["advanced"]>;

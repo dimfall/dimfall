@@ -7,6 +7,7 @@ import { z } from "zod";
  * Plex answers JSON when asked (`Accept: application/json`); the token goes in `X-Plex-Token`.
  */
 
+/** The plex.tv address. */
 export const PLEX_TV = "https://plex.tv";
 const PAGE = 500;
 const MAX_PAGES = 400;
@@ -14,6 +15,7 @@ const SERIES_PAGE = 100;
 /** Every device and server on an account, each with its connections. */
 const RESOURCES_MAX_BYTES = 2 * 1024 * 1024;
 
+/** The adapter's request function, which applies the outgoing policy. */
 export type PlexRequest = <T>(
   url: string,
   o: {
@@ -90,6 +92,7 @@ export function plexIds(guids: Metadata["Guid"]): Record<string, string> {
   return out;
 }
 
+/** Maps a Plex item to a film or episode; null for anything else. */
 export function plexItem(m: Metadata): MediaItem | null {
   if (m.type !== "movie" && m.type !== "episode") return null;
   const count = m.viewCount ?? 0;
@@ -458,6 +461,7 @@ export async function plexPlayItems(
 const share = (offset: number | null | undefined, duration: number | null | undefined) =>
   offset && duration && duration > 0 ? Math.min(1, Math.max(0, offset / duration)) : null;
 
+/** An item that is playing or on deck. */
 export interface NowItem {
   item: MediaItem;
   progress: number | null;

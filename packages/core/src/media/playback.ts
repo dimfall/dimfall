@@ -20,6 +20,7 @@ export const SHORTEST_SECONDS = 60;
  */
 export const SESSION_GAP_MS = 6 * 3_600_000;
 
+/** One session of the Playback Reporting log. */
 export interface PlaybackRow {
   itemId: string;
   /** `DateCreated` as the plugin stores it: `2026-09-01 20:00:00.1234567`, the server's local time. */

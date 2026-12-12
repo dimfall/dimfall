@@ -12,6 +12,7 @@ import { type PointerEvent, useId, useLayoutEffect, useRef, useState } from "rea
  * (engineering §10); the drawing itself is hidden from them.
  */
 
+/** One bar, slice or point in a chart. */
 export interface Datum {
   id: string;
   label: string;

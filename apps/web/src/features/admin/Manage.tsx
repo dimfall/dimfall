@@ -1,3 +1,4 @@
+// The Manage screen: operator stats, sign-up, operator details and the other admin sections.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Form, Switch } from "react-aria-components";

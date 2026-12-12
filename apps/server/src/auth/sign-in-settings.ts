@@ -7,8 +7,10 @@ import { getSetting } from "../settings.ts";
 
 /** Sign in with Jellyfin and OIDC: what the admin switched on (brief sso-server). */
 export const JELLYFIN_ID = "jellyfin";
+/** The shape of an OIDC provider's ID. */
 export const PROVIDER_ID = /^[a-z0-9-]{2,32}$/;
 
+/** Whether OIDC and Jellyfin sign-in may create accounts freely or only with an invite. */
 export type NewAccounts = "open" | "invite";
 
 export interface JellyfinSetting {
@@ -31,6 +33,7 @@ export interface OidcSetting {
 export const SETTING_JELLYFIN = "signInJellyfin";
 export const SETTING_OIDC = "signInOidc";
 
+/** The admin's Jellyfin sign-in setting. */
 export function jellyfinSetting(db: NodeSQLiteDatabase): JellyfinSetting {
   const stored = getSetting<Partial<JellyfinSetting>>(db, SETTING_JELLYFIN) ?? {};
   return {
@@ -40,6 +43,7 @@ export function jellyfinSetting(db: NodeSQLiteDatabase): JellyfinSetting {
   };
 }
 
+/** The admin's OIDC providers. */
 export function oidcSettings(db: NodeSQLiteDatabase): OidcSetting[] {
   return getSetting<OidcSetting[]>(db, SETTING_OIDC) ?? [];
 }

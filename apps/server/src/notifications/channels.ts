@@ -1,3 +1,5 @@
+// Delivery channels besides web push: ntfy, e-mail and webhooks, with their stored settings.
+
 import { createHmac } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { isAdminRole, NO_EMAIL_DOMAIN } from "../auth/auth.ts";
@@ -9,19 +11,23 @@ import type { Mailer } from "../mail/mailer.ts";
 import { decrypt, encrypt } from "../secret-key.ts";
 import { memberLocalAddresses, publicUrl } from "../settings.ts";
 
+/** The channels a person can switch on. */
 export type ChannelKind = "ntfy" | "email" | "webhook";
 
+/** Where to send to an ntfy topic. */
 export interface NtfyConfig {
   server: string;
   topic: string;
   token?: string | undefined;
 }
+/** The address a webhook is posted to, and the optional signing secret. */
 export interface WebhookConfig {
   url: string;
   secret?: string | undefined;
 }
 type Config_ = { ntfy: NtfyConfig; email: Record<string, never>; webhook: WebhookConfig };
 
+/** What a channel is asked to deliver. */
 export interface ChannelMessage {
   title: string;
   body: string;
@@ -29,6 +35,7 @@ export interface ChannelMessage {
   url: string;
 }
 
+/** The settings for a channel do not pass validation. */
 export class ChannelInvalid extends Error {}
 
 /** The receiver answered, but not with success. */

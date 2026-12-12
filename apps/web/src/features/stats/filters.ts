@@ -4,9 +4,12 @@
  * does not compute the comparison period; it is worked out here (brief: stats-advanced).
  */
 
+/** The period: everything, the last 12 months, a year, or custom dates. */
 export type PeriodKind = "all" | "12m" | "custom" | `${number}`;
+/** What the period is compared with. */
 export type CompareKind = "none" | "prev" | "custom";
 
+/** The Advanced filters as they live in the address. */
 export interface Filters {
   /** `all`, `12m`, `custom` or a year such as `2026`. */
   period: PeriodKind;
@@ -25,6 +28,7 @@ export interface Filters {
   measure: "hours" | "plays";
 }
 
+/** The filters when nothing is chosen. */
 export const defaults: Filters = {
   period: "all",
   from: "",
@@ -72,6 +76,7 @@ export const FILTER_KEYS = [
   "by",
 ] as const;
 
+/** Reads filters from the address, ignoring what is not valid. */
 export function parseFilters(s: RawSearch): Filters {
   const p = text(s.period);
   const period: PeriodKind =
@@ -146,6 +151,7 @@ export function activeCount(f: Filters): number {
 /** Whether anything differs from a fresh Advanced view (shows Clear). */
 export const isChanged = (f: Filters) => Object.keys(toSearch(f)).length > 0;
 
+/** A span of days. */
 export interface Range {
   from: string;
   to: string;

@@ -70,6 +70,7 @@ function FollowButton({ id }: { id: number }) {
   );
 }
 
+/** A person with their credits. */
 export const usePerson = (id: number) =>
   useQuery({
     queryKey: ["person", id],

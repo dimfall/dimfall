@@ -5,12 +5,14 @@ import { PRODUCT_NAME } from "@dimfall/core";
  * Plain text: it reads everywhere and is less likely to be taken for spam.
  */
 
+/** The e-mail with the link to confirm an address. */
 export const verifyMail = (to: string, url: string) => ({
   to,
   subject: `Confirm your e-mail address for ${PRODUCT_NAME}`,
   text: `Welcome to ${PRODUCT_NAME}.\n\nConfirm your e-mail address with this link:\n${url}\n\nIf you did not sign up, ignore this mail; nothing happens without the link.\n`,
 });
 
+/** The e-mail with the link to reset a password. */
 export const resetMail = (to: string, url: string) => ({
   to,
   subject: `Reset your ${PRODUCT_NAME} password`,
@@ -66,6 +68,7 @@ const when = (due: Date, zone: string) => {
   }
 };
 
+/** The e-mail that confirms a deletion is scheduled, and says when it happens. */
 export const deletionMail = (to: string, due: Date, days: number, zone = "UTC") => ({
   to,
   subject: `Your ${PRODUCT_NAME} account will be deleted`,

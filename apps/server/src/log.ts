@@ -1,5 +1,6 @@
 /** The server's log: one JSON line per message on standard output, filtered by `LOG_LEVEL`. */
 
+/** Log levels, lowest first. */
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };

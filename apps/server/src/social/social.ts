@@ -1,3 +1,6 @@
+// Friends and sharing: friend requests, invite links, and "watched together" with approval.
+// Also the friends' feed and shared reviews. On self-hosted, everyone is connected without requests.
+
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { uuidv7 } from "@dimfall/core";
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
@@ -25,14 +28,17 @@ import type { Tracking } from "../tracking/tracking.ts";
 export const MAX_PENDING = 50;
 /** Live invite links per person. */
 export const MAX_INVITES = 20;
+/** How long an invite link stays valid. */
 export const INVITE_DAYS = 7;
 /** Friends one viewing can be shared with. */
 export const MAX_WITH = 10;
 /** What one person may have waiting for answers, and may make in an hour: nobody is flooded. */
 export const MAX_PENDING_TOGETHER = 200;
+/** The most "watched together" shares one person can make in an hour. */
 export const MAX_TOGETHER_PER_HOUR = 500;
 const EVERYONE = "everyoneConnected";
 
+/** Why a social call was refused. */
 export type SocialError =
   | "no_such_user"
   | "self"
@@ -44,6 +50,7 @@ export type SocialError =
   | "bad_invite"
   | "not_available";
 
+/** A refused social call; `code` becomes the problem code of the API answer. */
 export class SocialFail extends Error {
   readonly code: SocialError;
   constructor(code: SocialError) {
@@ -52,6 +59,7 @@ export class SocialFail extends Error {
   }
 }
 
+/** A person as friends see them. */
 export interface Person {
   id: string;
   name: string;

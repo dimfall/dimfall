@@ -158,6 +158,7 @@ export function registerMutationDefaults(client: QueryClient) {
   });
 }
 
+/** A change of a title's status, for the toast and undo. */
 export interface StatusChange {
   key: string;
   status: Status | null;

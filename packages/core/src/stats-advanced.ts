@@ -29,6 +29,7 @@ const REWATCHED_SHOWN = 5;
 /** A period this many days or shorter is charted per day instead of per month. */
 export const PER_DAY_MAX_DAYS = 62;
 
+/** Rows without a source were marked by hand. */
 export const sourceOf = (r: StatRow) => r.source ?? "manual";
 
 /** Everything except the period; the period is applied by `summarize` and the insights. */
@@ -60,13 +61,16 @@ const inPeriod = (day: string, o: Period) =>
 
 const dayNumber = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
 
+/** The episode count of each season, by `<titleKey>:<season>`. */
 export interface SeasonSizes {
   /** `<titleKey>:<season>` to the number of episodes it has. */
   get(key: string): number | undefined;
 }
 
+/** How far a series got: finished, still being watched, or dropped. */
 export type SeriesOutcomeKind = "finished" | "watching" | "stopped";
 
+/** My rating of a title next to TMDB's. */
 export interface TitleRating {
   titleKey: string;
   /** The person's rating, 0.5 to 5. */
@@ -75,6 +79,8 @@ export interface TitleRating {
   tmdb: number;
 }
 
+/** What `advanced` needs from the server. */
+/** The insights of the Advanced view. */
 export interface AdvancedInput {
   /** Filtered rows of all time (the period is applied here). */
   rows: StatRow[];
@@ -88,12 +94,14 @@ export interface AdvancedInput {
   ratings: TitleRating[];
 }
 
+/** Viewing time and number of plays on one day. */
 export interface DayCount {
   day: string;
   minutes: number;
   plays: number;
 }
 
+/** A title watched again, with how often. */
 export interface Rewatched {
   titleKey: string;
   kind: "movie" | "tv";
@@ -102,6 +110,7 @@ export interface Rewatched {
   minutes: number;
 }
 
+/** A rating and how far it lies from TMDB's (`diff` is mine minus TMDB's). */
 export interface VsItem extends TitleRating {
   diff: number;
 }
@@ -363,6 +372,7 @@ function rewatched(rows: StatRow[]): Rewatched[] {
     .slice(0, REWATCHED_SHOWN);
 }
 
+/** The Advanced view's insights for the period, from the filtered rows. */
 export function advanced(o: AdvancedInput): Advanced {
   const inRange = o.rows.filter((r) => inPeriod(r.day, o.period));
   const cmp = o.compare ? summarize(o.rows, { ...o.compare, today: o.today }) : null;

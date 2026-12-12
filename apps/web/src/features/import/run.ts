@@ -35,14 +35,17 @@ export interface ImportApi {
   episodes(titleKey: string, asks: EpisodeAsk[]): Promise<(number | null)[]>;
 }
 
+/** The stages of an import, in order. */
 export type Phase = "viewings" | "ratings" | "watchlist" | "done";
 
+/** How far an import has come, for the progress bar. */
 export interface Progress {
   phase: Phase;
   done: number;
   total: number;
 }
 
+/** What an import did, shown when it is done. */
 export interface Report {
   created: number;
   /** The IDs of the viewings this run added, so the whole import can be undone. */

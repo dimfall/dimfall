@@ -1,3 +1,5 @@
+// Builds the title page the API returns from the stored catalog rows.
+
 import { type ShowState, showState, type TitleKey } from "@dimfall/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
@@ -11,6 +13,7 @@ import {
 } from "../db/schema/catalog.ts";
 import type { TitleExtras } from "./extras.ts";
 
+/** An episode as the title page shows it. */
 export interface EpisodeView {
   id: number;
   number: number;
@@ -21,6 +24,7 @@ export interface EpisodeView {
   stillPath: string | null;
 }
 
+/** A season with its episodes. */
 export interface SeasonView {
   number: number;
   name: string;
@@ -29,6 +33,7 @@ export interface SeasonView {
   episodes: EpisodeView[];
 }
 
+/** A watch provider for a title. */
 export interface ProviderView {
   id: number;
   name: string;
@@ -36,6 +41,7 @@ export interface ProviderView {
   type: "flatrate" | "free" | "ads" | "rent" | "buy";
 }
 
+/** The whole title page: texts, dates, seasons, cast and providers. */
 export interface TitleView {
   key: TitleKey;
   kind: "movie" | "tv";

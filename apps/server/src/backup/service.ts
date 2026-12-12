@@ -20,10 +20,12 @@ import { type BackupKind, DEFAULT_RETENTION, nextNightly, type Retention } from 
  * The pre-update backups keep their own fixed "last three"; the admin does not change it.
  */
 
+/** The job kind of the scheduled backup. */
 export const NIGHTLY_JOB = "backup.nightly";
 const SETTINGS_KEY = "backups";
 const LAST_KEY = "backupLast";
 
+/** The backup schedule and retention an admin can set. */
 export const backupSettingsSchema = z.object({
   /** Server-local hour of the scheduled backup. */
   hour: z.number().int().min(0).max(23),
@@ -33,6 +35,7 @@ export const backupSettingsSchema = z.object({
 });
 export type BackupSettings = z.infer<typeof backupSettingsSchema>;
 
+/** The backup settings before an admin changes them. */
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {
   hour: 3,
   nightly: DEFAULT_RETENTION.nightly,
@@ -40,6 +43,7 @@ export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {
   manual: DEFAULT_RETENTION.manual,
 };
 
+/** The result of the most recent backup. */
 export interface LastBackup {
   kind: BackupKind;
   /** When it finished (or failed). */
@@ -51,12 +55,14 @@ export interface LastBackup {
   durationMs: number;
 }
 
+/** A backup in progress. */
 export interface RunningBackup {
   kind: BackupKind;
   step: BackupStep;
   startedAt: number;
 }
 
+/** A backup is already running. */
 export class BackupBusy extends Error {
   constructor() {
     super("A backup is already running");
@@ -72,6 +78,7 @@ export function readBackupSettings(dbs: Databases): BackupSettings {
   return parsed.success ? parsed.data : DEFAULT_BACKUP_SETTINGS;
 }
 
+/** The retention counts that go with the settings. */
 export function retentionOf(s: BackupSettings): Retention {
   return {
     nightly: s.nightly,

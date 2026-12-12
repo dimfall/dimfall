@@ -20,6 +20,7 @@ set -Eeuo pipefail
 # Functions that came from the environment rather than from this script (own_source leaves them out).
 INHERITED_FUNCTIONS="$(declare -F)"
 
+# Names and paths shared by every step; called first in main.
 settings() {
   APP="dimfall"
   REPO="dimfall/dimfall"
@@ -31,11 +32,13 @@ settings() {
   SERVICE="/etc/systemd/system/${APP}.service"
 }
 
+# A progress line, and an error line that ends the script.
 msg() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
-# ---------------------------------------------------------------- inside the container
+# Steps that run inside the container.
 
+# Node from NodeSource, at the major version the release is built for.
 install_node() {
   msg "Installing Node ${NODE_MAJOR}"
   apt-get update -qq
@@ -65,6 +68,7 @@ resolve_release() {
   RELEASE_URL="https://github.com/${REPO}/releases/download/${tag}/${APP}.tar.gz"
 }
 
+# Downloads the release, checks its checksum and unpacks it; prints the unpacked directory.
 fetch_release() {
   resolve_release
   local tmp file
@@ -85,6 +89,7 @@ fetch_release() {
   echo "${tmp}/unpacked/${APP}"
 }
 
+# The systemd unit: runs as the app user, with the filesystem read-only except the data directory.
 write_service() {
   cat > "${SERVICE}" <<UNIT
 [Unit]
@@ -112,6 +117,7 @@ WantedBy=multi-user.target
 UNIT
 }
 
+# First install: Node, the app user, the release and the service, then prints the setup code.
 install_in_container() {
   install_node
   id "${APP}" >/dev/null 2>&1 || useradd --system --home "${DATA_DIR}" --shell /usr/sbin/nologin "${APP}"
@@ -134,6 +140,7 @@ install_in_container() {
   journalctl -u "${APP}" --no-pager | grep -o 'Setup code: [A-Z0-9-]*' | tail -1
 }
 
+# Swaps in the latest release and restarts; if it does not become ready, puts the old one back.
 update_in_container() {
   [ -d "${APP_DIR}" ] || die "${APP} is not installed here"
   local rel backup
@@ -188,7 +195,7 @@ restore_in_container() {
   return "${status}"
 }
 
-# ---------------------------------------------------------------- on the Proxmox host
+# Steps that run on the Proxmox host.
 
 # This script's own source, for the copy in the container that `update` runs later. From the file
 # when there is one (`bash proxmox.sh`); otherwise, when piped in (`bash -c "$(curl …)"`, where $0
@@ -214,6 +221,8 @@ own_source() {
   printf '%s\n' 'main "$@"'
 }
 
+# Creates the container (CTID, STORAGE, RAM, DISK and NET override the defaults), copies this
+# script into it and runs the install there.
 create_container() {
   command -v pct >/dev/null || die "Run this on a Proxmox VE host (pct not found)"
   local ctid storage ram disk net
@@ -252,6 +261,7 @@ create_container() {
     RELEASE_URL="${RELEASE_URL}" bash /root/proxmox.sh --in-container
 }
 
+# Picks the step from the first argument; with none, creates a container.
 main() {
   settings
   case "${1:-create}" in

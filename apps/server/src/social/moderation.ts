@@ -1,3 +1,5 @@
+// Reports on public comments and the operator's moderation queue (ADR 0022).
+
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, gt, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
@@ -13,8 +15,11 @@ import {
 import type { Mailer } from "../mail/mailer.ts";
 import { moderationMail } from "../mail/text.ts";
 
+/** The reasons a comment can be reported for. */
 export const REASONS = ["spam", "abuse", "spoiler", "illegal", "other"] as const;
+/** One of the report reasons. */
 export type Reason = (typeof REASONS)[number];
+/** What the operator can do with a reported comment. */
 export type ModerationAction = "dismiss" | "hide" | "restore" | "remove" | "warn" | "ban";
 
 /** A moderator's hide is kept readable for its author this long, then erased (ADR 0022 §5). */
@@ -29,6 +34,7 @@ const DAY = 86_400_000;
 const REPORTS_PER_HOUR = 20;
 const HOUR = 3_600_000;
 
+/** A refused moderation call; `code` becomes the problem code of the API answer. */
 export class ModerationFail extends Error {
   readonly code: "not_found" | "too_many" | "not_available";
   constructor(code: "not_found" | "too_many" | "not_available") {

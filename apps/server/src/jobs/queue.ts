@@ -2,9 +2,12 @@ import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { jobs } from "../db/schema/catalog.ts";
 
+/** A row of the jobs table. */
 export type Job = typeof jobs.$inferSelect;
+/** Runs one job; throwing counts as a failed attempt. */
 export type JobHandler = (job: Job) => Promise<void> | void;
 
+/** How a job kind is run. */
 export interface HandlerOptions {
   /**
    * Makes the job periodic: after a run, successful or out of attempts, the row moves to
@@ -13,6 +16,7 @@ export interface HandlerOptions {
   next?: (now: number) => number;
 }
 
+/** When and how a new job runs. */
 export interface EnqueueOptions {
   runAt?: number;
   user?: string;
@@ -22,6 +26,7 @@ export interface EnqueueOptions {
   replaceFailed?: boolean;
 }
 
+/** The database, clock and logging the queue uses. */
 export interface QueueOptions {
   now?: () => number;
   /** How long a claimed job stays locked before another claim may take it. */

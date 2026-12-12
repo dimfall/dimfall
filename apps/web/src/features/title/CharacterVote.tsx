@@ -1,8 +1,10 @@
+// Character of the episode: pick who stood out, see the split.
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { keys } from "../tracking/keys.ts";
 
+/** A cast member who can be voted for. */
 export interface CastMember {
   personId: number;
   name: string;

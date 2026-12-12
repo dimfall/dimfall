@@ -5,6 +5,7 @@ export interface RemoteEpisode {
   airstamp?: string | null | undefined;
 }
 
+/** An episode of ours, as the catalog has it. */
 export interface LocalEpisode {
   id: number;
   season: number;

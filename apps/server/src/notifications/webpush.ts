@@ -18,6 +18,7 @@ const RECORD_SIZE = 4096;
 const MAX_PAYLOAD = RECORD_SIZE - 86 - 1 - 16;
 const b64 = (s: string) => Buffer.from(s, "base64url");
 
+/** The instance's VAPID key pair. */
 export interface VapidKeys {
   /** Uncompressed P-256 point, 65 bytes, base64url: the `applicationServerKey` of the browser. */
   publicKey: string;
@@ -25,6 +26,7 @@ export interface VapidKeys {
   privateKey: string;
 }
 
+/** Makes a new VAPID key pair. */
 export function generateVapidKeys(): VapidKeys {
   const ecdh = createECDH("prime256v1");
   ecdh.generateKeys();
@@ -51,6 +53,7 @@ export function isValidP256Point(key: string): boolean {
 const hkdf = (salt: Buffer, ikm: Buffer, info: Buffer, length: number) =>
   Buffer.from(hkdfSync("sha256", ikm, salt, info, length));
 
+/** What the message encryption needs: the payload and the subscription's keys. */
 export interface EncryptInput {
   payload: Buffer;
   /** The subscription's `p256dh` key. */
@@ -148,6 +151,9 @@ const PUSH_HOSTS = [
   { suffix: ".notify.windows.com" },
 ];
 
+/**
+ * True when the endpoint belongs to a known push service, so we do not post to arbitrary hosts.
+ */
 export function allowedPushEndpoint(endpoint: string): boolean {
   let u: URL;
   try {
@@ -162,6 +168,7 @@ export function allowedPushEndpoint(endpoint: string): boolean {
   return PUSH_HOSTS.some((h) => ("exact" in h ? host === h.exact : host.endsWith(h.suffix)));
 }
 
+/** A browser's push subscription. */
 export interface PushSubscriptionKeys {
   endpoint: string;
   p256dh: string;
@@ -171,6 +178,7 @@ export interface PushSubscriptionKeys {
 /** `sent`; `gone` when the subscription no longer exists (delete it); `failed` otherwise. */
 export type PushResult = "sent" | "gone" | "failed";
 
+/** Encrypts and sends one push message. */
 export async function sendPush(o: {
   subscription: PushSubscriptionKeys;
   payload: unknown;

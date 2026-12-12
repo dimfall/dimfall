@@ -38,6 +38,7 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
   });
 }
 
+/** `get`, `set` and `del` by key; values are stored as structured clones. */
 export const kv = {
   get: <T>(key: string) => run("readonly", (s) => s.get(key)) as Promise<T | undefined>,
   set: async (key: string, value: unknown) =>

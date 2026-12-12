@@ -266,8 +266,10 @@ export const configSchema = schema;
 
 export type Config = z.infer<typeof schema>;
 
+/** The environment has an invalid value. */
 export class ConfigError extends Error {}
 
+/** Parses and validates the environment; throws `ConfigError`. */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   // Treat empty strings as unset, as compose files often pass `VAR=`.
   const cleaned = Object.fromEntries(

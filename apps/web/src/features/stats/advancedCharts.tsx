@@ -10,6 +10,7 @@ import { labelStep, useWidth } from "./charts.tsx";
  * the page does (an opacity fade on data change).
  */
 
+/** Fill colours for chart series, in order. */
 export const SERIES_FILL = [
   "fill-series-1",
   "fill-series-2",
@@ -17,6 +18,7 @@ export const SERIES_FILL = [
   "fill-series-4",
   "fill-series-5",
 ];
+/** Background tints matching `SERIES_FILL`. */
 export const SERIES_BG = [
   "bg-series-1",
   "bg-series-2",

@@ -15,6 +15,7 @@ import { SESSION_GAP_MS, UNKNOWN_RUNTIME_MIN_SECONDS } from "./playback.ts";
  * matching as the file imports. Pure: the adapter fetches, this decides.
  */
 
+/** A film or episode as the media server lists it for one user. */
 export interface MediaItem {
   id: string;
   type: "Movie" | "Episode";
@@ -38,6 +39,7 @@ export interface MediaItem {
   runtimeMs?: number | null;
 }
 
+/** A series on the media server, for the episodes that name it. */
 export interface MediaSeries {
   id: string;
   name: string;

@@ -1,3 +1,4 @@
+// Browser side of passkey registration and sign-in, with outcomes the screens can word.
 import {
   passkeySignInOptions,
   verifyPasskeyRegistration,
@@ -6,6 +7,7 @@ import {
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { createPasskey, getPasskey, PasskeyCancelled } from "../../platform/passkey.ts";
 
+/** The ways a passkey action can end, for the screens to word. */
 export type PasskeyOutcome =
   | "done"
   | "cancelled"

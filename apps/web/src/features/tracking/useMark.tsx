@@ -1,3 +1,4 @@
+// The mark action with its Undo toast.
 import { type Mark, uuidv7 } from "@dimfall/core";
 import { useMutation } from "@tanstack/react-query";
 import { mutationKeys } from "../../app/query.ts";
@@ -9,6 +10,7 @@ import type { AddEventsBody, NewEvent } from "./types.ts";
 
 export type { Mark };
 
+/** What to mark, and how. */
 export interface MarkRequest {
   titleKey: string;
   /** Episodes (or null for a film) with their dates; built by the screen from `expandMark`. */

@@ -7,6 +7,7 @@ export interface AuthError {
   message: string;
 }
 
+/** What every call answers with: the data, or the server's error and the HTTP status. */
 export type AuthResult<T> = { ok: true; data: T } | { ok: false; error: AuthError; status: number };
 
 export interface AuthOptions {
@@ -33,6 +34,7 @@ async function post<T>(path: string, body: unknown, o: AuthOptions): Promise<Aut
   };
 }
 
+/** The answer to a successful sign-in. */
 export interface SignedIn {
   token: string;
   user: {
@@ -44,10 +46,12 @@ export interface SignedIn {
   };
 }
 
+/** Signs in with a username and password. */
 export function signInWithUsername(username: string, password: string, o: AuthOptions = {}) {
   return post<SignedIn>("/sign-in/username", { username, password }, o);
 }
 
+/** Signs in with an e-mail address and password. */
 export function signInWithEmail(email: string, password: string, o: AuthOptions = {}) {
   return post<SignedIn>("/sign-in/email", { email, password }, o);
 }
@@ -61,6 +65,7 @@ export interface SignUp {
   callbackURL: string;
 }
 
+/** Creates an account; on a public instance the server then sends a confirmation e-mail. */
 export function signUp(body: SignUp, o: AuthOptions = {}) {
   return post<{ token: string | null }>("/sign-up/email", body, o);
 }
@@ -83,10 +88,12 @@ export function changePassword(currentPassword: string, newPassword: string, o: 
   );
 }
 
+/** Ends the session on this device. */
 export function signOut(o: AuthOptions = {}) {
   return post<{ success: boolean }>("/sign-out", {}, o);
 }
 
+/** The signed-in person, or null when there is no session. */
 export async function getSession(o: AuthOptions = {}) {
   const f = o.fetch ?? fetch;
   const res = await f(`${o.baseUrl ?? "/api/auth"}/get-session`, { credentials: "same-origin" });
@@ -141,10 +148,12 @@ export function verifyPasskeySignIn(response: WebAuthnJson, o: AuthOptions = {})
   return post<{ session: unknown }>("/passkey/verify-authentication", { response }, o);
 }
 
+/** The passkeys of the signed-in person. */
 export function listPasskeys(o: AuthOptions = {}) {
   return getJson<Passkey[]>("/passkey/list-user-passkeys", o);
 }
 
+/** Removes one passkey. */
 export function deletePasskey(id: string, o: AuthOptions = {}) {
   return post<{ status: boolean }>("/passkey/delete-passkey", { id }, o);
 }
@@ -226,6 +235,7 @@ async function v1<T>(
   };
 }
 
+/** The accounts signed in on this device; empty when the call fails. */
 export async function deviceAccounts(o: AuthOptions & { apiBase?: string } = {}) {
   const r = await v1<{ items: DeviceAccount[] }>("GET", "/me/device-accounts", undefined, o);
   return r.ok ? r.data.items : [];
@@ -279,6 +289,7 @@ export async function uploadAvatar(
   };
 }
 
+/** Removes my profile photo; true when it worked. */
 export async function removeAvatar(o: AuthOptions & { apiBase?: string } = {}) {
   const f = o.fetch ?? fetch;
   const res = await f(`${o.apiBase ?? "/api/v1"}/me/avatar`, {

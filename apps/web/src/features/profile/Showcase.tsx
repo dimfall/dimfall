@@ -1,3 +1,4 @@
+// The showcase of favourite films and series on the profile, and following people.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, User } from "lucide-react";
@@ -186,6 +187,7 @@ export function Showcase() {
   );
 }
 
+/** The people I follow. */
 export const useFollowing = () =>
   useQuery({
     queryKey: ["following"],

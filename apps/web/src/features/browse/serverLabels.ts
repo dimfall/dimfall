@@ -1,6 +1,8 @@
+// Batches the "on my server" label lookups for posters into few requests.
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../app/api.ts";
 
+/** Where a title stands on my connected servers. */
 export type ServerLabel = "available" | "partial" | "requested";
 
 /** False once the server said nothing is connected: then no poster asks again. */

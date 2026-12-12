@@ -23,14 +23,17 @@ import { getSetting, setSetting } from "../settings.ts";
  * Nothing waits on it: it runs as a job, or when the admin presses "Check now".
  */
 
+/** The release channels an admin can follow. */
 export const UPDATE_CHANNELS = ["stable", "beta"] as const;
 export type UpdateChannel = (typeof UPDATE_CHANNELS)[number];
 
+/** What the admin chose for the update check. */
 export interface UpdateSettings {
   enabled: boolean;
   channel: UpdateChannel;
 }
 
+/** A newer release found on GitHub. */
 export interface AvailableRelease {
   version: string;
   /** The release page on GitHub. */
@@ -56,6 +59,7 @@ interface Stored {
   retryAt: number | null;
 }
 
+/** Where the update check stands. */
 export type UpdateState =
   | "off"
   /** A development build (0.0.0): there is nothing to compare with. */
@@ -68,6 +72,7 @@ export type UpdateState =
   | "available"
   | "failed";
 
+/** The settings together with the last result, for the System page. */
 export interface UpdateStatus extends UpdateSettings {
   current: string;
   state: UpdateState;
@@ -101,6 +106,7 @@ const releaseSchema = z.object({
 });
 type GithubRelease = z.infer<typeof releaseSchema>;
 
+/** The services and test hooks the update check is built from. */
 export interface UpdateCheckOptions {
   db: NodeSQLiteDatabase;
   /** The running version, stamped in by the release build. */
@@ -118,6 +124,7 @@ export interface UpdateCheckOptions {
   onAvailable?: (release: AvailableRelease) => void | Promise<void>;
 }
 
+/** Creates the update check: the settings, the daily job and a check on demand. */
 export function createUpdateCheck(o: UpdateCheckOptions) {
   const now = o.now ?? Date.now;
   const send = o.send ?? outgoing;

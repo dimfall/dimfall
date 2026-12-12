@@ -1,3 +1,8 @@
+// Watch tracking, the core of the server: watch events and every row derived from them.
+// Order of the file: time zone helpers, then `createTracking` with, in turn, the derived-row
+// recompute and its sweep, event writes (add, delete, restore, update), library status, Up Next
+// and new episodes, and the change feed for sync. Pure rules live in `packages/core`.
+
 import {
   type CatalogEpisode,
   DEFAULT_EPISODE_MINUTES,
@@ -33,6 +38,7 @@ import { episodes, titles } from "../db/schema/catalog.ts";
 import { nextSyncSeq } from "../db/seq.ts";
 import { createOpinions } from "./opinions.ts";
 
+/** The library statuses a series can have. */
 export const SERIES_STATUSES = [
   "want",
   "watching",
@@ -41,11 +47,12 @@ export const SERIES_STATUSES = [
   "paused",
   "stopped",
 ] as const;
+/** The library statuses a film can have. */
 export const FILM_STATUSES = ["want", "watched"] as const;
-/** `value + 1` for the sync counter upsert. */
 /** A device clock may run a little ahead; anything further in the future is a mistake. */
 const MAX_FUTURE_MS = 24 * 3_600_000;
 
+/** A watch event as a client sends it. */
 export interface NewEvent {
   id: string;
   titleKey: TitleKey;
@@ -61,6 +68,7 @@ export interface NewEvent {
   legacyId?: string | undefined;
 }
 
+/** An event that was not stored, with the reason. */
 export interface Rejected {
   id: string;
   code:
@@ -84,6 +92,7 @@ export { TrackingError };
  * statistics and the diary format a date for every viewing.
  */
 const formatters = new Map<string, Intl.DateTimeFormat>();
+/** The cached formatter for a kind and time zone. */
 export function formatterFor(
   kind: string,
   timeZone: string,
@@ -196,6 +205,7 @@ export function viewingClock(timeZone: string | null | undefined) {
   };
 }
 
+/** True for a time zone name the runtime knows. */
 export function isValidTimeZone(tz: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: tz });
@@ -1170,11 +1180,6 @@ export function createTracking(o: TrackingOptions) {
     }
     return out;
   };
-
-  function _stateOf(key: TitleKey, today: string) {
-    const t = titleRow(key);
-    return showState("tv", t?.tmdbStatus, t?.firstDate, today);
-  }
 
   /**
    * Which of these episodes a person has watched: one query, however many there are. Reads only

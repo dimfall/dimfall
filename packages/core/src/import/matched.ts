@@ -8,6 +8,7 @@ import type { ImportEvent, ImportRating, ImportResult, ImportWant, Skipped } fro
  * answers into the same result a Trakt export gives.
  */
 
+/** A title the server has to find in TMDB. */
 export interface Lookup {
   /** The parser's own reference, used to join the answers back. */
   ref: string;
@@ -21,12 +22,14 @@ export interface Lookup {
   kind: "movie" | "tv";
 }
 
+/** A viewing that still waits for its title (and episode) to be matched. */
 export interface PendingEvent extends Omit<ImportEvent, "titleKey" | "episodeId"> {
   ref: string;
   /** Which episode of the series, in the export's own terms; none for a film. */
   episode?: EpisodeAsk;
 }
 
+/** What a name-based parser returns, before the server has matched the titles. */
 export interface PendingResult {
   lookups: Lookup[];
   events: PendingEvent[];
@@ -35,8 +38,10 @@ export interface PendingResult {
   skipped: Skipped;
 }
 
+/** A fresh set of skip counters. */
 export const emptySkipped = (): Skipped => ({ noId: 0, badDate: 0, unknownKind: 0 });
 
+/** A result with nothing in it yet. */
 export const emptyPending = (): PendingResult => ({
   lookups: [],
   events: [],

@@ -7,6 +7,7 @@ import type { EpisodeHint } from "./server.ts";
  * split in two, a special, and (in another show) a revival TMDB keeps apart. Pure.
  */
 
+/** An episode of the series as TMDB has it. */
 export interface TmdbEpisode {
   id: number;
   season: number;
@@ -73,6 +74,7 @@ export const inRevival = (hint: EpisodeHint, eps: TmdbEpisode[]): TmdbEpisode | 
 export const tmdbHas = (ask: EpisodeAsk, eps: TmdbEpisode[]) =>
   eps.some((e) => e.season === ask.season && e.number === ask.number);
 
+/** Whether TMDB has any episode in this season. */
 export const tmdbHasSeason = (season: number, eps: TmdbEpisode[]) =>
   eps.some((e) => e.season === season);
 

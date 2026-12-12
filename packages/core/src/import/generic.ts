@@ -10,6 +10,7 @@ import { type DayOrder, dayOrder, parseDay } from "./when.ts";
  * is needed; IMDb or TMDB IDs make the match exact; a season and episode make a row an episode.
  */
 
+/** What a column of a generic CSV can be mapped to. */
 export const GENERIC_FIELDS = [
   "title",
   "year",
@@ -23,6 +24,7 @@ export const GENERIC_FIELDS = [
 ] as const;
 export type GenericField = (typeof GENERIC_FIELDS)[number];
 
+/** How the person mapped a CSV's columns, and what its rows are. */
 export interface GenericMapping {
   /** A column per field; a field without one is not used. */
   columns: Partial<Record<GenericField, string>>;

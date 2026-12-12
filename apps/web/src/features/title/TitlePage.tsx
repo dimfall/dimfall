@@ -1,3 +1,4 @@
+// The title page: header, marking, seasons and episodes, cast and extras.
 import {
   type CatalogEpisode,
   catchUp,

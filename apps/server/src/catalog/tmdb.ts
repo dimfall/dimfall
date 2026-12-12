@@ -1,9 +1,14 @@
+// The TMDB client: rate limited, with a typed answer per call, plus the schemas of the answers we use.
+
 import { z } from "zod";
 import { tmdbCompanySchema, tmdbCrewSchema, tmdbVideosSchema } from "./extras.ts";
 
+/** The TMDB API address. */
 export const TMDB_API = "https://api.themoviedb.org/3";
+/** The TMDB image address. */
 export const TMDB_IMAGES = "https://image.tmdb.org/t/p";
 
+/** A TMDB request that failed; `status` is the HTTP status. */
 export class TmdbError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -15,6 +20,7 @@ export class TmdbError extends Error {
 /** TMDB refused the credential: the instance keeps serving its cache and asks for an own key. */
 export class TmdbAuthError extends TmdbError {}
 
+/** What the client needs: a credential and optional overrides for tests. */
 export interface TmdbOptions {
   /** The current credential (ADR 0005 order is resolved by the caller). Undefined: no key yet. */
   credential: () => string | undefined;
@@ -62,8 +68,10 @@ export function createLimiter(
   };
 }
 
+/** Query parameters of a TMDB call; undefined values are left out. */
 export type Query = Record<string, string | number | boolean | undefined>;
 
+/** Creates the TMDB client. */
 export function createTmdb(o: TmdbOptions) {
   const f = o.fetch ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a));
   const now = o.now ?? Date.now;
@@ -108,6 +116,7 @@ const nullableString = z
   .nullish()
   .transform((v) => v ?? null);
 
+/** A cast entry in a TMDB credits answer. */
 export const tmdbCastSchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -123,6 +132,7 @@ const tmdbProvider = z.object({
   display_priority: z.number(),
 });
 
+/** The watch providers of a TMDB title, by country. */
 export const tmdbProvidersSchema = z.object({
   results: z
     .record(
@@ -138,6 +148,7 @@ export const tmdbProvidersSchema = z.object({
     .default({}),
 });
 
+/** An episode in a TMDB season answer. */
 export const tmdbEpisodeSchema = z.object({
   id: z.number(),
   season_number: z.number(),
@@ -149,6 +160,7 @@ export const tmdbEpisodeSchema = z.object({
   still_path: nullableString,
 });
 
+/** A TMDB season with its episodes. */
 export const tmdbSeasonSchema = z.object({
   id: z.number().optional(),
   season_number: z.number(),
@@ -180,6 +192,7 @@ const common = {
   "watch/providers": tmdbProvidersSchema.optional(),
 };
 
+/** A TMDB film with the sub-answers we ask for. */
 export const tmdbMovieSchema = z.object({
   ...common,
   title: z.string(),
@@ -191,6 +204,7 @@ export const tmdbMovieSchema = z.object({
   production_companies: z.array(tmdbCompanySchema).default([]),
 });
 
+/** A TMDB series with the sub-answers we ask for. */
 export const tmdbTvSchema = z
   .object({
     ...common,

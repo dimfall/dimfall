@@ -10,6 +10,7 @@ export interface Picked {
   source: Blob;
 }
 
+/** Decodes the picked file just far enough to know its size, and gives an object URL for preview. */
 export async function pickImage(file: Blob): Promise<Picked> {
   const bitmap = await createImageBitmap(file);
   const picked = {
@@ -22,6 +23,7 @@ export async function pickImage(file: Blob): Promise<Picked> {
   return picked;
 }
 
+/** Frees the object URL of a picked image. */
 export function release(p: Picked | null): void {
   if (p) URL.revokeObjectURL(p.url);
 }

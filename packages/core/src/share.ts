@@ -10,6 +10,7 @@ export type ShareTarget =
   | { type: "search"; query: string; kind?: "movie" | "tv"; year?: number }
   | { type: "none" };
 
+/** The fields of a Web Share Target request. */
 export interface Shared {
   url?: string | null;
   title?: string | null;
@@ -104,6 +105,7 @@ function cleanTitle(title: string): string {
   );
 }
 
+/** What a shared link or text points at. */
 export function parseShare(s: Shared): ShareTarget {
   const url = s.url || URL_IN_TEXT.exec(s.text ?? "")?.[0] || URL_IN_TEXT.exec(s.title ?? "")?.[0];
   if (url) {

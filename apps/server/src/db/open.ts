@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { drizzle } from "drizzle-orm/node-sqlite";
 
+/** File names of the two databases in the data folder (ADR 0003). */
 export const APP_DB = "app.db";
 export const CATALOG_DB = "catalog.db";
 
@@ -10,8 +11,8 @@ export const CATALOG_DB = "catalog.db";
 function openFile(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   // The history of everyone here: the owner reads it, nobody else (SQLite gives the WAL files
-  // the mode of this one). Best effort: some file systems have no modes.
-  // The WAL files of an install from before this are chmodded too.
+  // the mode of this one). Best effort: some file systems have no modes. Existing WAL files are
+  // chmodded too, for installs that started before this.
   for (const file of [path, `${path}-wal`, `${path}-shm`]) {
     try {
       chmodSync(file, 0o600);

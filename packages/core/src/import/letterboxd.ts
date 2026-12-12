@@ -20,6 +20,7 @@ function film(row: Record<string, string>) {
   return { name, year: Number.isFinite(year) ? year : null, ref: refOf(name, row.Year ?? "") };
 }
 
+/** Reads the Letterboxd export files into lookups, viewings, ratings and the watchlist. */
 export function parseLetterboxd(files: { name: string; text: string }[]): PendingResult {
   const out: PendingResult = {
     lookups: [],

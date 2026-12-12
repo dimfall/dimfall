@@ -4,12 +4,14 @@
  * series is matched, these are found among the catalog's episodes of that series.
  */
 
+/** An episode as an export names it: a season and a number, a name, or both. */
 export interface EpisodeAsk {
   season: number;
   number?: number | undefined;
   name?: string | undefined;
 }
 
+/** An episode of the series in our catalog. */
 export interface KnownEpisode {
   id: number;
   season: number;

@@ -5,6 +5,8 @@ import { ArrFail, ISSUE_TYPES, type IssueType, type RequestItem } from "../../in
 import { type Deps, problemResponse, type Router, requireAdmin, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Seerr, Sonarr and Radarr: requests, issues, server labels and the admin's approval queue. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 const kindParam = z.object({ kind: z.enum(["seerr", "sonarr", "radarr"]) });

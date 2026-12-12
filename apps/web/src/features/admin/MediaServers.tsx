@@ -1,3 +1,4 @@
+// Manage: connected Jellyfin, Emby and Plex servers, their users and the unmatched queue.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleAlert, RefreshCw } from "lucide-react";
 import { useState } from "react";

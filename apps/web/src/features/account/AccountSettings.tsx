@@ -1,3 +1,4 @@
+// Profile account section: change password, export my data, delete the account.
 import { changePassword, signOut } from "@dimfall/api-client";
 import { DELETION_GRACE_DAYS, PRODUCT_NAME } from "@dimfall/core";
 import { useNavigate } from "@tanstack/react-router";

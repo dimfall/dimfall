@@ -19,6 +19,7 @@ const DAY = 86_400_000;
 const UNCONFIRMED_COUNTS_MS = 2 * DAY;
 const UNCONFIRMED_KEPT_MS = 7 * DAY;
 
+/** Why sign-up is not open. */
 export type SignupClosed = "invite" | "setup" | "unavailable" | "closed" | "full";
 
 export interface AuthServiceOptions {

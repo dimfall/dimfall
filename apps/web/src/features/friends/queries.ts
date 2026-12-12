@@ -1,13 +1,17 @@
+// Queries for the friends overview.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../../app/api.ts";
 import { keys } from "../tracking/keys.ts";
 
+/** Query keys for friends. */
 export const friendKeys = {
   all: ["friends"] as const,
   settings: ["friends", "settings"] as const,
 };
 
+/** The answer of the friends overview. */
 export type FriendsOverview = Awaited<ReturnType<typeof getFriends>>;
+/** A person in the friends overview. */
 export type Person = FriendsOverview["friends"][number];
 
 const getFriends = async () => unwrap(await api.GET("/friends"));

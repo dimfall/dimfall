@@ -1,3 +1,4 @@
+// CSV export for statistics tables.
 import { downloadFile } from "../../platform/index.ts";
 
 const cell = (v: string | number | null) => {

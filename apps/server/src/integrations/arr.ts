@@ -1,3 +1,6 @@
+// Seerr, Sonarr and Radarr: connecting them, requests through Seerr, issue reports, and the
+// status and library labels shown on posters.
+
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Config } from "../config.ts";
@@ -8,6 +11,7 @@ import { checkUrl, OutgoingBlocked, type OutgoingPolicy, outgoing } from "../htt
 import { decrypt, encrypt } from "../secret-key.ts";
 import { deleteSetting, getSetting, setSetting } from "../settings.ts";
 
+/** The servers we can connect to. */
 export type ArrKind = "seerr" | "sonarr" | "radarr";
 const KINDS: ArrKind[] = ["seerr", "sonarr", "radarr"];
 const key = (k: ArrKind) => `integration.${k}`;
@@ -25,6 +29,9 @@ const SEERR_MAX_PAGES = 100;
 export type ServerLabel = "available" | "partial" | "requested";
 const RANK: Record<ServerLabel, number> = { requested: 1, partial: 2, available: 3 };
 
+/**
+ * A refused or failed call to one of these servers; `code` becomes the problem code of the API answer.
+ */
 export class ArrFail extends Error {
   readonly code:
     | "not_connected"
@@ -54,6 +61,7 @@ const REQUEST_COMPLETED = 5;
 
 /** Seerr's issue types (server/constants/issue.ts). */
 export const ISSUE_TYPES = { video: 1, audio: 2, subtitles: 3, other: 4 } as const;
+/** The issue types Seerr knows. */
 export type IssueType = keyof typeof ISSUE_TYPES;
 
 /** A season as Seerr knows it: on the server, partly there, asked for, or none of those. */
@@ -171,6 +179,7 @@ function seasonStates(m: z.infer<typeof seerrDetails>): SeasonState[] {
     });
 }
 
+/** What Seerr and the library servers say about one title. */
 export interface ServerStatus {
   seerr: {
     status: "unknown" | "pending" | "processing" | "partial" | "available" | null;

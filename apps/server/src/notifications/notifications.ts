@@ -1,3 +1,6 @@
+// Notifications: detects aired episodes and friend events, keeps the list, and delivers by push
+// and the other channels on each person's schedule.
+
 import { randomUUID } from "node:crypto";
 import {
   asSummary,
@@ -53,11 +56,13 @@ const LOOKBACK_MS = 48 * HOUR;
 const STALE_MS = DAY;
 /** Read notifications are kept this long. */
 const KEEP_READ_MS = 90 * DAY;
+/** The most push devices one person can register. */
 export const MAX_DEVICES = 10;
 /** A device that failed this many times in a row is dropped. */
 const MAX_FAILURES = 5;
 const TEST_INTERVAL_MS = 60_000;
 
+/** A refused notifications call; `status` and `code` become the API answer. */
 export class NotificationError extends Error {
   readonly code: string;
   readonly status: 409 | 422 | 429;
@@ -68,6 +73,7 @@ export class NotificationError extends Error {
   }
 }
 
+/** When a person wants to be told: at once, or at a set time of day. */
 export interface Rule {
   timing: Timing;
   localTime: string | null;
@@ -80,6 +86,7 @@ interface StoredVapid {
   privateKeySealed: string;
 }
 
+/** What notifications need: the databases, tracking, the secret key and the channels. */
 export interface NotificationsOptions {
   dbs: Databases;
   config: Config;
@@ -95,10 +102,6 @@ export interface NotificationsOptions {
 
 const yieldToRequests = () => new Promise<void>((r) => setImmediate(r));
 
-/**
- * Notifications (ADR 0018): aired episodes of the series I follow become rows in my list; push
- * delivers a copy at the time my rule says. One job runs both steps.
- */
 /** What a notification carries: an episode, or a friend event (phase 6). */
 interface Payload {
   titleKey?: string;
@@ -121,6 +124,10 @@ interface Payload {
   version?: string;
 }
 
+/**
+ * Notifications (ADR 0018): aired episodes of the series I follow become rows in my list; push
+ * delivers a copy at the time my rule says. One job runs both steps.
+ */
 export function createNotifications(o: NotificationsOptions) {
   const app = o.dbs.appDb;
   const cat = o.dbs.catalogDb;

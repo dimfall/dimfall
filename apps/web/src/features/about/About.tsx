@@ -1,3 +1,4 @@
+// The About page: what the app is, data credits, privacy and support.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { Link } from "@tanstack/react-router";
 import { m } from "../../i18n.ts";

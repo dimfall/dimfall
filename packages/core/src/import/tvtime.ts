@@ -41,6 +41,7 @@ export function cleanShowName(name: string): { title: string; year: number | nul
   return { title: title || name.trim(), year: year ? Number(year[1]) : null };
 }
 
+/** The first column of `cols` that holds a readable time. */
 const firstTime = (row: Row, ...cols: string[]) => {
   for (const c of cols) {
     const t = parseMoment(row[c] ?? "");
@@ -49,6 +50,7 @@ const firstTime = (row: Row, ...cols: string[]) => {
   return null;
 };
 
+/** Reads the TV Time CSVs into lookups, viewings and the watchlist. */
 export function parseTvTime(files: { name: string; text: string }[]): PendingResult {
   const out = emptyPending();
   const tables = files.map((f) => parseCsv(f.text)).filter((rows) => rows.length > 0);

@@ -93,6 +93,7 @@ const NETWORKS: { id: number; name: string; kind: "tv" | "movie" }[] = [
   { id: 420, name: "Marvel Studios", kind: "movie" },
 ];
 
+/** Browse by network or studio: a tile each, opening the grid. */
 export function NetworkTiles({ onOpen }: { onOpen: (v: RailView) => void }) {
   const logos = useBrandLogos(NETWORKS.map((n) => `${n.kind}:${n.id}`)).data ?? {};
   return (

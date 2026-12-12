@@ -1,3 +1,4 @@
+// The install hint.
 import { Share } from "lucide-react";
 import { useState } from "react";
 import { m } from "../../i18n.ts";

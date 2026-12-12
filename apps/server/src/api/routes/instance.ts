@@ -8,6 +8,8 @@ import { SERVER_VERSION } from "../../version.ts";
 import { type Deps, problemResponse, type Router, requireAdmin } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Instance information and settings: version, mode, TMDB key, update check and the instance settings. */
+
 export const API_VERSION = SERVER_VERSION;
 
 const infoRoute = createRoute({

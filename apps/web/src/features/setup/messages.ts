@@ -34,6 +34,7 @@ export const text = {
   },
 };
 
+/** The words for a server error code on the sign-in pages. */
 export function messageFor(code: string | undefined): string {
   switch (code) {
     case "setup_code_invalid":

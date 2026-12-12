@@ -23,6 +23,8 @@ import {
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** The tracker core: watch events, sync, Up Next, the library, preferences and opinions. */
+
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const body = <T extends z.ZodType>(schema: T) => ({ body: { required: true, ...json(schema) } });

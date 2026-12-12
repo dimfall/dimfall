@@ -35,8 +35,14 @@ import type { Mailer } from "../mail/mailer.ts";
 import { deletionMail } from "../mail/text.ts";
 import { sweepOrphanComments } from "../social/comments.ts";
 
+/**
+ * Account data for the person: export, scheduled deletion with a grace period and erasure
+ * (engineering §3).
+ */
+
 const DAY = 86_400_000;
 
+/** The services and settings the accounts service is built from. */
 export interface AccountsOptions {
   config: Config;
   dbs: Databases;
@@ -46,6 +52,7 @@ export interface AccountsOptions {
   log?: ((line: string) => void) | undefined;
 }
 
+/** Whether deleting an account was scheduled or done at once. */
 export type DeletionOutcome = { outcome: "scheduled"; dueAt: number } | { outcome: "erased" };
 
 /** Rows without the columns that only matter inside this database. */

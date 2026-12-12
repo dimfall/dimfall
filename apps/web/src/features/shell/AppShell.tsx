@@ -1,3 +1,4 @@
+// The app frame: sidebar, top bar, bottom navigation and the routes' common chrome.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";

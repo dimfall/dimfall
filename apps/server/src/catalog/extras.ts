@@ -1,3 +1,5 @@
+// The facts block and videos of a title page, picked out of the TMDB answers.
+
 import { z } from "zod";
 
 /**
@@ -26,8 +28,10 @@ const nullableString = z
   .nullish()
   .transform((v) => v ?? null);
 
+/** A crew entry in a TMDB credits answer. */
 export const tmdbCrewSchema = z.object({ name: z.string(), job: z.string().nullish() });
 
+/** The videos list of a TMDB title. */
 export const tmdbVideosSchema = z.object({
   results: z
     .array(
@@ -43,6 +47,7 @@ export const tmdbVideosSchema = z.object({
     .default([]),
 });
 
+/** A production company or network in a TMDB answer. */
 export const tmdbCompanySchema = z.object({ name: z.string(), logo_path: nullableString });
 
 const MAX = 3;
@@ -92,6 +97,7 @@ export function pickVideos(
     .map((v) => ({ key: v.key, name: v.name ?? v.type ?? "Video", type: v.type ?? "Video" }));
 }
 
+/** The facts block of a film: directors, writers, companies and videos. */
 export function movieExtras(
   m: {
     credits?: { crew?: z.infer<typeof tmdbCrewSchema>[] } | undefined;
@@ -114,6 +120,7 @@ export function movieExtras(
   };
 }
 
+/** The facts block of a series: creators, networks and videos. */
 export function tvExtras(
   s: {
     created_by?: { name: string }[] | undefined;

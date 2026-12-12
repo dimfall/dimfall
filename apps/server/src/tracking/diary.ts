@@ -1,3 +1,5 @@
+// The Watched diary: viewings in date order, folded from the watch events.
+
 import { type EventLike, type Viewing, viewings } from "@dimfall/core";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { createNames } from "../catalog/names.ts";
@@ -5,6 +7,7 @@ import type { Databases } from "../db/open.ts";
 import { opinions, togetherRequests, user, watchEvents } from "../db/schema/app.ts";
 import { type Tracking, viewingClock } from "./tracking.ts";
 
+/** The filters and paging of a diary request. */
 export interface DiaryQuery {
   kind: "all" | "movie" | "tv";
   /** `all`, or where the viewings came from (manual, an import, a media server). */
@@ -13,6 +16,7 @@ export interface DiaryQuery {
   offset: number;
 }
 
+/** One viewing in the diary. */
 export interface DiaryRow {
   /** The first event of the viewing; the others are folded into it (ADR 0004). */
   id: string;

@@ -14,8 +14,10 @@ const DAY = 86_400_000;
 const WEEK = 7 * DAY;
 /** How long a reset link made by a self-hosted admin works (engineering §3). */
 const RESET_LINK_MS = 24 * 3_600_000;
+/** Users per page in the admin list. */
 export const PAGE = 50;
 
+/** The services the admin service is built from. */
 export interface AdminOptions {
   config: Config;
   dbs: Databases;
@@ -24,6 +26,7 @@ export interface AdminOptions {
   now: () => number;
 }
 
+/** A user as the admin list shows them. */
 export interface ManagedUser {
   id: string;
   username: string | null;

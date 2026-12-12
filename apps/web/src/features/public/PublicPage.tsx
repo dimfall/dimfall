@@ -1,3 +1,4 @@
+// The page a public link opens, readable without an account.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
