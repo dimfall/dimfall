@@ -140,10 +140,13 @@ export function createAuth({
   const refuse = (code: string, message: string): never => {
     throw new APIError("FORBIDDEN", { code, message });
   };
-  // Ten wrong passwords in fifteen minutes lock password sign-in for that name (known or not: the
-  // answer is the same), and password changes for that account. Per name, on top of the per-address
-  // limit below, which a botnet gets around.
-  const failures = createAttempts({ max: 10, windowMs: 15 * 60_000, ...(now ? { now } : {}) });
+  // Ten wrong passwords in fifteen minutes lock password sign-in for that name from that address
+  // (known name or not: the answer is the same), and password changes for that account. Keyed on
+  // name and address, so a stranger cannot lock someone out; a hundred in an hour from anywhere
+  // lock the name, which a botnet would otherwise get around.
+  const clock = now ? { now } : {};
+  const failures = createAttempts({ max: 10, windowMs: 15 * 60_000, ...clock });
+  const failuresByName = createAttempts({ max: 100, windowMs: 60 * 60_000, ...clock });
   const signInKey = (ctx: { body?: unknown }) => {
     const b = (ctx.body ?? {}) as { username?: unknown; email?: unknown };
     const name = typeof b.username === "string" ? b.username : b.email;
@@ -160,7 +163,7 @@ export function createAuth({
           matcher,
           handler: createAuthMiddleware(async (ctx) => {
             const key = await guardKey(ctx);
-            if (key && failures.locked(key)) {
+            if (key && (failures.locked(withIp(ctx, key)) || failuresByName.locked(key))) {
               throw new APIError("TOO_MANY_REQUESTS", {
                 message: "Too many wrong passwords: try again in 15 minutes",
               });
@@ -177,8 +180,13 @@ export function createAuth({
             const out = ctx.context.returned;
             const failed =
               out instanceof APIError || (out instanceof Response && out.status >= 400);
-            if (failed) failures.fail(key);
-            else failures.clear(key);
+            if (failed) {
+              failures.fail(withIp(ctx, key));
+              failuresByName.fail(key);
+            } else {
+              // Only this address's count: a success here must not wipe a stranger's tries elsewhere.
+              failures.clear(withIp(ctx, key));
+            }
           }),
         },
       ],
@@ -232,6 +240,18 @@ export function createAuth({
       ],
     },
   } satisfies BetterAuthPlugin;
+  /**
+   * Sign-in failures count per name and address (set by the HTTP layer). A password change is made
+   * by the signed-in person only, so it counts per account wherever it comes from.
+   */
+  function withIp(
+    ctx: { request?: Request | undefined; headers?: Headers | undefined },
+    key: string,
+  ) {
+    if (!key.startsWith("in:")) return key;
+    const ip = (ctx.request?.headers ?? ctx.headers)?.get(CLIENT_IP_HEADER) ?? "";
+    return `${key}|${ip}`;
+  }
   async function guardKey(ctx: Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]) {
     if (isSignIn(ctx.path)) return signInKey(ctx);
     if (ctx.path === "/change-password") {

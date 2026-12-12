@@ -51,8 +51,10 @@ not see your visitors either.
   is stored encrypted, and an account is joined by e-mail only when both sides verified the address.
 - Sign-in, password checks and the setup code are limited per address; that is why
   [trusted proxies](/reverse-proxy/overview/#the-two-settings) matter. Passwords are also limited
-  per account: after 10 wrong tries in 15 minutes, signing in to that account with a password waits
-  until the window ends, and the answer is the same for names that do not exist. A switch PIN is
+  per account: after 10 wrong tries from one address in 15 minutes, signing in to that account
+  from that address waits until the window ends, and after 100 from anywhere in an hour, from
+  every address. The answer is the same for names that do not exist. Someone typing wrong
+  passwords elsewhere does not lock you out. A switch PIN is
   limited per account too, and changing or removing it asks for the current PIN or the password.
 - On a public instance, sign-up and password reset give the same answer whether or not an e-mail
   address has an account, and friends find each other only by exact username, e-mail (when the

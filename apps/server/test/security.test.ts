@@ -82,26 +82,44 @@ async function withAdmin() {
   };
 }
 
-test("ten wrong passwords for one name lock it, known or not, whatever the address", async () => {
+test("ten wrong passwords lock a name from that address, known or not; others can still sign in", async () => {
   const { core, json, from } = await withAdmin();
-  const attempt = (username: string, password: string, n: number) => {
-    from(`198.51.100.${n}`);
+  const attempt = (username: string, password: string, ip: string) => {
+    from(ip);
     return json("POST", "/api/auth/sign-in/username", { username, password });
   };
   for (const name of ["rowan", "ghost"]) {
     for (let i = 1; i <= 10; i++) {
-      expect(
-        (await attempt(name, "wrong password!", i + (name === "ghost" ? 100 : 0))).status,
-      ).toBe(401);
+      expect((await attempt(name, "wrong password!", "198.51.100.7")).status).toBe(401);
     }
   }
-  const known = await attempt("rowan", ADMIN.password, 50);
-  const unknown = await attempt("ghost", ADMIN.password, 150);
+  const known = await attempt("rowan", ADMIN.password, "198.51.100.7");
+  const unknown = await attempt("ghost", ADMIN.password, "198.51.100.7");
   expect(known.status).toBe(429);
   expect(unknown.status).toBe(429);
   expect(await known.json()).toEqual(await unknown.json());
+  // The person themselves, elsewhere, is not locked out by a stranger.
+  expect((await attempt("rowan", ADMIN.password, "203.0.113.9")).status).toBe(200);
   await core.stop();
 });
+
+test("a hundred wrong passwords in an hour lock a name from every address", async () => {
+  const { core, json, from } = await withAdmin();
+  for (let i = 0; i < 100; i++) {
+    from(`198.51.${100 + Math.floor(i / 9)}.${i % 9}`);
+    await json("POST", "/api/auth/sign-in/username", {
+      username: "rowan",
+      password: "nope nope 1",
+    });
+  }
+  from("203.0.113.9");
+  const locked = await json("POST", "/api/auth/sign-in/username", {
+    username: "rowan",
+    password: ADMIN.password,
+  });
+  expect(locked.status).toBe(429);
+  await core.stop();
+}, 120_000);
 
 test("a success clears the count", async () => {
   const { core, json, from } = await withAdmin();

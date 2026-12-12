@@ -175,7 +175,9 @@ export async function start(config: Config, opts: StartOptions = {}) {
       try {
         late.tracking?.recomputeForTitle(key);
       } catch (e) {
-        console.error(`Recompute after refresh of ${key} failed: ${(e as Error).message}`);
+        (opts.log ?? console.error)(
+          `Recompute after refresh of ${key} failed: ${(e as Error).message}`,
+        );
       }
     },
   });

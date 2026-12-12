@@ -303,3 +303,17 @@ export async function ping(path = "/api/health", timeoutMs = 5000): Promise<bool
 
 export { cropSquare, type Picked, pickImage, release } from "./image.ts";
 export { useAppUpdate } from "./pwa.ts";
+
+/** Calls `fn` when the page is hidden or closed: the last moment to save anything. */
+export function onPageHide(fn: () => void): () => void {
+  if (typeof document === "undefined") return () => {};
+  const hidden = () => {
+    if (document.visibilityState === "hidden") fn();
+  };
+  document.addEventListener("visibilitychange", hidden);
+  window.addEventListener("pagehide", fn);
+  return () => {
+    document.removeEventListener("visibilitychange", hidden);
+    window.removeEventListener("pagehide", fn);
+  };
+}
