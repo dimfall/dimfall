@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./api/app.ts";
 import { processIo, restoreCommand } from "./backup/restore.ts";
 import { ConfigError, loadConfig } from "./config.ts";
+import { createLog } from "./log.ts";
 import { findMigrationsDir, start } from "./main.ts";
 
 const command = process.argv[2];
@@ -45,7 +46,8 @@ try {
     console.error(`Unknown command "${command}". Available: rebuild-derived, reset-admin, restore`);
     process.exit(2);
   }
-  const core = await start(config);
+  const log = createLog(config.LOG_LEVEL);
+  const core = await start(config, { log: log.line });
   // Release layout: server.mjs, web/ and migrations/ side by side. In the source tree the web
   // app is built into ../web/dist.
   const webDir =

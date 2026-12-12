@@ -5,7 +5,7 @@ import {
   onlineManager,
   QueryClient,
 } from "@tanstack/react-query";
-import { kv } from "../platform/index.ts";
+import { kv, onPageHide } from "../platform/index.ts";
 import { ApiProblem } from "./api.ts";
 
 const DAY = 86_400_000;
@@ -81,18 +81,59 @@ interface Saved {
   state: ReturnType<typeof dehydrate>;
 }
 
+/**
+ * Held writes have their own entry and version. The read cache is thrown away when the API
+ * changes or after a week; the writes never are, or an update would drop marks made offline.
+ */
+const WRITES_KEY = "query-writes";
+const WRITES_VERSION = 1;
+
+interface SavedWrites {
+  at: number;
+  version: number;
+  state: ReturnType<typeof dehydrate>;
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** Writes the cache to IndexedDB, at most once a second. */
+function saveReads(client: QueryClient) {
+  const state = dehydrate(client, {
+    shouldDehydrateMutation: () => false,
+    shouldDehydrateQuery: (q) => q.state.status === "success",
+  });
+  return kv.set(CACHE_KEY, { at: Date.now(), buster: BUSTER, state } satisfies Saved);
+}
+
+function saveWrites(client: QueryClient) {
+  const state = dehydrate(client, {
+    shouldDehydrateMutation: (m) => m.state.isPaused || m.state.status === "pending",
+    shouldDehydrateQuery: () => false,
+  });
+  return kv.set(WRITES_KEY, {
+    at: Date.now(),
+    version: WRITES_VERSION,
+    state,
+  } satisfies SavedWrites);
+}
+
+/** Writes the read cache to IndexedDB, at most once a second. */
 function schedulePersist(client: QueryClient) {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    const state = dehydrate(client, {
-      shouldDehydrateMutation: (m) => m.state.isPaused || m.state.status === "pending",
-      shouldDehydrateQuery: (q) => q.state.status === "success",
-    });
-    void kv.set(CACHE_KEY, { at: Date.now(), buster: BUSTER, state } satisfies Saved);
-  }, 1000);
+  timer = setTimeout(() => void saveReads(client), 1000);
+}
+
+/** Saves everything now: before the page goes away or reloads for an update. */
+export async function saveNow(client: QueryClient = queryClient) {
+  clearTimeout(timer);
+  await Promise.all([saveReads(client), saveWrites(client)]);
+}
+
+/** Writes saved as pending were being sent when the page closed: resume them like paused ones. */
+function asPaused(state: ReturnType<typeof dehydrate>) {
+  for (const mu of state.mutations) {
+    if (mu.state.status === "pending") mu.state.isPaused = true;
+  }
+  return state;
 }
 
 /**
@@ -100,28 +141,35 @@ function schedulePersist(client: QueryClient) {
  * are registered (see `registerMutationDefaults`) and the browser is online.
  */
 export async function restoreCache(client: QueryClient = queryClient): Promise<void> {
-  const saved = await kv.get<Saved>(CACHE_KEY);
+  const [saved, writes] = await Promise.all([
+    kv.get<Saved>(CACHE_KEY),
+    kv.get<SavedWrites>(WRITES_KEY),
+  ]);
   if (saved && saved.buster === BUSTER && Date.now() - saved.at < 7 * DAY) {
-    // A write that was retrying when the page closed is saved as pending, not paused; only paused
-    // ones are resumed, so mark them all paused: each is sent again below.
-    for (const mu of saved.state.mutations) {
-      if (mu.state.status === "pending") mu.state.isPaused = true;
-    }
-    hydrate(client, saved.state);
+    hydrate(client, { ...saved.state, mutations: [] });
     // What was saved shows at once, but it may be up to a second behind the last change and older
     // than the server: treat it all as stale so the screens in use ask again.
     void client.invalidateQueries();
   }
+  if (writes?.version === WRITES_VERSION) {
+    hydrate(client, asPaused({ ...writes.state, queries: [] }));
+  } else if (saved?.state.mutations.length) {
+    // Saved by a version that kept writes in the cache entry: take them over, whatever its age.
+    hydrate(client, asPaused({ ...saved.state, queries: [] }));
+  }
   client.getQueryCache().subscribe(() => schedulePersist(client));
-  client.getMutationCache().subscribe(() => schedulePersist(client));
+  // Writes are few and must not be lost: saved on every change, without waiting.
+  client.getMutationCache().subscribe(() => void saveWrites(client));
+  onPageHide(() => void saveNow(client));
+  await saveWrites(client);
   await client.resumePausedMutations();
 }
 
-/** Forget the saved cache (sign-out): the next person on this device starts clean. */
+/** Forget the saved cache and writes (sign-out): the next person on this device starts clean. */
 export async function forgetCache(client: QueryClient = queryClient) {
   clearTimeout(timer);
   client.clear();
-  await kv.del(CACHE_KEY);
+  await Promise.all([kv.del(CACHE_KEY), kv.del(WRITES_KEY)]);
 }
 
 export { onlineManager };

@@ -1,0 +1,1 @@
+CREATE INDEX `user_titles_title` ON `user_titles` (`title_key`);

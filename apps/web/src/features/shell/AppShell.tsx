@@ -21,6 +21,7 @@ import {
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { useOnline } from "../../app/online.ts";
 import { preloadScreens } from "../../app/preload.ts";
+import { saveNow } from "../../app/query.ts";
 import { m } from "../../i18n.ts";
 import { episodeCode } from "../../lib.ts";
 import { storage, useAppUpdate } from "../../platform/index.ts";
@@ -259,7 +260,11 @@ function UpdateNotice() {
       className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-surface-card px-4 py-2"
     >
       <span className="t-secondary flex-1">{m.update_available()}</span>
-      <Button variant="secondary" className="px-4" onPress={update.reload}>
+      <Button
+        variant="secondary"
+        className="px-4"
+        onPress={() => void saveNow().then(update.reload)}
+      >
         {m.update_reload()}
       </Button>
       <Button variant="quiet" className="px-4" onPress={update.dismiss}>

@@ -110,6 +110,7 @@ export const userTitles = sqliteTable(
     primaryKey({ columns: [t.userId, t.titleKey] }),
     index("user_titles_user_updated").on(t.userId, t.updatedAt),
     index("user_titles_user_seq").on(t.userId, t.seq),
+    index("user_titles_title").on(t.titleKey),
   ],
 );
 
