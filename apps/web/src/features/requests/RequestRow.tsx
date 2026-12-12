@@ -1,9 +1,11 @@
+// One Seerr request in a list.
 import type { paths } from "@dimfall/api-client";
 import { Link } from "@tanstack/react-router";
 import { m } from "../../i18n.ts";
 import { Poster } from "../../ui/Poster.tsx";
 
 type Mine = paths["/server/requests"]["get"]["responses"][200]["content"]["application/json"];
+/** One request as the server lists it. */
 export type RequestItem = Mine["items"][number];
 
 const STATUS: Record<RequestItem["status"], { text: () => string; tone: string }> = {

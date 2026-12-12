@@ -1,3 +1,4 @@
+// The calendar: an agenda list and a month view of what airs.
 import {
   bundleBySeries,
   type CalendarEntry,

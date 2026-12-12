@@ -1,11 +1,16 @@
+/** Which backups to keep and which to delete, per the retention settings (engineering §2). */
+
+/** Why a backup was made. */
 export type BackupKind = "nightly" | "manual" | "pre-update" | "before-restore";
 
+/** A backup folder as listed on disk. */
 export interface BackupEntry {
   name: string;
   kind: BackupKind;
   createdAt: number;
 }
 
+/** How many backups of each kind to keep. */
 export interface Retention {
   nightly: number;
   weekly: number;

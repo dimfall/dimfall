@@ -1,3 +1,4 @@
+// Manage: connecting Seerr, Sonarr and Radarr.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Form } from "react-aria-components";

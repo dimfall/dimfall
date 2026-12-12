@@ -1,3 +1,4 @@
+// A horizontal rail of title posters.
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { m } from "../../i18n.ts";

@@ -1,3 +1,5 @@
+// The poster and backdrop cache: TMDB images are downloaded once, kept on disk and served from there.
+
 import {
   existsSync,
   mkdirSync,
@@ -15,15 +17,18 @@ import { TMDB_IMAGES } from "./tmdb.ts";
 
 /** Only the sizes the UI uses (ADR 0005); anything else is refused, so this is no open proxy. */
 export const IMAGE_SIZES = ["w92", "w185", "w342", "w780", "w1280"] as const;
+/** One of the allowed image sizes. */
 export type ImageSize = (typeof IMAGE_SIZES)[number];
 const FILE = /^[A-Za-z0-9_-]{8,64}\.(jpg|png)$/;
 /** Touching the LRU row on every hit would turn reads into writes; once a minute is enough. */
 const TOUCH_EVERY_MS = 60_000;
 
+/** True for a size and file name the cache is willing to serve. */
 export function isValidImage(size: string, file: string): size is ImageSize {
   return (IMAGE_SIZES as readonly string[]).includes(size) && FILE.test(file);
 }
 
+/** What the cache needs: the database index, a directory and a size limit. */
 export interface ImageCacheOptions {
   db: NodeSQLiteDatabase;
   dir: string;
@@ -34,6 +39,7 @@ export interface ImageCacheOptions {
   baseUrl?: string;
 }
 
+/** TMDB has no such image. */
 export class ImageNotFound extends Error {}
 
 const MISS_TTL_MS = 10 * 60_000;

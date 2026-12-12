@@ -1,8 +1,11 @@
+// Response and body types taken from the generated API schema.
 import type { paths } from "@dimfall/api-client";
 
 type Json<T> = T extends { content: { "application/json": infer B } } ? B : never;
 
+/** The body of adding watch events. */
 export type AddEventsBody = Json<NonNullable<paths["/events"]["post"]["requestBody"]>>;
+/** One watch event to add. */
 export type NewEvent = AddEventsBody["events"][number];
 export type TitleState = Json<paths["/library/titles/{key}"]["get"]["responses"][200]>;
 export type TitleView = Json<paths["/titles/{key}"]["get"]["responses"][200]>;

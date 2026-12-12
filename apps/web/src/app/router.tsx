@@ -219,6 +219,7 @@ const notificationsRoute = createRoute({
 });
 const str = (v: unknown) => (typeof v === "string" && v.length < 2000 ? v : undefined);
 const LISTS = new Set(["trending", "popular", "upcoming", "anticipated", "top_rated"]);
+/** The Discover page's filters as they appear in the URL. */
 export interface DiscoverSearch {
   list?: "trending" | "popular" | "upcoming" | "anticipated" | "top_rated";
   kind?: "all" | "movie" | "tv";

@@ -1,9 +1,11 @@
+// The sheet for choosing seasons to request.
 import { useState } from "react";
 import { Checkbox, CheckboxGroup, Label } from "react-aria-components";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 
+/** A season that can be picked, or why it cannot. */
 export interface SeasonChoice {
   number: number;
   name: string | null;

@@ -1,3 +1,4 @@
+// Optimistic updates of the cached title state for marks and undo.
 import type { NewEvent, OpinionChange, TitleState } from "./types.ts";
 
 const empty = (titleKey: string): TitleState => ({

@@ -3,6 +3,9 @@ import { NO_EMAIL_DOMAIN } from "../auth/auth.ts";
 import type { AuthService } from "../auth/service.ts";
 import { ApiError } from "./errors.ts";
 
+/** Creates an account through Better Auth, for the setup wizard and sign-up. */
+
+/** What a new account needs. */
 export interface NewAccount {
   name: string;
   username: string;

@@ -1,3 +1,5 @@
+// Live TMDB search, discovery, collections and watch providers, mapped to the shapes the API returns.
+
 import { decodeCursor, encodeCursor, type TitleKey, titleKey } from "@dimfall/core";
 import { z } from "zod";
 import { type Tmdb, TmdbAuthError } from "./tmdb.ts";
@@ -58,6 +60,7 @@ const tmdbCollection = z.object({
   parts: z.array(tmdbListItem).default([]),
 });
 
+/** A TMDB collection (a film series) with its parts. */
 export interface Collection {
   id: number;
   name: string;
@@ -82,6 +85,7 @@ function cache<T>(ttl: number, max: number, now: () => number) {
   };
 }
 
+/** A title found by an external id. */
 export interface ResolveItem {
   ref: string;
   imdb?: string | undefined;
@@ -92,12 +96,14 @@ export interface ResolveItem {
   kind: "movie" | "tv";
 }
 
+/** A streaming provider that can be picked as a filter. */
 export interface Provider {
   id: number;
   name: string;
   logoPath: string | null;
 }
 
+/** One title in a search or discovery list. */
 export interface ListItem {
   key: TitleKey;
   kind: "movie" | "tv";
@@ -110,6 +116,7 @@ export interface ListItem {
   voteAverage: number | null;
 }
 
+/** A person found by a search. */
 export interface PersonItem {
   id: number;
   name: string;
@@ -117,6 +124,7 @@ export interface PersonItem {
   knownFor: string | null;
 }
 
+/** One page of a list, with a cursor for the next. */
 export interface Page {
   items: ListItem[];
   /** Search only: people whose name matched, from the same TMDB answer. */
@@ -133,6 +141,7 @@ function pageOf(cursor: string | undefined): number | undefined {
   return decodeCursor(cursor, cursorSchema)?.page;
 }
 
+/** A cursor that does not decode to a page number. */
 export class BadCursor extends Error {}
 
 function toItem(r: z.infer<typeof tmdbListItem>, fallbackKind?: "movie" | "tv"): ListItem | null {
@@ -157,6 +166,7 @@ function finish(p: z.infer<typeof tmdbPage>, kind?: "movie" | "tv"): Page {
   return { items, nextCursor: more ? encodeCursor({ page: p.page + 1 }) : undefined };
 }
 
+/** The filters the discovery screen can combine. */
 export interface DiscoverFilters {
   list: "trending" | "popular" | "upcoming" | "anticipated" | "top_rated";
   kind: "movie" | "tv" | "all";

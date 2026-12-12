@@ -1,6 +1,8 @@
+// Queries and cache keys for lists.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../../app/api.ts";
 
+/** Query keys for lists. */
 export const listKeys = {
   all: ["lists"] as const,
   withTitle: (key: string) => ["lists", "title", key] as const,
@@ -19,6 +21,7 @@ export const useLists = (title?: string) =>
       ).items,
   });
 
+/** One list with its titles. */
 export const useList = (id: string) =>
   useQuery({
     queryKey: listKeys.one(id),

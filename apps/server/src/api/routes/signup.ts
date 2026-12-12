@@ -1,6 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { type Deps, problemResponse, type Router, requireAdmin } from "../env.ts";
 
+/** Sign-up status and the settings that decide who may sign up. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 
 const statusSchema = z.object({

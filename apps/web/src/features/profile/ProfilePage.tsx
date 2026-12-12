@@ -1,3 +1,4 @@
+// The profile: banner, counts and the way to showcase, account and settings.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Camera, ChevronRight, Settings, Share2, Users } from "lucide-react";

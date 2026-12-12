@@ -28,6 +28,7 @@ export function modKeyLabel(): string {
   }
 }
 
+/** Whether motion is off: chosen in the app (Settings) or asked for by the device. */
 export function prefersReducedMotion(): boolean {
   if (typeof document !== "undefined" && document.documentElement.dataset.motion === "reduce") {
     return true;
@@ -66,10 +67,12 @@ export function reactionPromptOn(): boolean {
   return storage.get(REACTION_KEY) !== "off";
 }
 
+/** Turns the "how was it" prompt after marking on or off for this device. */
 export function setReactionPrompt(on: boolean): void {
   storage.set(REACTION_KEY, on ? "on" : "off");
 }
 
+/** Saves the in-app motion choice and applies it at once. */
 export function setMotionPreference(p: "system" | "reduce"): void {
   storage.set(MOTION_KEY, p);
   applyMotionPreference();
@@ -125,10 +128,12 @@ export function applyMotionPreference(): void {
   document.head.append(style);
 }
 
+/** The address the app is served from. */
 export function origin(): string {
   return location.origin;
 }
 
+/** Goes to a path without adding a history entry. */
 export function replaceLocation(path: string): void {
   location.replace(path);
 }
@@ -225,6 +230,7 @@ export async function shareLink(
   return (await copyText(url)) ? "copied" : "failed";
 }
 
+/** Puts text on the clipboard; false when the browser refuses. */
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -250,6 +256,7 @@ export function deviceTimeZone(): string | undefined {
   }
 }
 
+/** The time zones the browser knows, or none when it cannot list them. */
 export function timeZones(): string[] {
   try {
     return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf(
@@ -270,6 +277,7 @@ export function deviceRegion(): string | null {
   }
 }
 
+/** A country's name in the given language; the code itself when unknown. */
 export function regionName(code: string, locale = "en"): string {
   try {
     return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;

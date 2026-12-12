@@ -1,3 +1,4 @@
+// Manage: the queue of reported comments and the moderator's actions (ADR 0022).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api, unwrap } from "../../app/api.ts";

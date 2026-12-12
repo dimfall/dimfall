@@ -7,6 +7,9 @@ import { createAccount } from "../accounts.ts";
 import { type Deps, problemResponse, type Router } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** First-run setup: the one-time setup code and creating the first admin. */
+
+/** What a new account may contain; invites use it too. */
 export const accountSchema = z.object({
   name: z.string().trim().min(1).max(100),
   username: z

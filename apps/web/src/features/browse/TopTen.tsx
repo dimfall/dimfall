@@ -1,3 +1,4 @@
+// Discover's top ten of the week, with ranks in large numerals.
 import { Link } from "@tanstack/react-router";
 import { m } from "../../i18n.ts";
 import { Poster } from "../../ui/Poster.tsx";

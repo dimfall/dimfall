@@ -7,6 +7,11 @@ import { buildTitleView } from "../../catalog/view.ts";
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/**
+ * Catalog reads: search, discovery, title and person pages, genres, providers, recommendations
+ * and import lookups. All are served from the local catalog (engineering §4).
+ */
+
 const listItem = z.object({
   key: z.string(),
   kind: z.enum(["movie", "tv"]),

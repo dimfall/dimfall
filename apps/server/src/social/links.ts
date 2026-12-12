@@ -1,3 +1,5 @@
+// Public links to a list, review, profile or recap, readable without an account.
+
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createNames } from "../catalog/names.ts";
@@ -16,11 +18,13 @@ import { toOpinion } from "../tracking/opinions.ts";
 import type { StatsService } from "../tracking/stats.ts";
 import { isoDateIn } from "../tracking/tracking.ts";
 
+/** What a public link can point to. */
 export type LinkKind = "list" | "review" | "profile" | "recap";
 
 /** A year (`2026`) or a month (`2026-10`). */
 export const PERIOD = /^(19|20|21)\d{2}(-(0[1-9]|1[0-2]))?$/;
 
+/** A refused links call; `code` becomes the problem code of the API answer. */
 export class LinksFail extends Error {
   readonly code: "not_found" | "no_review" | "bad_period";
   constructor(code: "not_found" | "no_review" | "bad_period") {
@@ -400,6 +404,7 @@ export function createLinks(o: {
 
 export type Links = ReturnType<typeof createLinks>;
 
+/** The text and image a shared link shows in a preview. */
 export interface LinkPreview {
   title: string;
   description: string;

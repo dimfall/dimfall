@@ -1,3 +1,4 @@
+// Reviews a friend wrote for friends, and how they are labelled.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
@@ -8,10 +9,12 @@ import { Avatar } from "../../ui/Avatar.tsx";
 import { Spoiler } from "../../ui/Spoiler.tsx";
 import { EMOJI } from "../tracking/ReactionPrompt.tsx";
 
+/** One review a friend wrote for friends. */
 export type FriendReview = NonNullable<
   ReturnType<typeof useFriendReviews>["data"]
 >["items"][number];
 
+/** The friends' reviews of a title. */
 export const useFriendReviews = (key: string) =>
   useQuery({
     queryKey: ["friends", "reviews", key],

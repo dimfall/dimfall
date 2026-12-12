@@ -1,3 +1,4 @@
+// The sign-in screen.
 import { signInWithEmail, signInWithUsername } from "@dimfall/api-client";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import { AuthPage, linkClass } from "./AuthPage.tsx";
 import { ProviderButtons, ssoErrorMessage } from "./ProviderButtons.tsx";
 import { useSignupStatus } from "./signupStatus.ts";
 
+/** Sign in by e-mail or username and password, with a passkey and the providers. */
 export function SignIn({
   onDone,
   notice,

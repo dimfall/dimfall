@@ -1,6 +1,7 @@
 /** Small formatting helpers shared by the screens. */
 import { m } from "./i18n.ts";
 
+/** "S2E5" for season 2, episode 5. */
 export const episodeCode = (season: number, number: number) => `S${season}E${number}`;
 
 /** "16 Oct 2026" in the reader's language; null stays empty. */
@@ -42,6 +43,7 @@ export function agoLabel(iso: string, now = Date.now(), locale?: string): string
   return formatDate(iso.slice(0, 10));
 }
 
+/** A runtime as "2 h 5 min" or "45 min" in the reader's language; empty when unknown. */
 export const minutesLabel = (min: number | null | undefined) => {
   if (!min) return "";
   const h = Math.floor(min / 60);

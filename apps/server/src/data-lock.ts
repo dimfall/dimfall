@@ -19,9 +19,12 @@ import { join } from "node:path";
  * another container after STALE_MS.
  */
 export const LOCK_FILE = "dimfall.lock";
+/** How often the holder touches the lock. */
 export const HEARTBEAT_MS = 10_000;
+/** How old a heartbeat can be before the lock no longer counts. */
 export const STALE_MS = 30_000;
 
+/** What the lock file holds. */
 export interface LockInfo {
   pid: number;
   host: string;
@@ -29,6 +32,7 @@ export interface LockInfo {
   startedAt: number;
 }
 
+/** A restore is running, so the server must not start. */
 export class RestoreRunningError extends Error {
   constructor(dataDir: string) {
     super(
@@ -60,6 +64,7 @@ export function readLock(dataDir: string): { info: LockInfo; touchedAt: number }
   }
 }
 
+/** True while the lock's holder is still alive. */
 export function lockIsLive(
   lock: { info: LockInfo; touchedAt: number },
   o: { now?: number; host?: string; isAlive?: (pid: number) => boolean } = {},
@@ -74,6 +79,7 @@ export function lockIsLive(
   return true;
 }
 
+/** A lock this process holds. */
 export interface HeldLock {
   info: LockInfo;
   /** Whether the file still holds this lock (another process did not take it over). */

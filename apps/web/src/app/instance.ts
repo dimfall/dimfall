@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "./api.ts";
 import { queryClient } from "./query.ts";
 
+/** What `/instance` tells a client about the server. */
 export interface InstanceInfo {
   name: string;
   version: string;
@@ -15,6 +16,7 @@ export interface InstanceInfo {
   signInProviders?: SignInProvider[];
 }
 
+/** A sign-in method beyond the password that the admin set up. */
 export interface SignInProvider {
   id: string;
   name: string;
@@ -27,6 +29,7 @@ export async function instanceInfo(): Promise<InstanceInfo | null> {
   return (res.data as InstanceInfo | undefined) ?? null;
 }
 
+/** The deployment mode; the app only branches on it at the edges listed in the brief. */
 export type Mode = "public" | "selfhosted";
 
 /** Whether the "Everyone" view of comments exists here: on a public instance, and the operator switched it on. */
@@ -84,6 +87,7 @@ const readMode = async (): Promise<Mode> => {
   }
 };
 
+/** The server's mode, fetched once and then kept; `selfhosted` when it cannot be read. */
 export async function instanceMode(): Promise<Mode> {
   return queryClient.fetchQuery({
     queryKey: MODE_KEY,

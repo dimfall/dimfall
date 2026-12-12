@@ -5,6 +5,7 @@ import { join } from "node:path";
 /** `DATA_DIR/secret.key` (engineering §1.1): created on first start, readable only by the app user. */
 export const SECRET_KEY_FILE = "secret.key";
 
+/** The secret key file is gone while encrypted data exists. */
 export class MissingSecretKeyError extends Error {}
 
 /**
@@ -42,6 +43,7 @@ export function encrypt(key: Buffer, plaintext: string): string {
   return `${VERSION}:${Buffer.concat([iv, cipher.getAuthTag(), ct]).toString("base64")}`;
 }
 
+/** Reads a value sealed by `encrypt`. */
 export function decrypt(key: Buffer, sealed: string): string {
   const [version, body] = sealed.split(":");
   if (version !== VERSION || !body) throw new Error("Unknown ciphertext format");

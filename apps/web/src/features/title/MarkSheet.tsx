@@ -1,3 +1,4 @@
+// The mark options sheet: when I watched, with whom, and earlier episodes.
 import { useState } from "react";
 import { Radio, RadioGroup, Switch } from "react-aria-components";
 import { m } from "../../i18n.ts";
@@ -6,12 +7,16 @@ import { Button } from "../../ui/Button.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { WatchedWith } from "../friends/WatchedWith.tsx";
 
+/** When I watched: now, at air time, a chosen day, or unknown. */
 export type DateChoice = "now" | "air" | "custom" | "unknown";
+/** The date that goes on a viewing, and how exact it is. */
 export type Dating = { at: string | null; precision: "exact" | "day" | "unknown" };
+/** How earlier episodes are dated when marking up to one. */
 export type EarlierDating = "now" | "air" | "unknown" | "spread";
 /** First and last day (YYYY-MM-DD) to spread the earlier episodes over. */
 export type Period = { from: string; to: string };
 
+/** Props of the mark sheet. */
 export interface MarkSheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;

@@ -1,3 +1,5 @@
+// Custom lists: create, fill, order and share them with friends.
+
 import { type TitleKey, uuidv7 } from "@dimfall/core";
 import { and, asc, count, desc, eq, inArray, max, or } from "drizzle-orm";
 import type { Catalog } from "../catalog/catalog.ts";
@@ -6,9 +8,12 @@ import type { Databases } from "../db/open.ts";
 import { listItems, listMembers, lists, user, userTitles } from "../db/schema/app.ts";
 import { titles } from "../db/schema/catalog.ts";
 
+/** The most lists one person can have. */
 export const MAX_LISTS = 100;
+/** The most titles on one list. */
 export const MAX_ITEMS = 5_000;
 
+/** Why a lists call was refused. */
 export type ListsError =
   | "too_many_lists"
   | "too_many_items"
@@ -18,6 +23,7 @@ export type ListsError =
   | "not_allowed"
   | "not_a_friend";
 
+/** A refused lists call; `code` becomes the problem code of the API answer. */
 export class ListsFail extends Error {
   readonly code: ListsError;
   constructor(code: ListsError) {
@@ -29,12 +35,14 @@ export class ListsFail extends Error {
 /** How I relate to a list: mine, or shared with me to edit or to view. */
 export type ListRole = "owner" | "edit" | "view";
 
+/** A person on a list: its owner or a member. */
 export interface ListPerson {
   id: string;
   name: string;
   username: string | null;
 }
 
+/** A list as shown in the overview. */
 export interface ListSummary {
   id: string;
   role: ListRole;
@@ -50,6 +58,7 @@ export interface ListSummary {
   contains?: boolean;
 }
 
+/** One title on a list. */
 export interface ListItem {
   key: string;
   kind: "movie" | "tv";
@@ -64,6 +73,7 @@ export interface ListItem {
   progress: number | null;
 }
 
+/** A list with its titles and, for the owner, its members. */
 export interface ListDetail extends Omit<ListSummary, "posters" | "contains"> {
   items: ListItem[];
   /** The friends it is shared with; only the owner sees them. */

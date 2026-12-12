@@ -1,5 +1,6 @@
 import { PRODUCT_NAME } from "../brand.ts";
 import { REACTIONS } from "../opinions.ts";
+import { emptySkipped } from "./matched.ts";
 import type {
   ImportEvent,
   ImportList,
@@ -29,12 +30,13 @@ export function isOwnExport(json: unknown): boolean {
   return isRec(json) && json.format === `${PRODUCT_NAME.toLowerCase()}-export`;
 }
 
+/** Reads our own export back into the same result a Trakt import gives. */
 export function parseOwnExport(json: unknown): ImportResult {
   const result: ImportResult = {
     events: [],
     ratings: [],
     watchlist: [],
-    skipped: { noId: 0, badDate: 0, unknownKind: 0 },
+    skipped: emptySkipped(),
     opinions: [],
     statuses: [],
     lists: [],

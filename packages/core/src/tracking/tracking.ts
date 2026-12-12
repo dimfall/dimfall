@@ -5,6 +5,7 @@ import type { ShowState } from "../catalog.ts";
  * derived tables, the web app to update the screen before the server answers.
  */
 
+/** How exactly a viewing's time is known: to the minute, to the day, or not at all. */
 export type Precision = "exact" | "day" | "unknown";
 
 /** Used when TMDB has no runtime; events made with them are marked as estimated. */
@@ -21,6 +22,7 @@ export interface EventLike {
   deletedAt: number | null;
 }
 
+/** One watching of an item, folded from the events that made it. */
 export interface Viewing {
   itemId: string;
   /** The events folded into this viewing, earliest first. */
@@ -108,6 +110,7 @@ export function viewings(events: EventLike[]): Map<string, Viewing[]> {
   return out;
 }
 
+/** The latest known viewing time in the list, or null. */
 export function lastViewingAt(list: Viewing[] | undefined): number | null {
   let last: number | null = null;
   for (const v of list ?? [])
@@ -115,8 +118,7 @@ export function lastViewingAt(list: Viewing[] | undefined): number | null {
   return last;
 }
 
-// ---------------------------------------------------------------- progress
-
+/** An episode of a series in our catalog. */
 export interface CatalogEpisode {
   id: number;
   season: number;
@@ -131,6 +133,7 @@ export interface ProgressOptions {
   includeSpecials?: boolean;
 }
 
+/** How far someone is through a series. */
 export interface Progress {
   /** Counted episodes that have aired. */
   aired: number;
@@ -154,6 +157,7 @@ function counted(episodes: CatalogEpisode[], includeSpecials = false) {
   return episodes.filter((e) => includeSpecials || e.season !== 0).sort(byOrder);
 }
 
+/** Counts aired and watched episodes and finds the next one to watch. */
 export function progress(
   episodes: CatalogEpisode[],
   watched: Set<number>,
@@ -180,17 +184,18 @@ export function progress(
   };
 }
 
-// ---------------------------------------------------------------- statuses
-
+/** The status of a series for one person. */
 export type SeriesStatus = "want" | "watching" | "up_to_date" | "completed" | "paused" | "stopped";
 export type FilmStatus = "want" | "watched";
 
+/** A status the person set by hand. */
 export interface ManualStatus<S> {
   status: S;
   /** When the user set it (ms UTC). */
   at: number;
 }
 
+/** What `seriesStatus` decides from. */
 export interface SeriesStatusInput {
   progress: Progress;
   showState: ShowState;
@@ -249,6 +254,7 @@ export function dayToMs(isoDay: string): number {
   return Date.UTC(y, m - 1, d, 12);
 }
 
+/** A film is watched once it has a viewing; otherwise only a manual status counts. */
 export function filmStatus(i: {
   viewings: number;
   manual: ManualStatus<FilmStatus> | null;
@@ -257,8 +263,7 @@ export function filmStatus(i: {
   return i.manual?.status ?? null;
 }
 
-// ---------------------------------------------------------------- marking
-
+/** What a person marked as watched. */
 export type Mark =
   | { kind: "episode"; episodeId: number }
   | { kind: "season"; season: number }
@@ -297,13 +302,13 @@ export function expandMark(
   return [...before.map((e) => e.id), ...(watched.has(target.id) ? [] : [target.id])];
 }
 
-// ---------------------------------------------------------------- catch-up
-
+/** How a catch-up dates the episodes it marks. */
 export type CatchUpDating =
   | { mode: "unknown" }
   | { mode: "airDates" }
   | { mode: "spread"; from: number; to: number };
 
+/** An episode to record with its date. */
 export interface DatedMark {
   episodeId: number;
   watchedAt: number | null;
@@ -333,8 +338,7 @@ export function catchUp(episodes: CatalogEpisode[], dating: CatchUpDating): Date
   }));
 }
 
-// ---------------------------------------------------------------- Up Next
-
+/** The fields `upNext` reads from a series. */
 export interface UpNextCandidate {
   titleKey: string;
   status: SeriesStatus | null;
@@ -343,7 +347,7 @@ export interface UpNextCandidate {
 }
 
 /**
- * The simple Up Next of phase 1: series being watched (or up to date with a new episode out)
+ * Up Next: series being watched (or up to date with a new episode out)
  * that have an aired next episode, most recently watched first.
  */
 export function upNext<T extends UpNextCandidate>(list: T[]): T[] {

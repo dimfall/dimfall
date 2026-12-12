@@ -1,12 +1,16 @@
 import nodemailer from "nodemailer";
 import type { Config } from "../config.ts";
 
+/** Sends account e-mails over SMTP. */
+
+/** One e-mail to send. */
 export interface Mail {
   to: string;
   subject: string;
   text: string;
 }
 
+/** Sends an e-mail. */
 export interface Mailer {
   send(mail: Mail): Promise<void>;
 }

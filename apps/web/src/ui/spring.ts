@@ -25,6 +25,7 @@ const frame = (f: (now: number) => void): (() => void) => {
   return () => clearTimeout(id);
 };
 
+/** Animates a value from `from` to `to` on a damped spring, calling `onUpdate` each frame until it rests. */
 export function runSpring(o: {
   from: number;
   to: number;

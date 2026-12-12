@@ -1,3 +1,4 @@
+// Up Next's Now playing and Pick up where you left off, from the media servers.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { api, unwrap } from "../../app/api.ts";

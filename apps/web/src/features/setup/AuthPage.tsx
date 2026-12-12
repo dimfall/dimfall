@@ -24,5 +24,6 @@ export function AuthPage({ title, children }: { title: string; children: ReactNo
   );
 }
 
+/** The look of a text link on the sign-in pages. */
 export const linkClass =
   "inline-flex min-h-[var(--size-tap)] items-center t-label text-accent outline-hidden focus-visible:underline";

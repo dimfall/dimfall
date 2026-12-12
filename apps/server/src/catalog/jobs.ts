@@ -1,3 +1,5 @@
+// Registers the catalog's periodic jobs on the job queue.
+
 import { z } from "zod";
 import type { Queue } from "../jobs/queue.ts";
 import type { Airtimes } from "./airtimes.ts";

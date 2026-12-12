@@ -1,3 +1,4 @@
+// The search field and the debounced query it feeds.
 import { parseShare } from "@dimfall/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search as SearchIcon, X } from "lucide-react";
@@ -13,6 +14,7 @@ import { KeyHint, useNeedsKey } from "./KeyHint.tsx";
 import { rememberTitle } from "./recent.ts";
 import { TitleGrid } from "./TitleGrid.tsx";
 
+/** The value, updated only after it has stayed the same for `ms`. */
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
   useEffect(() => {

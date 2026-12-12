@@ -1,3 +1,4 @@
+// The banner shown over plain http.
 import { ShieldAlert, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "react-aria-components";

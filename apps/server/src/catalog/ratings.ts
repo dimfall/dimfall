@@ -1,15 +1,20 @@
+// External scores (IMDb, Rotten Tomatoes and others) from MDBList, refreshed slowly.
+
 import { parseTitleKey, type TitleKey } from "@dimfall/core";
 import { asc, eq, lte } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { z } from "zod";
 import { externalRatings } from "../db/schema/catalog.ts";
 
+/** The MDBList API address. */
 export const MDBLIST_API = "https://api.mdblist.com";
 
 /** The scores we show; MDBList returns more (Trakt, TMDB, Roger Ebert, MyAnimeList). */
 export const RATING_SOURCES = ["imdb", "tomatoes", "popcorn", "metacritic", "letterboxd"] as const;
+/** One of the sources we show. */
 export type RatingSource = (typeof RATING_SOURCES)[number];
 
+/** One score for a title. */
 export interface ExternalRating {
   source: RatingSource;
   /** As the source shows it: IMDb out of 10, Rotten Tomatoes and Metacritic in %, Letterboxd out of 5. */
@@ -37,6 +42,9 @@ const mdblistSchema = z.object({
     .default([]),
 });
 
+/**
+ * What the ratings service needs: the database, a key and optional overrides for tests.
+ */
 export interface RatingsOptions {
   db: NodeSQLiteDatabase;
   apiKey: () => string | undefined;

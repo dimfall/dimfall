@@ -1,3 +1,4 @@
+// The rate, react and review action.
 import { useMutation } from "@tanstack/react-query";
 import { mutationKeys } from "../../app/query.ts";
 import type { OpinionChange } from "./types.ts";

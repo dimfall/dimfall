@@ -1,3 +1,4 @@
+// Passkey management on the account page (ADR 0009).
 import { deletePasskey, listPasskeys } from "@dimfall/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -37,6 +38,7 @@ function AdminAddressLink() {
   );
 }
 
+/** The passkey list with add and remove. */
 export function PasskeySettings() {
   const client = useQueryClient();
   const offered = usePasskeysOffered();

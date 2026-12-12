@@ -73,6 +73,7 @@ function cover(
   ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
+/** Draws a story card as a PNG for sharing. */
 export async function storyImage(card: StoryCard, period: string): Promise<Blob> {
   const ground = token("--c-ground", "#1B1C20");
   const surface = token("--c-surface-card", "#24252A");

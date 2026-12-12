@@ -17,6 +17,7 @@ import { APP_DB, CATALOG_DB } from "../db/open.ts";
 import { SECRET_KEY_FILE } from "../secret-key.ts";
 import { type BackupEntry, type BackupKind, backupsToDelete, type Retention } from "./retention.ts";
 
+/** Folder inside the data folder that holds the backups. */
 export const BACKUP_DIR = "backups";
 
 /** What a running backup is copying, for the progress on the System page. */
@@ -116,6 +117,7 @@ function backupNames(dataDir: string): string[] {
   }
 }
 
+/** The backups found in the data folder. */
 export function listBackups(dataDir: string): BackupEntry[] {
   return backupNames(dataDir).flatMap((name) => {
     const m = NAME.exec(name);

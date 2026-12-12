@@ -3,12 +3,13 @@ import { prefersReducedMotion } from "../platform/index.ts";
 import { spring } from "./motion-tokens.ts";
 import { runSpring } from "./spring.ts";
 
+const popping = new WeakMap<HTMLElement, () => void>();
+
 /**
  * A small push on a spring (motion pass): the element scales from `from` to 1, with a kick of
  * `velocity` (scale per second), then rests. Returns a stop function; a second pop on the same
  * element catches the first where it is. Does nothing with reduced motion.
  */
-const popping = new WeakMap<HTMLElement, () => void>();
 export function pop(
   el: HTMLElement | null | undefined,
   o: { from?: number; velocity?: number; config?: { stiffness: number; damping: number } } = {},

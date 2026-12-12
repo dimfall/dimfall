@@ -25,6 +25,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Builds a problem object (RFC 9457) from a status and code. */
 export function problem(
   status: ContentfulStatusCode,
   code: string,
@@ -34,6 +35,7 @@ export function problem(
   return { type: `about:blank#${code}`, title, status, code, ...extra };
 }
 
+/** Answers with a problem as `application/problem+json`. */
 export function sendProblem(c: Context, p: Problem, headers: Record<string, string> = {}) {
   return c.body(JSON.stringify(p), p.status as ContentfulStatusCode, {
     "content-type": "application/problem+json",
@@ -41,6 +43,7 @@ export function sendProblem(c: Context, p: Problem, headers: Record<string, stri
   });
 }
 
+/** Turns thrown errors into problem answers; unknown errors are logged and shown as a plain 500. */
 export const onError: ErrorHandler = (err, c) => {
   if (err instanceof ApiError) {
     return sendProblem(
@@ -61,5 +64,6 @@ export const onError: ErrorHandler = (err, c) => {
   return sendProblem(c, problem(500, ErrorCode.internal, "Something went wrong"));
 };
 
+/** Answers unknown paths with a 404 problem. */
 export const onNotFound: NotFoundHandler = (c) =>
   sendProblem(c, problem(404, ErrorCode.notFound, "Not found"));

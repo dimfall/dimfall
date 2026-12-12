@@ -1,3 +1,4 @@
+// The Web Share Target page.
 import { parseShare } from "@dimfall/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -5,6 +6,7 @@ import { ApiProblem, api, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 
+/** What the browser passes when something is shared to the app. */
 export interface ShareParams {
   title?: string;
   text?: string;

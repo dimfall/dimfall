@@ -45,6 +45,7 @@ export function isPremiere(firstAirDate: string | null | undefined, today: strin
   return dayMs(today) - dayMs(firstAirDate) <= PREMIERE_DAYS * DAY;
 }
 
+/** The fields `startWatching` reads from a wanted series. */
 export interface StartCandidate {
   titleKey: string;
   status: string | null;

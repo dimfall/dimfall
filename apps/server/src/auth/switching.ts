@@ -8,6 +8,7 @@ import type { AuthService } from "./service.ts";
 const MAX_TRIES = 5;
 const WAIT_MS = 15 * 60_000;
 
+/** A refused account switch, with a stable code. */
 export class SwitchFail extends Error {
   readonly code: "no_such_account" | "pin_required" | "pin_wrong" | "pin_locked" | "bad_pin";
   constructor(code: SwitchFail["code"]) {

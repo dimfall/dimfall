@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
  * explained by hand. Only this module touches those APIs.
  */
 
+/** What this browser can do about installing the app. */
 export interface InstallInfo {
   /** Already running as an installed app. */
   installed: boolean;
@@ -17,6 +18,7 @@ export interface InstallInfo {
   secure: boolean;
 }
 
+/** Works out the install situation from the browser's facts; pure, so it is tested directly. */
 export function detectInstall(i: {
   ua: string;
   standalone: boolean;
@@ -56,6 +58,7 @@ function read(): InstallInfo {
   });
 }
 
+/** The install situation of this browser, plus a way to show its install prompt. */
 export function useInstall(): InstallInfo & {
   prompt(): Promise<"accepted" | "dismissed" | "unavailable">;
 } {

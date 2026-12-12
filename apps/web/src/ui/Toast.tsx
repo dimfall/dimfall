@@ -41,6 +41,7 @@ const ToastContext = createContext<{
   isOpen: (group: string) => boolean;
 } | null>(null);
 
+/** Shows toasts from inside a `ToastProvider`. */
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error("useToast needs a ToastProvider");

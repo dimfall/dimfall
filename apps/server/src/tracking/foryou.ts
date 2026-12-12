@@ -1,3 +1,5 @@
+// The For you rails on Discover, built from TMDB recommendations.
+
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Browse, ListItem } from "../catalog/browse.ts";
 import { createNames } from "../catalog/names.ts";
@@ -10,6 +12,7 @@ const MIN_RAIL = 2;
 /** 4 stars or more. */
 const LIKED = 8;
 
+/** One rail: the title it is based on and its recommended titles. */
 export interface Rail {
   because: { key: string; title: string };
   items: ListItem[];

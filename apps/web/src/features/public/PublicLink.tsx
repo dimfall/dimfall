@@ -1,3 +1,4 @@
+// Make, copy and take back a public link.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link2, Link2Off, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { useToast } from "../../ui/Toast.tsx";
 
 type Kind = "list" | "review" | "profile" | "recap";
 const linkKey = (kind: Kind, target: string) => ["links", kind, target] as const;
+/** The address a public link opens. */
 export const publicUrl = (id: string) => `${origin()}/p/${id}`;
 
 /**

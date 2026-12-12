@@ -2,6 +2,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Statistics for the signed-in person, optionally for a period. */
+
 const day = z.string().regex(/^(19|20|21)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
 const flag = z.enum(["true", "false"]).transform((v) => v === "true");
 const list = z

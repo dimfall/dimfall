@@ -3,6 +3,8 @@ import { LinksFail } from "../../social/links.ts";
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Public links (lists, reviews, profiles and recaps) and the public page they lead to. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 const kind = z.enum(["list", "review", "profile", "recap"]);

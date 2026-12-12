@@ -14,6 +14,7 @@ const TOLD = new Set([
   "title_pending",
 ]);
 
+/** Whether a sync answer says the server refused a mark. */
 export const refusedMarks = (data: unknown) =>
   (data as { rejected?: { code: string }[] } | undefined)?.rejected?.some((r) =>
     TOLD.has(r.code),

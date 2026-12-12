@@ -1,3 +1,5 @@
+// Ratings, reactions, reviews and character picks, with per-field last-change-wins for sync.
+
 import {
   allowsField,
   applyOpinionChange,
@@ -19,6 +21,7 @@ import { TrackingError } from "./errors.ts";
 
 type Row = typeof opinions.$inferSelect;
 
+/** A change from a device; only the fields present are changed. */
 export interface OpinionChange {
   titleKey: TitleKey;
   /** When the person made the change (ms, device clock); the newest change wins per field. */
@@ -32,6 +35,7 @@ export interface OpinionChange {
   review?: { text: string; containsSpoilers: boolean } | null | undefined;
 }
 
+/** A stored opinion as the API returns it. */
 export interface Opinion {
   target: string;
   titleKey: string;
@@ -48,6 +52,7 @@ export interface Opinion {
   updatedAt: number;
 }
 
+/** Maps a stored row to the API shape. */
 export function toOpinion(r: Row): Opinion {
   return {
     target: r.target,
@@ -69,6 +74,7 @@ export function toOpinion(r: Row): Opinion {
   };
 }
 
+/** What the opinions store needs: the databases, the catalog and the change sequence. */
 export interface OpinionsOptions {
   dbs: Databases;
   catalog: Catalog;

@@ -1,3 +1,4 @@
+// The sheet for rating, reacting to and reviewing a title, season or episode.
 import { allowsField, REACTIONS, type Reaction } from "@dimfall/core";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +14,7 @@ import { EMOJI, reactionName } from "../tracking/ReactionPrompt.tsx";
 import type { OpinionChange } from "../tracking/types.ts";
 import { useOpinion } from "../tracking/useOpinion.ts";
 
+/** Props of the opinion sheet. */
 export interface OpinionSheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;

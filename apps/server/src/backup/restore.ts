@@ -26,6 +26,7 @@ import { BACKUP_DIR, diskBytes, listBackups, runBackup } from "./backup.ts";
  * then swaps the files in by renaming them within the data folder.
  */
 
+/** What the restore command needs from the terminal and the system, replaceable in tests. */
 export interface RestoreIo {
   out(line: string): void;
   err(line: string): void;
@@ -36,6 +37,7 @@ export interface RestoreIo {
   uid: number | null;
 }
 
+/** Where the data and migrations are, and the I/O to use. */
 export interface RestoreOptions {
   dataDir: string;
   migrationsDir: string;
@@ -275,6 +277,7 @@ function describeLock(l: LockInfo): string {
     : `The server is running on this data folder (process ${l.pid} on ${l.host}).`;
 }
 
+/** Runs `restore` and returns the exit code. */
 export async function restoreCommand(args: string[], o: RestoreOptions): Promise<number> {
   const { io } = o;
   const now = o.now ?? Date.now;

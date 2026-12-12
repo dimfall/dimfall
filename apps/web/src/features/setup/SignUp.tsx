@@ -1,3 +1,4 @@
+// The sign-up screen of a public instance.
 import { signUp } from "@dimfall/api-client";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";

@@ -1,3 +1,5 @@
+// Exact air times for series, taken from TVmaze and stored on the TMDB episodes.
+
 import { matchAirstamps, type TitleKey } from "@dimfall/core";
 import { and, eq, notInArray } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
@@ -10,6 +12,7 @@ const UNMATCHED_RETRY_MS = 7 * DAY;
 /** Series TMDB has closed need no more air times. */
 const DONE = ["Ended", "Canceled"];
 
+/** What the air-time sync needs: the database, a TVmaze client and an optional clock. */
 export interface AirtimesOptions {
   db: NodeSQLiteDatabase;
   tvmaze: Tvmaze;

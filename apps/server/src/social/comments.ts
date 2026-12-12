@@ -1,3 +1,5 @@
+// Comments on titles and episodes, for friends or in public (ADR 0022), with the limits that keep them calm.
+
 import { uuidv7 } from "@dimfall/core";
 import {
   and,
@@ -21,6 +23,7 @@ import { getSetting, setSetting } from "../settings.ts";
 import { createModeration } from "./moderation.ts";
 import type { Person, Social } from "./social.ts";
 
+/** Why a comments call was refused. */
 export type CommentError =
   | "not_found"
   | "too_many"
@@ -32,8 +35,10 @@ export type CommentError =
   | "no_links"
   | "banned";
 
+/** Who can read a comment: the author's friends, or everyone. */
 export type Scope = "friends" | "public";
 
+/** A refused comments call; `code` becomes the problem code of the API answer. */
 export class CommentsFail extends Error {
   readonly code: CommentError;
   constructor(code: CommentError) {

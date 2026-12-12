@@ -23,6 +23,7 @@ const SEASON =
 const LIMITED = /^(?:limited series|miniseries|mini-series)$/i;
 const MIN_SECONDS = 5 * 60;
 
+/** The series (or film) name and, for an episode, what Netflix says about which one. */
 export interface NetflixTitle {
   show: string;
   episode: EpisodeAsk | null;
@@ -72,6 +73,7 @@ export function netflixProfiles(files: { name: string; text: string }[]): string
   return [...count].sort((a, b) => b[1] - a[1]).map(([p]) => p);
 }
 
+/** Reads either Netflix viewing-activity file; `opts.profile` picks the profile in `ViewingActivity.csv`. */
 export function parseNetflix(
   files: { name: string; text: string }[],
   opts: { profile?: string | undefined; undecided?: DayOrder } = {},

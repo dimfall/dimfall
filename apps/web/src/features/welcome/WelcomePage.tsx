@@ -38,6 +38,7 @@ const CYCLE: Record<"movie" | "tv", Pick[]> = {
   tv: ["watching", "seen", "want"],
   movie: ["seen", "want"],
 };
+/** The next title to offer after one is picked, or undefined when none is left. */
 export const nextPick = (kind: "movie" | "tv", current: Pick | undefined): Pick | undefined => {
   const order = CYCLE[kind];
   if (!current) return order[0];

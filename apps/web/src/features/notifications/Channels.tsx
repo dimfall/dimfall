@@ -1,3 +1,4 @@
+// Settings: notification channels (ntfy, e-mail, webhook).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing, Mail, Webhook } from "lucide-react";
 import { useState } from "react";

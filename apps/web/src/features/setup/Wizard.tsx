@@ -1,3 +1,4 @@
+// The first-run setup wizard.
 import { signInWithUsername } from "@dimfall/api-client";
 import { PRODUCT_NAME } from "@dimfall/core";
 import { Check } from "lucide-react";

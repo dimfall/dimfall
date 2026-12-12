@@ -7,6 +7,7 @@ import { importId } from "./ids.ts";
  * recognised by its content, and anything unknown is ignored.
  */
 
+/** One viewing, matched to a title key. */
 export interface ImportEvent {
   id: string;
   titleKey: string;
@@ -16,6 +17,7 @@ export interface ImportEvent {
   precision: "exact" | "day" | "unknown";
 }
 
+/** A rating with the time it was given. */
 export interface ImportRating {
   /** `movie:603`, `tv:1399` or `episode:63056`. */
   target: string;
@@ -25,11 +27,13 @@ export interface ImportRating {
   at: string;
 }
 
+/** A title on the watchlist. */
 export interface ImportWant {
   titleKey: string;
   at: string;
 }
 
+/** Counts of entries a parser left out, by reason. */
 export interface Skipped {
   /** No TMDB ID to match on. */
   noId: number;
@@ -56,12 +60,14 @@ export interface ImportStatus {
   status: string;
 }
 
+/** A list from our own export. */
 export interface ImportList {
   name: string;
   description: string;
   items: string[];
 }
 
+/** What an import records: viewings, ratings and the watchlist, plus our own export's extras. */
 export interface ImportResult {
   events: ImportEvent[];
   ratings: ImportRating[];
@@ -114,6 +120,7 @@ const time = (s: string) => {
   return Number.isNaN(ms) ? null : ms;
 };
 
+/** Reads the Trakt export files into viewings, ratings and the watchlist. */
 export function parseTrakt(files: { name: string; json: unknown }[]): ImportResult {
   const events = new Map<string, ImportEvent>();
   const ratings: ImportRating[] = [];

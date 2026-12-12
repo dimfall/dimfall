@@ -45,6 +45,7 @@ function ymd(y: number, mo: number, d: number): number | null {
   return new Date(ms).getUTCDate() === d ? sane(ms) : null;
 }
 
+/** Whether a local date such as 03/04/2026 is day first or month first. */
 export type DayOrder = "dmy" | "mdy";
 // A time after the day, as spreadsheets write it, is left off: its time zone is not known.
 const TIME = String.raw`(?:[ T]\d{1,2}:\d{2}(?::\d{2})?(?: ?[AP]M)?)?`;

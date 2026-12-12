@@ -1,3 +1,4 @@
+// The Watched diary, grouped by day and month.
 import { PRODUCT_NAME, type Reaction } from "@dimfall/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, RotateCcw, Users } from "lucide-react";
@@ -199,6 +200,7 @@ const sourceName = (s: string) => {
   return SOURCES[k]?.() ?? k;
 };
 
+/** The diary of what I watched, for all titles, films or series. */
 export function DiaryView({ kind }: { kind: Kind }) {
   const prefs = usePreferences();
   const tz = prefs.data?.timezone ?? null;

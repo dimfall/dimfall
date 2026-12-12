@@ -1,3 +1,4 @@
+// The sign-in methods on the account page: password, Jellyfin and OIDC links.
 import { linkOidc } from "@dimfall/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";

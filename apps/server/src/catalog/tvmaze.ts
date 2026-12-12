@@ -1,8 +1,12 @@
+// The TVmaze client, used only for exact episode air times.
+
 import { z } from "zod";
 import { createLimiter } from "./tmdb.ts";
 
+/** The TVmaze API address. */
 export const TVMAZE_API = "https://api.tvmaze.com";
 
+/** A TVmaze request that failed; `status` is the HTTP status. */
 export class TvmazeError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -11,6 +15,7 @@ export class TvmazeError extends Error {
   }
 }
 
+/** What the client needs: optional overrides for tests and the request rate. */
 export interface TvmazeOptions {
   fetch?: typeof fetch;
   now?: () => number;
@@ -32,6 +37,7 @@ const episodeSchema = z.object({
 });
 const episodesSchema = z.array(episodeSchema);
 
+/** An episode as TVmaze lists it. */
 export type TvmazeEpisode = z.infer<typeof episodeSchema>;
 
 /**

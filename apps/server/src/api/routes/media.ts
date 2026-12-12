@@ -8,6 +8,11 @@ import { publicUrl } from "../../settings.ts";
 import { type Deps, problemResponse, type Router, requireAdmin, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/**
+ * Jellyfin, Emby and Plex: connecting servers, linking people, the unmatched queue, Now playing
+ * and the webhook.
+ */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const admin = {
   401: problemResponse("Not signed in"),

@@ -22,10 +22,12 @@ function give(name: string, marker: string, el: HTMLElement | null | undefined) 
   named[name] = el ?? null;
 }
 
+/** Gives the poster element the shared name, taking it from any other element. */
 export function namePoster(el: HTMLElement | null | undefined): void {
   give(SHARED_POSTER, "data-shared-poster", el);
 }
 
+/** Gives the backdrop element the shared name, taking it from any other element. */
 export function nameBackdrop(el: HTMLElement | null | undefined): void {
   give(SHARED_BACKDROP, "data-shared-backdrop", el);
 }

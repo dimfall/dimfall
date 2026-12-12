@@ -1,3 +1,4 @@
+// Number and duration formatting for statistics.
 import { m } from "../../i18n.ts";
 
 const numbers = new Intl.NumberFormat();

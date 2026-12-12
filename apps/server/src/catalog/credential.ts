@@ -1,3 +1,5 @@
+// Works out which TMDB key the server uses and where it came from.
+
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import type { Config } from "../config.ts";
 import { decrypt, encrypt } from "../secret-key.ts";

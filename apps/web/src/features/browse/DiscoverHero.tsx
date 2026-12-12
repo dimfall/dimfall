@@ -1,3 +1,4 @@
+// Discover's rotating banner of trending titles.
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus } from "lucide-react";
 import { useEffect, useState } from "react";

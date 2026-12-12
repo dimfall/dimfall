@@ -4,6 +4,8 @@ import { BackupBusy, type Backups } from "../../backup/service.ts";
 import { type Deps, problemResponse, type Router, requireAdmin } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** The System page for admins: health, failing jobs and backups. */
+
 const json = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
   content: { "application/json": { schema } },

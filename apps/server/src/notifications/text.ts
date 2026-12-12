@@ -7,6 +7,7 @@ import { PRODUCT_NAME } from "@dimfall/core";
 
 const code = (season: number, number: number) => `S${season}E${number}`;
 
+/** An aired episode as a message is written about it. */
 export interface Item {
   kind: string;
   title: string;
@@ -16,6 +17,7 @@ export interface Item {
   titleKey: string;
 }
 
+/** The push message for one episode. */
 export function single(i: Item, shield: boolean): { title: string; body: string; url: string } {
   const name = !shield && i.episodeName ? ` · ${i.episodeName}` : "";
   const body =
@@ -70,6 +72,7 @@ export function yearReview(year: string) {
   };
 }
 
+/** The message of the test notification. */
 export const testMessage = () => ({
   title: "Notifications work",
   body: "This device will get a message when new episodes air.",

@@ -1,3 +1,4 @@
+// The desktop top bar search with a results panel.
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, History, Search as SearchIcon, X } from "lucide-react";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";

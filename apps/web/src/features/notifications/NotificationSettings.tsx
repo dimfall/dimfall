@@ -1,3 +1,4 @@
+// Settings: push on this device, timing and devices.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, unwrap } from "../../app/api.ts";

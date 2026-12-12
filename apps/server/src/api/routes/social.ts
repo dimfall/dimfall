@@ -4,6 +4,8 @@ import { SocialFail } from "../../social/social.ts";
 import { type Deps, problemResponse, type Router, requireAdmin, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** Friends: requests, the friends feed, watched together with approval, and friend search. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 const body = <T extends z.ZodType>(schema: T) => ({

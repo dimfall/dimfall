@@ -1,7 +1,10 @@
+// Display names of titles in the instance languages.
+
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { episodeTexts, titles, titleTexts } from "../db/schema/catalog.ts";
 
+/** What a list needs to show a title. */
 export interface TitleName {
   title: string;
   year: number | null;

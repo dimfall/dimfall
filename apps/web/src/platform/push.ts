@@ -4,8 +4,10 @@
  * switches push on, never by itself.
  */
 
+/** Push in this browser: not possible, refused by the person, on, or off. */
 export type PushState = "unsupported" | "denied" | "on" | "off";
 
+/** A push subscription as the server stores it. */
 export interface BrowserSubscription {
   endpoint: string;
   keys: { p256dh: string; auth: string };
@@ -29,6 +31,7 @@ function keyBytes(base64url: string): Uint8Array {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** Where push stands in this browser right now. */
 export async function pushState(): Promise<PushState> {
   if (!supported()) return "unsupported";
   if (typeof Notification !== "undefined" && Notification.permission === "denied") return "denied";

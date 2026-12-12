@@ -1,3 +1,4 @@
+// Settings: link my Plex account, and write-back to Plex.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";

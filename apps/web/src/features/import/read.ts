@@ -1,5 +1,7 @@
+// Reads picked export files (ZIP, JSON or CSV) in the browser.
 import { readFileBytes, readFileText } from "../../platform/files.ts";
 
+/** One file of an export: parsed JSON or CSV text. */
 export interface ExportFile {
   name: string;
   /** A `.json` file, parsed. */
@@ -13,6 +15,7 @@ const MAX_ENTRIES = 500;
 const MAX_UNPACKED = 300 * 1024 * 1024;
 const MAX_JSON_FILE = 120 * 1024 * 1024;
 
+/** A file that cannot be read, with a code the screen words. */
 export class ReadError extends Error {
   readonly code: "too_big" | "not_json" | "no_files";
   constructor(code: ReadError["code"]) {

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+// The error body every API endpoint answers with.
+
 /** RFC 9457 problem details with a stable machine-readable `code` (ADR 0014). */
 export const problemSchema = /* @__PURE__ */ z.object({
   type: z.string(),
@@ -11,6 +13,7 @@ export const problemSchema = /* @__PURE__ */ z.object({
   errors: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
 });
 
+/** A problem response as the API sends it. */
 export type Problem = z.infer<typeof problemSchema>;
 
 /** Error codes clients may act on. Additive within v1. */

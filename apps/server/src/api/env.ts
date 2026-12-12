@@ -34,8 +34,15 @@ import type { Tracking } from "../tracking/tracking.ts";
 import { ApiError, problem, sendProblem } from "./errors.ts";
 import type { CheckPassword } from "./password-check.ts";
 
+/**
+ * What the route modules share: the services a handler can use (`Deps`), the request context
+ * (`Env`), a router and the sign-in guards.
+ */
+
+/** The session Better Auth returns for a signed-in request. */
 export type SessionInfo = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
 
+/** The services a route handler can use. */
 export interface Deps {
   config: Config;
   dbs: Databases;
@@ -74,6 +81,7 @@ export interface Deps {
   backupAdmin?: Backups | undefined;
 }
 
+/** Hono context: the session the middleware sets, or null when signed out. */
 export interface Env {
   Variables: { session: SessionInfo | null };
 }
@@ -85,20 +93,24 @@ function defaultHook(result: { success: boolean; error?: z.ZodError }, c: Contex
   return sendProblem(c, problem(422, ErrorCode.validation, "Validation failed", { errors }));
 }
 
+/** A router that answers validation failures with a problem response. */
 export const router = () => new OpenAPIHono<Env>({ defaultHook });
 export type Router = ReturnType<typeof router>;
 
+/** The OpenAPI entry for an error answer. */
 export const problemResponse = (description: string) => ({
   description,
   content: { "application/problem+json": { schema: problemSchema } },
 });
 
+/** The signed-in session, or a 401 problem. */
 export function requireUser(c: Context<Env>): SessionInfo {
   const s = c.get("session");
   if (!s) throw new ApiError(401, ErrorCode.unauthorized, "Sign in required");
   return s;
 }
 
+/** The signed-in admin's session, or a 401 or 403 problem. */
 export function requireAdmin(c: Context<Env>): SessionInfo {
   const s = requireUser(c);
   if (!isAdminRole(s.user.role)) throw new ApiError(403, ErrorCode.forbidden, "Admins only");

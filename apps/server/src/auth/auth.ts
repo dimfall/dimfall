@@ -25,6 +25,7 @@ import {
 /** Set by our own middleware from the socket or a trusted proxy; incoming copies are dropped. */
 export const CLIENT_IP_HEADER = "x-dimfall-client-ip";
 
+/** The two roles a user can have. */
 export const ROLES = { admin: "admin", member: "member" } as const;
 
 /** Accounts without an e-mail address get a placeholder that can never receive mail. */

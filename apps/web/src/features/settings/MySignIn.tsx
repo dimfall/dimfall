@@ -1,3 +1,4 @@
+// Settings: link my Jellyfin or Emby user, and write-back.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Form } from "react-aria-components";

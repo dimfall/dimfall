@@ -22,6 +22,7 @@ function kindOf(row: Record<string, string>): "movie" | "tv" | null {
   return null;
 }
 
+/** Reads IMDb list and ratings exports into lookups, viewings, ratings and the watchlist. */
 export function parseImdb(files: { name: string; text: string }[]): PendingResult {
   const out: PendingResult = {
     lookups: [],

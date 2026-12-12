@@ -4,6 +4,7 @@
  * web app groups them, the feed builds the text.
  */
 
+/** One episode or film on the calendar. */
 export interface CalendarEntry {
   kind: "episode" | "film";
   titleKey: string;
@@ -123,8 +124,6 @@ export function flagEpisodes(
   return { premiere, finale: e.season > 0 && e.number === lastInSeason };
 }
 
-// ------------------------------------------------------------------ iCal (RFC 5545)
-
 const escapeText = (s: string) =>
   s
     .replaceAll("\\", "\\\\")
@@ -164,6 +163,7 @@ const nextDay = (iso: string) =>
   new Date(Date.parse(`${iso}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const DEFAULT_MINUTES = 45;
 
+/** What `buildIcs` needs besides the entries. */
 export interface IcsOptions {
   now: number;
   /** Spoiler shield on: the summary has no episode title (ADR 0019). */

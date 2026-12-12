@@ -1,3 +1,4 @@
+// The notifications list, grouped by when they arrived.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

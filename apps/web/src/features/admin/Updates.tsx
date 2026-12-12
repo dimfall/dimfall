@@ -1,3 +1,4 @@
+// Manage: the update check and how to update (ADR 0011).
 import { REPOSITORY, repositoryKnown } from "@dimfall/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";

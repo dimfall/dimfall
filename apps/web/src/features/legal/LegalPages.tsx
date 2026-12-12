@@ -1,3 +1,4 @@
+// The privacy and terms pages, filled from the operator's details.
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { api, unwrap } from "../../app/api.ts";
@@ -7,6 +8,7 @@ import { ErrorState } from "../../ui/ErrorState.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { AuthPage, linkClass } from "../setup/AuthPage.tsx";
 
+/** The operator's legal details and the public-comments switch. */
 export const useLegal = () =>
   useQuery({
     queryKey: ["legal"],

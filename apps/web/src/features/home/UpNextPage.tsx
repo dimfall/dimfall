@@ -1,3 +1,4 @@
+// The Up Next screen: Continue, New episodes and Start watching.
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";

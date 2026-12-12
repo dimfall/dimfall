@@ -1,3 +1,4 @@
+// The Settings screen.
 import { setSwitchPin, signOut } from "@dimfall/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";

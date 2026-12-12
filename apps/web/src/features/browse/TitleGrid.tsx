@@ -1,3 +1,4 @@
+// A grid of title posters with the quick-add chip on each.
 import { Link } from "@tanstack/react-router";
 import { Check, CheckCircle2, Eye, Hourglass, Plus, Server } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -9,6 +10,7 @@ import { useLibrary } from "../tracking/queries.ts";
 import { useStatusChange } from "../tracking/useStatus.ts";
 import { useServerLabel } from "./serverLabels.ts";
 
+/** One poster in a grid. */
 export interface GridItem {
   key: string;
   kind: "movie" | "tv";

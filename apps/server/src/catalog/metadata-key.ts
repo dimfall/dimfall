@@ -1,9 +1,12 @@
+// The admin's own TMDB key: check it against TMDB, store it encrypted, report where the key in use comes from.
+
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { z } from "zod";
 import type { Config } from "../config.ts";
 import { type CredentialSource, setTmdbCredential, tmdbCredential } from "./credential.ts";
 import { createTmdb, TmdbAuthError } from "./tmdb.ts";
 
+/** TMDB refused the key an admin tried to save. */
 export class MetadataKeyRejected extends Error {}
 
 /**

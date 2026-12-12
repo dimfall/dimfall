@@ -1,3 +1,4 @@
+// The import screen: choose a source, read the file in the browser, match and record it.
 import {
   applyMatches,
   csvPreview,

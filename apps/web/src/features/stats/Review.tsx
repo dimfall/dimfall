@@ -1,3 +1,4 @@
+// The year in review and month recap as story cards.
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Film, Link2, Pause, Play, Share2, User, X } from "lucide-react";
 import {

@@ -1,3 +1,4 @@
+// The Library screen: my titles by status, and the switch to the diary.
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { BarChart3, LayoutGrid, List, ListChecks } from "lucide-react";
 import { useState } from "react";
@@ -30,6 +31,7 @@ const ORDER = ["watching", "up_to_date", "want", "paused", "stopped", "completed
 const headerLink =
   "inline-flex min-h-[var(--size-tap)] min-w-[var(--size-tap)] items-center justify-center gap-2 rounded-full border border-hairline bg-raised px-3 t-label text-ink outline-hidden hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-accent sm:px-4";
 
+/** The Library screen. */
 export function LibraryPage() {
   // Titles or Watched is in the address, so going back from a title lands on the same side.
   const navigate = useNavigate();

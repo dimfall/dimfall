@@ -21,6 +21,7 @@ export function pendingMigrations(db: DatabaseSync, folder: string): string[] {
   return local.filter((name) => !applied.has(name));
 }
 
+/** A database and the folder of migrations it is migrated from. */
 export interface MigrationTarget {
   client: DatabaseSync;
   db: NodeSQLiteDatabase;

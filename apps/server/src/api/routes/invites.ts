@@ -8,6 +8,8 @@ import { type Deps, problemResponse, type Router, requireAdmin } from "../env.ts
 import { ApiError } from "../errors.ts";
 import { accountSchema } from "./setup.ts";
 
+/** Invite links: creating, listing and revoking them, and looking one up by token. */
+
 const DAY = 86_400_000;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const iso = (ms: number) => new Date(ms).toISOString();

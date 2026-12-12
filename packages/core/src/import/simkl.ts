@@ -87,6 +87,7 @@ const imdbId = (v: string | number | null | undefined) =>
 const when = (s: string | null | undefined) => (s ? parseMoment(s) : null);
 const iso = (ms: number | null) => new Date(ms ?? 0).toISOString();
 
+/** Reads the Simkl backup into lookups, viewings, ratings and the watchlist. */
 export function parseSimkl(files: { name: string; json: unknown }[]): PendingResult {
   const out = emptyPending();
   const looked = new Map<string, Lookup>();

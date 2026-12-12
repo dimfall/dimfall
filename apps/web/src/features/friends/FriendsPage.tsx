@@ -1,3 +1,4 @@
+// Friends: requests, invite links, finding people and the friend list.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -279,6 +280,7 @@ function Feed() {
   );
 }
 
+/** Friends: the list, requests and the ways to add people. */
 export function FriendsPage() {
   const q = useFriends();
   const actions = useFriendActions();

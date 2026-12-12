@@ -3,6 +3,7 @@
  * into rows (day, hour and weekday in the person's time zone), this adds them up.
  */
 
+/** One viewing, as `summarize` reads it. */
 export interface StatRow {
   /** ISO date in the person's time zone. */
   day: string;
@@ -35,6 +36,7 @@ export interface StatRow {
   directors?: string[];
 }
 
+/** An actor, director or creator. */
 export interface StatPerson {
   id: number;
   name: string;
@@ -48,6 +50,7 @@ export interface RatingRow {
   stars: number;
 }
 
+/** The numbers `summarize` returns. */
 export interface Stats {
   /** Years that have viewings, newest first. */
   years: number[];

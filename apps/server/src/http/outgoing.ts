@@ -24,6 +24,7 @@ export interface OutgoingPolicy {
   allowPrivate?: boolean;
 }
 
+/** A request refused by the outgoing-URL policy. */
 export class OutgoingBlocked extends Error {}
 
 const always = new BlockList();
@@ -93,6 +94,7 @@ export function checkUrl(raw: string): URL {
   return url;
 }
 
+/** The status and body of an outgoing request. */
 export interface OutgoingResponse {
   status: number;
   text: string;

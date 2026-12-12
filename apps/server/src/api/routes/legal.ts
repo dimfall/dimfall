@@ -2,6 +2,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { legalDetails, setSetting } from "../../settings.ts";
 import { type Deps, problemResponse, type Router, requireAdmin } from "../env.ts";
 
+/** The privacy and terms texts of the instance. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 
 const KEY = "legal";

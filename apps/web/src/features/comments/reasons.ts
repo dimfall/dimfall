@@ -1,6 +1,9 @@
+// The reason codes for reporting a comment, and their words.
 import { m } from "../../i18n.ts";
 
+/** The reasons a comment can be reported for. */
 export const REASONS = ["spam", "abuse", "spoiler", "illegal", "other"] as const;
+/** One of the report reasons. */
 export type Reason = (typeof REASONS)[number];
 
 /** The words for a report or moderation reason code (ADR 0022). */

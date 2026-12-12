@@ -1,3 +1,4 @@
+// The hint beside the file imports that points to linking a media server.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { api, unwrap } from "../../app/api.ts";

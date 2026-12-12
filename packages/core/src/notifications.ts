@@ -3,9 +3,12 @@
  * as aired, and when a notification is due under a person's timing. Pure: no clocks, no text.
  */
 
+/** What an aired episode means to the person: more of a running show, a new season or a return. */
 export type NotificationKind = "new_episode" | "new_season" | "returning";
+/** Every kind, for settings screens. */
 export const NOTIFICATION_KINDS: NotificationKind[] = ["new_episode", "new_season", "returning"];
 
+/** When a person wants to hear about it, or never. */
 export type Timing = "instant" | "time_of_day" | "digest" | "off";
 
 const DAY = 86_400_000;
@@ -134,6 +137,7 @@ export function nextDelivery(
   return wallTimeToUtc(tomorrow, time, timeZone);
 }
 
+/** What `dueAnnouncements` needs to know about one series. */
 export interface AnnounceInput {
   episodes: {
     id: number;

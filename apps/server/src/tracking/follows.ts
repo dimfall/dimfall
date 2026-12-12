@@ -1,3 +1,5 @@
+// Following people: the list, and the check that announces their new titles.
+
 import { and, asc, eq } from "drizzle-orm";
 import type { People, PersonCredit } from "../catalog/people.ts";
 import type { Databases } from "../db/open.ts";
@@ -11,6 +13,7 @@ const DAY = 86_400_000;
 /** Titles that came out long ago are not news, however late TMDB adds them. */
 const RECENT_DAYS = 60;
 
+/** Following is refused; `code` says why. */
 export class FollowError extends Error {
   readonly code: "too_many";
   constructor() {

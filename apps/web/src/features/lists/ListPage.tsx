@@ -1,3 +1,4 @@
+// One list: its titles, ordering by drag, sharing and a public link.
 import { useNavigate } from "@tanstack/react-router";
 import { Check, GripVertical, Users, X } from "lucide-react";
 import { useRef, useState } from "react";

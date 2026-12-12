@@ -33,11 +33,13 @@ export function recentTitles(): RecentTitle[] {
   }
 }
 
+/** Puts a title first in the recent list. */
 export function rememberTitle(t: RecentTitle): void {
   const list = [t, ...recentTitles().filter((x) => x.key !== t.key)].slice(0, MAX);
   storage.set(KEY, JSON.stringify(list));
 }
 
+/** Empties the recent list. */
 export function forgetRecentTitles(): void {
   storage.set(KEY, "[]");
 }

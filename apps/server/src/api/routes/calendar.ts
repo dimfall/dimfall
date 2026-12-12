@@ -4,6 +4,8 @@ import { TrackingError } from "../../tracking/errors.ts";
 import { type Deps, problemResponse, type Router, requireUser } from "../env.ts";
 import { ApiError } from "../errors.ts";
 
+/** The calendar of upcoming episodes and releases, and the private iCal feed. */
+
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const auth = { 401: problemResponse("Not signed in") };
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());

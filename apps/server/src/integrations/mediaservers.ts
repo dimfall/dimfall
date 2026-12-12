@@ -1,3 +1,10 @@
+// Jellyfin, Emby and Plex: one large module, everything inside `createMediaServers`.
+// Outside it: the answer schemas, request helpers and Plex account links. Inside it, in file order:
+// requests and server and link management; reading history (played items, the Playback Reporting
+// log, matching to titles); recording viewings and the unmatched queue; Tautulli and Jellystat
+// settings and re-imports; the five-minute poll; Plex PIN and name sign-in; Now playing; the
+// webhook; and write-back of marks to the server.
+
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   applyMatches,
@@ -84,8 +91,12 @@ import {
   tautulliUsers,
 } from "./tautulli.ts";
 
+/** The media server products we connect to. */
 export type MediaKind = "jellyfin" | "emby" | "plex";
 
+/**
+ * A refused or failed media server call; `code` becomes the problem code of the API answer.
+ */
 export class MediaFail extends Error {
   readonly code:
     | "not_found"
@@ -184,6 +195,7 @@ const item = z.object({
     })
     .nullish(),
 });
+/** A Jellyfin plugin list, to see whether Playback Reporting is installed. */
 export const installedPlugins = z.array(
   z.object({ Id: z.string(), Status: z.union([z.string(), z.number()]).nullish() }),
 );
@@ -278,6 +290,7 @@ const ids = (r: RawItem["ProviderIds"]) =>
 const playedAt = (r: RawItem | undefined) =>
   r?.UserData?.LastPlayedDate ? Date.parse(r.UserData.LastPlayedDate) : Number.NaN;
 
+/** Maps a server's item to a film or episode; null for anything else. */
 export function toMediaItem(r: RawItem): MediaItem | null {
   if (r.Type !== "Movie" && r.Type !== "Episode") return null;
   const last = r.UserData?.LastPlayedDate ? Date.parse(r.UserData.LastPlayedDate) : Number.NaN;
@@ -307,6 +320,7 @@ export function toMediaItem(r: RawItem): MediaItem | null {
  * server's own history; its ID there, or null for any other link.
  */
 const ACCOUNT = "account:";
+/** The Plex account ID of an `account:` link, or null for any other link. */
 export const plexAccountOf = (remoteUserId: string) =>
   remoteUserId.startsWith(ACCOUNT) ? remoteUserId.slice(ACCOUNT.length) : null;
 /** Whether write back (and On Deck) can work for a link: not for an account without its own token. */
@@ -317,17 +331,6 @@ const chunks = <T>(list: T[], size: number) =>
     list.slice(i * size, (i + 1) * size),
   );
 
-/**
- * Jellyfin, Emby and Plex (phase 5, ADR 0006, ADR 0007, ADR 0008), self-hosted only: the
- * admin connects a server and links each person to their user there, or people link themselves:
- * on Jellyfin and Emby by signing in there once, on Plex with Plex's PIN sign-in (the admin can
- * link someone to the owner, or to any account on the server by its ID). Their history comes in once (one dated
- * viewing per item, the rest of its play count undated; on Plex with Tautulli, its complete
- * dated history instead), and a poll every five minutes picks
- * up what was played since, asking only for user data saved after its cursor. Nothing has to be
- * set up in Jellyfin. Items that cannot be matched wait in a queue with their exact viewings.
- * Every call goes out under the outgoing policy (engineering §7.2); the key is sealed.
- */
 /** What one import-again run collects, to reconcile the link afterwards. */
 interface ImportTrace {
   /** IDs of the viewings the run produced (added, already there, or deleted by the person). */
@@ -356,6 +359,17 @@ const reimportReport = z.object({
   incomplete: z.boolean().default(false),
 });
 
+/**
+ * Jellyfin, Emby and Plex (phase 5, ADR 0006, ADR 0007, ADR 0008), self-hosted only: the
+ * admin connects a server and links each person to their user there, or people link themselves:
+ * on Jellyfin and Emby by signing in there once, on Plex with Plex's PIN sign-in (the admin can
+ * link someone to the owner, or to any account on the server by its ID). Their history comes in once (one dated
+ * viewing per item, the rest of its play count undated; on Plex with Tautulli, its complete
+ * dated history instead), and a poll every five minutes picks
+ * up what was played since, asking only for user data saved after its cursor. Nothing has to be
+ * set up in Jellyfin. Items that cannot be matched wait in a queue with their exact viewings.
+ * Every call goes out under the outgoing policy (engineering §7.2); the key is sealed.
+ */
 export function createMediaServers(o: {
   dbs: Databases;
   config: Config;
@@ -2517,10 +2531,6 @@ export function createMediaServers(o: {
     return { server: s, remote };
   }
 
-  /**
-   * Every server for the person: Plex ones they can link to themselves, Jellyfin and Emby ones they
-   * can sign in to (ADR 0007), and for each whether they are linked and write back.
-   */
   /** What the last import again did, for the person's own card. */
   function reportOf(userId: string, serverId: string) {
     const raw = linkOf(serverId, userId)?.lastReimport;
@@ -2532,6 +2542,10 @@ export function createMediaServers(o: {
     }
   }
 
+  /**
+   * Every server for the person: Plex ones they can link to themselves, Jellyfin and Emby ones they
+   * can sign in to (ADR 0007), and for each whether they are linked and write back.
+   */
   function mine(userId: string) {
     return list().map((s) => {
       const l = s.links.find((x) => x.userId === userId);

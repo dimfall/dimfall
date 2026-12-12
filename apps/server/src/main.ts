@@ -60,6 +60,7 @@ export function findMigrationsDir(base: string | URL = import.meta.url): string 
   return found;
 }
 
+/** Test hooks for `start`; production uses the defaults. */
 export interface StartOptions {
   migrationsDir?: string;
   /** Tests: where account e-mails go instead of SMTP. */
@@ -90,7 +91,6 @@ const IMPORT_SPACING_MS = 500;
  * Start-up order: data dir and its lock, key, databases, migrations (with pre-update backup),
  * job loop.
  */
-
 export async function start(config: Config, opts: StartOptions = {}) {
   const now = opts.now ?? Date.now;
   const migrationsDir = opts.migrationsDir ?? findMigrationsDir();

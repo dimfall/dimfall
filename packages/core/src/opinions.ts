@@ -11,6 +11,7 @@ export type OpinionTarget =
   | `season:${number}:${number}`
   | `episode:${number}`;
 
+/** An opinion target taken apart; a season also carries its number. */
 export type ParsedTarget =
   | { kind: "movie" | "tv" | "episode"; id: number }
   | { kind: "season"; id: number; season: number };
@@ -19,11 +20,13 @@ const ID = "[1-9]\\d{0,9}";
 // Season numbers in their one written form (no leading zeros), so a season has one row.
 const TARGET = new RegExp(`^(?:(?:movie|tv|episode):${ID}|season:${ID}:(?:0|[1-9]\\d{0,2}))$`);
 
+/** Accepts a well-formed opinion target and types it as one. */
 export const opinionTargetSchema = /* @__PURE__ */ z
   .string()
   .regex(TARGET, "A target looks like movie:603, tv:1399, season:1399:2 or episode:63056")
   .transform((s) => s as OpinionTarget);
 
+/** Splits a valid target into its kind and ID (and season). */
 export function parseTarget(target: string): ParsedTarget {
   const [kind, id, season] = target.split(":") as [ParsedTarget["kind"], string, string?];
   if (kind === "season") return { kind, id: Number(id), season: Number(season) };
@@ -51,6 +54,7 @@ export const REACTIONS = [
 ] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
+/** The things a person can say about a target. */
 export type OpinionField = "rating" | "reaction" | "review" | "character";
 
 /**
@@ -67,6 +71,7 @@ export function allowsField(target: string, field: OpinionField): boolean {
 /** 5 stars with half steps: 0.5 to 5 (2026-10-07). */
 export const isHalfStar = (n: number) =>
   Number.isFinite(n) && n >= 0.5 && n <= 5 && n * 2 === Math.round(n * 2);
+/** Stars to the stored half-star count. */
 export const toHalves = (stars: number) => Math.round(stars * 2);
 export const fromHalves = (halves: number) => halves / 2;
 
@@ -94,6 +99,7 @@ export interface OpinionFields {
   characterAt: number | null;
 }
 
+/** A change to one target: only the fields that are present change. */
 export interface OpinionInput {
   /** When the change was made, already corrected for the device clock (`changeTime`). */
   at: number;

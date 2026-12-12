@@ -6,6 +6,8 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { createLog } from "./log.ts";
 import { findMigrationsDir, start } from "./main.ts";
 
+/** Entry point: runs the CLI commands (`rebuild-derived`, `reset-admin`, `restore`) or starts the server. */
+
 const command = process.argv[2];
 
 try {

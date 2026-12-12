@@ -14,10 +14,12 @@ export function normalizeSetupCode(input: string): string {
   return input.toUpperCase().replace(/[\s-]/g, "");
 }
 
+/** The stored form of a setup code. */
 export function hashSetupCode(code: string): string {
   return createHash("sha256").update(normalizeSetupCode(code)).digest("hex");
 }
 
+/** Compares a typed code with the stored hash in constant time. */
 export function verifySetupCode(input: string, storedHash: string): boolean {
   const a = Buffer.from(hashSetupCode(input), "hex");
   const b = Buffer.from(storedHash, "hex");

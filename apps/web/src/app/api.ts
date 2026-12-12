@@ -37,6 +37,7 @@ export function problemStatus(error: unknown): number | undefined {
   return error instanceof ApiProblem ? error.status : undefined;
 }
 
+/** The machine-readable `code` of an API problem, or of any error object that carries one. */
 export function problemCode(error: unknown): string | undefined {
   if (error instanceof ApiProblem) return error.code;
   return typeof error === "object" && error !== null && "code" in error
