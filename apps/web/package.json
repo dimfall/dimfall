@@ -37,7 +37,7 @@
     "@inlang/paraglide-js": "2.29.0",
     "@inlang/plugin-message-format": "^4.5.4",
     "@tailwindcss/vite": "4.3.3",
-    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",
     "@types/react": "19.3.0",
