@@ -27,7 +27,7 @@
   "devDependencies": {
     "@types/node": "24.19.2",
     "@types/nodemailer": "^8.0.2",
-    "auth": "1.7.29",
+    "auth": "1.7.30",
     "drizzle-kit": "1.0.0-rc.6"
   }
 }

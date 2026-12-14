@@ -12,8 +12,8 @@
     "@astrojs/starlight": "0.43.2",
     "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@fontsource/atkinson-hyperlegible-next": "5.3.0",
-    "astro": "7.4.13",
+    "astro": "7.4.14",
     "starlight-links-validator": "0.27.1",
-    "starlight-openapi": "0.27.1"
+    "starlight-openapi": "0.27.2"
   }
 }
