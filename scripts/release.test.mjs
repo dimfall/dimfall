@@ -155,4 +155,12 @@ describe("pinInstaller", () => {
     assert.match(out, /v1\.0\.0-beta\.6\/SHA256SUMS/);
     assert.match(out, /v1\.3\.0-beta\.1\/dimfall\.tar\.gz/);
   });
+
+  test("keeps the owner and repository it finds", () => {
+    const out = pinInstaller(
+      "https://github.com/someone/fork/releases/download/v1.0.0-beta.5/proxmox.sh",
+      "1.0.0-beta.6",
+    );
+    assert.equal(out, "https://github.com/someone/fork/releases/download/v1.0.0-beta.6/proxmox.sh");
+  });
 });

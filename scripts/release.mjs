@@ -157,9 +157,10 @@ export const PINNED_FILES = [
  * code from the main branch as root on their host. Run before the public sync of each release.
  */
 export function pinInstaller(text, version) {
+  // Any owner and repository: the public copy fills in dimfall/dimfall, so the pattern cannot name it.
   return text.replace(
-    /https:\/\/github\.com\/OWNER\/REPO\/releases\/download\/v[^/\s]+\/(proxmox\.sh|SHA256SUMS)/g,
-    (_, file) => `https://github.com/dimfall/dimfall/releases/download/v${version}/${file}`,
+    /(https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/releases\/download\/)v[^/\s]+\/(proxmox\.sh|SHA256SUMS)/g,
+    (_, base, file) => `${base}v${version}/${file}`,
   );
 }
 
