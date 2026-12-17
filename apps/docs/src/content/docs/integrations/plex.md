@@ -56,8 +56,10 @@ Tautulli is down, the history comes from Plex alone and the Tautulli status says
 
 After an update changes how a history is read, viewings already imported stay as they were. On
 your server card in Settings choose **Import my history again** (an admin can do it for anyone in
-Manage, **Import again**). The whole history is read again with the current rules: viewings from
-this server that it no longer gives are removed, missing ones are added, the rest stays. Viewings
+Manage, **Import again**). The whole history is read again with the current rules: missing viewings
+are added and the rest stays. Viewings the server no longer shows as watched are kept, because
+a replaced file can make an item look unplayed. To clean up an earlier import, tick **Also remove
+what the server no longer shows as watched** first, and those are removed too. Viewings
 you added yourself, from files or from another server stay, and one you deleted stays deleted. The
 unmatched queue for that person is rebuilt. With Tautulli set up, plays are added and dated but nothing is removed. Running it twice changes nothing the second time.
 

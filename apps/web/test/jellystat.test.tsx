@@ -137,9 +137,7 @@ describe("Jellystat on a Jellyfin server", () => {
     );
     // Nothing is sent before it is confirmed, and cancelling sends nothing.
     expect(sent).toEqual([]);
-    expect(
-      screen.getByText(/viewings no longer found are removed, ones added by hand stay/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/anything new is added; nothing is removed/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(sent).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Import history from Jellystat again" }));

@@ -233,6 +233,18 @@ describe("changing the date of viewings", () => {
     await core.stop();
   });
 
+  test("the head cursor holds no rows and sees only what changes after it", async () => {
+    const { me, core } = await seeded();
+    const head = (await me.get("/sync?head=true")).body;
+    expect(head).toMatchObject({ events: [], titles: [], opinions: [], more: false });
+    expect((await me.get(`/sync?cursor=${head.nextCursor}`)).body.events).toEqual([]);
+    const row = (await me.get("/diary")).body.items[1];
+    await me.patch("/events", { ids: row.eventIds, watchedAt: null, precision: "unknown" });
+    const later = (await me.get(`/sync?cursor=${head.nextCursor}`)).body;
+    expect(later.events.map((e: { id: string }) => e.id)).toEqual(row.eventIds);
+    await core.stop();
+  });
+
   test("not someone else's, not the future, not a wrong pair of fields", async () => {
     const { me, addFriend, core } = await seeded();
     const sam = await addFriend("sam");

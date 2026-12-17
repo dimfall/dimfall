@@ -32,7 +32,15 @@ const mine = (id: number, status: number, kind: "movie" | "tv", media: number, a
  */
 function fakeServers(
   calls: Call[],
-  library: { seerr7001: number; film?: number; down?: boolean } = { seerr7001: 3 },
+  library: {
+    seerr7001: number;
+    film?: number;
+    down?: boolean;
+    /** The ID Seerr gives a new request (POST /api/v1/request). */
+    nextId?: number;
+    /** GET /api/v1/request/{id}: a request's state and its media's, by request ID. */
+    byId?: Record<number, { status: number; media: number }>;
+  } = { seerr7001: 3 },
 ) {
   return async (
     url: string,
@@ -57,6 +65,16 @@ function fakeServers(
         results: [
           { id: 7, email: "rowan@example.test", displayName: "Rowan" },
           { id: 8, email: "x@y.test", displayName: "Sam Seerr" },
+          // Imported from Jellyfin: the e-mail field holds the Jellyfin user name.
+          {
+            id: 9,
+            email: "rowan",
+            displayName: "rowan",
+            jellyfinUsername: "rowan",
+            jellyfinUserId: "5f3c0b5e8a1d4c2b9e7f6a4d3c2b1a09",
+          },
+          // Imported from Plex: plexId is the plex.tv account ID.
+          { id: 10, email: "", displayName: "rowanplex", plexId: 4242, plexUsername: "rowanplex" },
         ],
       });
     }
@@ -84,10 +102,23 @@ function fakeServers(
         },
       });
     }
-    if (path === "/api/v1/request" && method === "POST") return ok({ id: 1 }, 201);
+    if (path === "/api/v1/request" && method === "POST")
+      return ok({ id: library.nextId ?? 1, status: 1 }, 201);
+    const one = /^\/api\/v1\/request\/(\d+)$/.exec(u.pathname);
+    if (one && method === "GET") {
+      const r = library.byId?.[Number(one[1])];
+      if (!r) return { status: 404, text: JSON.stringify({ message: "Request not found." }) };
+      return ok(mine(Number(one[1]), r.status, "movie", r.media, "2026-11-05T10:00:00.000Z"));
+    }
     if (u.pathname === "/api/v1/request" && method === "GET") {
       const by = u.searchParams.get("requestedBy");
       const filter = u.searchParams.get("filter");
+      if ((by === "9" || by === "10") && filter === "all") {
+        return ok({
+          pageInfo: { pages: 1, results: 1 },
+          results: [mine(Number(by) * 10, 2, "movie", 3, "2026-11-04T10:00:00.000Z")],
+        });
+      }
       if (by === "7" && filter === "all") {
         return ok({
           pageInfo: { pages: 1, results: 4 },
@@ -156,6 +187,21 @@ const verify = (t: Awaited<ReturnType<typeof boot>>, verified = true) =>
     )
     .run();
 const seerr = { url: "https://seerr.lan", apiKey: "good-key-123" };
+/** Links rowan to a user on a media server of this kind, as linking in Settings stores it. */
+const linkMe = (t: Awaited<ReturnType<typeof boot>>, kind: string, remoteUserId: string) => {
+  t.core.dbs.app
+    .prepare(
+      `INSERT INTO media_servers (id, kind, url, sealed, name, created_at)
+       VALUES ('s1', ?, 'http://media.lan', 'x', 'Home', 0)`,
+    )
+    .run(kind);
+  t.core.dbs.app
+    .prepare(
+      `INSERT INTO media_links (server_id, user_id, remote_user_id, remote_name, created_at)
+       SELECT 's1', id, ?, 'rowan', 0 FROM user WHERE username = 'rowan'`,
+    )
+    .run(remoteUserId);
+};
 
 describe("Seerr, Sonarr and Radarr", () => {
   test("only an admin connects them, and only a server that answers is kept; keys are never shown", async () => {
@@ -336,6 +382,71 @@ describe("Seerr, Sonarr and Radarr", () => {
     expect(down.body.items.map((i: { titleKey: string }) => i.titleKey)).toEqual(["movie:7001"]);
     expect((await t.me.get("/titles/tv:9001/server")).body.seerr).toBeNull();
     expect((await t.me.get("/server/requests/pending")).status).toBe(502);
+    await t.core.stop();
+  });
+
+  test("a Seerr account imported from Jellyfin, without an e-mail address, is found through my link", async () => {
+    const calls: Call[] = [];
+    const t = await boot(undefined, { channelSend: fakeServers(calls) });
+    verify(t, false);
+    await t.me.put("/integrations/seerr", seerr);
+    linkMe(t, "jellyfin", "5F3C0B5E-8A1D-4C2B-9E7F-6A4D3C2B1A09");
+    // Jellyfin's ID above has dashes and capitals; Seerr keeps it without (normalizeJellyfinGuid).
+    const r = (await t.me.get("/server/requests")).body;
+    expect(r.source).toBe("seerr");
+    expect(r.items.map((i: { id: number; status: string }) => [i.id, i.status])).toEqual([
+      [90, "approved"],
+    ]);
+    const made = await t.me.post("/titles/movie:7001/request", {});
+    expect(made.body.asOwnAccount).toBe(true);
+    expect(calls.filter((c) => c.url.endsWith("/api/v1/request")).at(-1)?.body).toEqual({
+      mediaType: "movie",
+      mediaId: 7001,
+      userId: 9,
+    });
+    await t.core.stop();
+  });
+
+  test("a Seerr account imported from Plex is found through my Plex link", async () => {
+    const calls: Call[] = [];
+    const t = await boot(undefined, { channelSend: fakeServers(calls) });
+    verify(t, false);
+    await t.me.put("/integrations/seerr", seerr);
+    linkMe(t, "plex", "account:4242");
+    const r = (await t.me.get("/server/requests")).body;
+    expect(r.source).toBe("seerr");
+    expect(r.items.map((i: { id: number }) => i.id)).toEqual([100]);
+    await t.core.stop();
+  });
+
+  test("without an account of my own, a request made here shows its state on Seerr", async () => {
+    const calls: Call[] = [];
+    const library = {
+      seerr7001: 3,
+      nextId: 31,
+      byId: { 31: { status: 2, media: 3 } } as Record<number, { status: number; media: number }>,
+    };
+    const t = await boot(undefined, { channelSend: fakeServers(calls, library) });
+    verify(t, false);
+    await t.me.put("/integrations/seerr", { ...seerr, shared: true });
+    await t.me.post("/titles/movie:7001/request", {});
+    const r = (await t.me.get("/server/requests")).body;
+    expect(r.source).toBe("local");
+    expect(r.items.map((i: { id: number; status: string }) => [i.id, i.status])).toEqual([
+      [31, "approved"],
+    ]);
+    expect(calls.some((c) => new URL(c.url).pathname === "/api/v1/request/31")).toBe(true);
+
+    library.byId[31] = { status: 5, media: 5 };
+    const done = (await t.me.get("/server/requests")).body;
+    expect(done.items.map((i: { status: string }) => i.status)).toEqual(["available"]);
+
+    // Seerr no longer knowing the request leaves what is known here.
+    delete library.byId[31];
+    const gone = (await t.me.get("/server/requests")).body;
+    expect(gone.items.map((i: { id: number | null; status: string }) => [i.id, i.status])).toEqual([
+      [null, "requested"],
+    ]);
     await t.core.stop();
   });
 

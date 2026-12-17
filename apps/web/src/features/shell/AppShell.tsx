@@ -38,6 +38,7 @@ import { QuickSearch } from "../browse/QuickSearch.tsx";
 import { useFriends } from "../friends/queries.ts";
 import { Bell } from "../notifications/Bell.tsx";
 import { useSession, useUpNext } from "../tracking/queries.ts";
+import { useServerChanges } from "../tracking/serverChanges.ts";
 import { BackButton } from "./BackButton.tsx";
 import { InsecureBanner } from "./InsecureBanner.tsx";
 import { InstallCard } from "./InstallCard.tsx";
@@ -301,6 +302,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
   // Any tap on a title, anywhere in the app, lets its poster grow into the title page.
   useEffect(() => watchTitleLinks(), []);
   useEffect(() => preloadScreens(), []);
+  // Viewings a media server, a webhook or an import added show up without a reload.
+  useServerChanges((session.data?.user as { id?: string } | undefined)?.id);
 
   const toggle = () => {
     const next = !collapsed;

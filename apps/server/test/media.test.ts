@@ -2080,7 +2080,7 @@ describe("Import again", () => {
     const missing = right[1] as string;
     s.t.core.dbs.app.prepare("DELETE FROM watch_events WHERE id = ?").run(missing);
 
-    const first = s.media().reimportLink(id, s.rowan);
+    const first = s.media().reimportLink(id, s.rowan, { removeMissing: true });
     await first.done;
     const after = rows(s, s.rowan);
     const state = (x: string) => after.find((r) => r.id === x);
@@ -2102,7 +2102,7 @@ describe("Import again", () => {
     });
 
     const settled = rows(s, s.rowan);
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     expect(rows(s, s.rowan)).toEqual(settled);
     expect(s.media().mine(s.rowan)[0]?.link?.reimport).toEqual({
       added: 0,
@@ -2119,12 +2119,26 @@ describe("Import again", () => {
     // A viewing of an episode this run produces nothing for (its item did not match, say).
     const keep = put(s, s.rowan, "jellyfin", id, 900_999);
     const dup = put(s, s.rowan, "jellyfin", id, 900_101);
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     const after = rows(s, s.rowan);
     expect(after.find((r) => r.id === keep)?.gone).toBeNull();
     expect(after.find((r) => r.id === dup)?.gone).not.toBeNull();
     const queue = (await s.t.me.get("/media-servers/unmatched")).body.items;
     expect(queue.map((q: { itemId: string }) => q.itemId).sort()).toEqual(["e9", "x1"]);
+    await s.t.core.stop();
+  });
+
+  test("a stored viewing the run no longer produces stays by default, and goes with removeMissing", async () => {
+    const s = await setup();
+    const id = await start(s);
+    // The server shows this episode as unplayed now (a replaced file, say); the viewing was kept.
+    const stale = put(s, s.rowan, "jellyfin", id, 900_101);
+    await s.media().reimportLink(id, s.rowan).done;
+    expect(rows(s, s.rowan).find((r) => r.id === stale)?.gone).toBeNull();
+    expect(s.media().mine(s.rowan)[0]?.link?.reimport).toMatchObject({ removed: 0 });
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
+    expect(rows(s, s.rowan).find((r) => r.id === stale)?.gone).not.toBeNull();
+    expect(s.media().mine(s.rowan)[0]?.link?.reimport).toMatchObject({ removed: 1 });
     await s.t.core.stop();
   });
 
@@ -2142,7 +2156,7 @@ describe("Import again", () => {
       http.all("https://api.themoviedb.org/*", () => HttpResponse.json({}, { status: 503 })),
     );
     const before = rows(s, s.rowan);
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     expect(rows(s, s.rowan).filter((r) => r.gone !== null)).toEqual(
       before.filter((r) => r.gone !== null),
     );
@@ -2184,7 +2198,7 @@ describe("Import again", () => {
     twoFolders(s);
     const id = await start(s);
     const dup = oldDuplicate(s, id);
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     const remembered = JSON.parse(
       (
         s.t.core.dbs.app
@@ -2201,7 +2215,7 @@ describe("Import again", () => {
     const id = await start(s);
     const rewatch = put(s, s.rowan, "jellyfin", id, 900_101, { at: Date.UTC(2026, 9, 5, 21) });
     const slot = put(s, s.rowan, "jellyfin", id, 900_101);
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     const after = rows(s, s.rowan);
     expect(after.find((r) => r.id === rewatch)?.gone).toBeNull();
     expect(after.find((r) => r.id === slot)?.gone).not.toBeNull();
@@ -2238,7 +2252,7 @@ describe("Import again", () => {
     s.t.core.dbs.app
       .prepare("UPDATE watch_events SET id = ? WHERE id = ?")
       .run(old, right[0] as string);
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     expect(live(s, s.rowan)).toEqual(right);
     expect(rows(s, s.rowan).find((r) => r.id === old)?.gone).not.toBeNull();
     await s.t.core.stop();
@@ -2386,7 +2400,7 @@ describe("bulk marks in the server", () => {
         Date.parse("2026-03-19T08:09:27Z"),
         id,
       );
-    await s.media().reimportLink(id, s.rowan).done;
+    await s.media().reimportLink(id, s.rowan, { removeMissing: true }).done;
     const alive = s.t.core.dbs.app
       .prepare(
         "SELECT title_key AS k, episode_id AS e, watched_at AS at, precision AS p FROM watch_events WHERE source = 'jellyfin' AND deleted_at IS NULL ORDER BY title_key, watched_at",

@@ -325,3 +325,22 @@ export function onPageHide(fn: () => void): () => void {
     window.removeEventListener("pagehide", fn);
   };
 }
+
+/** Whether the page can be seen now (true outside a browser). */
+export function pageVisible(): boolean {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
+/** Calls `fn` when the person comes back to the page: the tab or app shown again, or focused. */
+export function onPageShown(fn: () => void): () => void {
+  if (typeof document === "undefined") return () => {};
+  const shown = () => {
+    if (document.visibilityState !== "hidden") fn();
+  };
+  document.addEventListener("visibilitychange", shown);
+  window.addEventListener("focus", shown);
+  return () => {
+    document.removeEventListener("visibilitychange", shown);
+    window.removeEventListener("focus", shown);
+  };
+}

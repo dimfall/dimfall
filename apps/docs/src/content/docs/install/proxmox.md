@@ -15,15 +15,18 @@ container is unprivileged, with nesting on, as Debian 13's systemd needs.
 Run this in a shell **on the Proxmox host** (not in a container):
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh)"
+bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.6/proxmox.sh)"
 ```
 
-Until 1.0 the installer comes from the main branch, where CI tests it on every change, and it
-installs the newest beta; from 1.0 on, the command fetches it from the latest stable release. To
-read it before you run it:
+The command fetches the installer from a release (until 1.0 the newest beta, named in the
+command), the same file that release lists in its `SHA256SUMS` and signs with a build attestation. To check it and read it
+before you run it:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh
+curl -fsSLO https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.6/proxmox.sh
+curl -fsSLO https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.6/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+gh attestation verify proxmox.sh --repo dimfall/dimfall   # optional, needs the GitHub CLI
 less proxmox.sh
 bash proxmox.sh
 ```

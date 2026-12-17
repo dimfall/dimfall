@@ -88,7 +88,7 @@ repository). The add-ons work the same way, for example
 by changing the number; the releases list what changed:
 
 ```css
-@import url("https://cdn.jsdelivr.net/gh/dimfall/dimfall-jellyfin-theme@0.1.1/dist/dimfall.min.css");
+@import url("https://cdn.jsdelivr.net/gh/dimfall/dimfall-jellyfin-theme@0.1.2/dist/dimfall.min.css");
 ```
 
 Pin when you set your own `--df-…` colours: the newest line also follows a major version, which
@@ -129,7 +129,7 @@ their colours. There is one dark look, like Dimfall's.
 Everything takes its values from custom properties. Override them after the import line:
 
 ```css
-@import url("https://cdn.jsdelivr.net/gh/dimfall/dimfall-jellyfin-theme@0.1.1/dist/dimfall.min.css");
+@import url("https://cdn.jsdelivr.net/gh/dimfall/dimfall-jellyfin-theme@0.1.2/dist/dimfall.min.css");
 
 :root {
   --df-accent: #8fb4d9;
@@ -166,7 +166,7 @@ Optional, each one line after the theme:
 | `dist/addons/library-names.css` | Shows the libraries' names under their pictures on the home screen again, for pictures you made without the name in them (Jellyfin's own pictures have it, so the theme does not repeat it) |
 
 ```css
-@import url("https://cdn.jsdelivr.net/gh/dimfall/dimfall-jellyfin-theme@0.1.1/dist/addons/up-next.css");
+@import url("https://cdn.jsdelivr.net/gh/dimfall/dimfall-jellyfin-theme@0.1.2/dist/addons/up-next.css");
 ```
 
 ## Plugins

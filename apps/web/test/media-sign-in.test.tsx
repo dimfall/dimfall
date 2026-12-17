@@ -10,6 +10,7 @@ import { ToastProvider } from "../src/ui/Toast.tsx";
 const ID = "22222222-2222-4222-8222-222222222222";
 let linked = false;
 let sent: unknown[] = [];
+let reimportBodies: unknown[] = [];
 let reading = false;
 
 const view = () => ({
@@ -41,8 +42,9 @@ const server = setupServer(
     linked = true;
     return HttpResponse.json(view());
   }),
-  http.post("*/api/v1/me/media-servers/:id/reimport", () => {
+  http.post("*/api/v1/me/media-servers/:id/reimport", async ({ request }) => {
     sent.push("reimport");
+    reimportBodies.push(await request.json());
     reading = true;
     return HttpResponse.json(view());
   }),
@@ -56,6 +58,7 @@ beforeEach(() => {
   linked = false;
   reading = false;
   sent = [];
+  reimportBodies = [];
 });
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
@@ -162,6 +165,24 @@ describe("reading my history again", () => {
     expect(await screen.findByText("Bringing the history in…")).toBeInTheDocument();
     expect(sent).toEqual(["reimport"]);
     expect(screen.queryByRole("button", { name: "Import my history again" })).toBeNull();
+  });
+
+  test("removing what the server no longer shows is a checkbox, off unless ticked", async () => {
+    linked = true;
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole("button", { name: "Import my history again" }));
+    const box = screen.getByRole("checkbox", {
+      name: "Also remove what the server no longer shows as watched",
+    });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText("Only to clean up an earlier import.")).toBeInTheDocument();
+    await user.click(box);
+    await user.click(
+      within(screen.getByRole("alert")).getByRole("button", { name: "Import my history again" }),
+    );
+    await screen.findByText("Bringing the history in…");
+    expect(reimportBodies).toEqual([{ removeMissing: true }]);
   });
 
   test("pressed while the server is being read: a short message, nothing starts", async () => {

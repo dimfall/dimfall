@@ -7,6 +7,10 @@
 //   release/proxmox.sh                the installer, for the one-line install from a release
 //   release/SHA256SUMS                checksums of the three files above, for `sha256sum -c`
 //
+// The release directory also holds LICENSE, LICENSE-EXCEPTION.md and THIRD_PARTY_NOTICES.md (the
+// dependencies' licenses, which the bundle no longer carries), and server.mjs.LEGAL.txt with the
+// license comments esbuild found in the bundled code.
+//
 // The version is the root package.json's; the release workflow sets it from the tag first.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -14,6 +18,7 @@ import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { licenseList, notices } from "./third-party-notices.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -35,7 +40,7 @@ await build({
   target: "node24",
   minify: false,
   sourcemap: false,
-  legalComments: "none",
+  legalComments: "linked",
   // Some CommonJS dependencies call require() at run time.
   banner: {
     js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);',
@@ -43,6 +48,8 @@ await build({
   logLevel: "info",
 });
 
+for (const f of ["LICENSE", "LICENSE-EXCEPTION.md"]) copyFileSync(join(root, f), join(out, f));
+writeFileSync(join(out, "THIRD_PARTY_NOTICES.md"), notices(licenseList(root)));
 cpSync(join(root, "apps/server/migrations"), join(out, "migrations"), { recursive: true });
 cpSync(join(root, "apps/web/dist"), join(out, "web"), { recursive: true });
 writeFileSync(

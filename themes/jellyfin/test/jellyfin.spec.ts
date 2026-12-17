@@ -457,6 +457,13 @@ test.describe("desktop", () => {
     await page.locator(".videoOsdBottom .btnPause").click();
     await page.waitForFunction(() => document.querySelector("video")?.paused === true);
     await showControls();
+    // No header glass over the picture: it lit a wide film's black bars into pale bands. Jellyfin
+    // 12.4 can keep a second header in the page, so every one is checked.
+    const glass = await page
+      .locator(".skinHeader.osdHeader")
+      .evaluateAll((ns) => ns.map((n) => getComputedStyle(n, "::before").backdropFilter));
+    expect(glass.length).toBeGreaterThan(0);
+    for (const g of glass) expect(g).toBe("none");
     const seek = page
       .locator(".videoOsdBottom .mdl-slider-background-lower")
       .filter({ visible: true })

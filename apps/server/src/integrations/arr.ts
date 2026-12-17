@@ -5,11 +5,12 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Config } from "../config.ts";
 import type { Databases } from "../db/open.ts";
-import { serverRequests, user } from "../db/schema/app.ts";
+import { mediaLinks, mediaServers, serverRequests, user } from "../db/schema/app.ts";
 import { titles } from "../db/schema/catalog.ts";
 import { checkUrl, OutgoingBlocked, type OutgoingPolicy, outgoing } from "../http/outgoing.ts";
 import { decrypt, encrypt } from "../secret-key.ts";
 import { deleteSetting, getSetting, setSetting } from "../settings.ts";
+import { plexAccountOf } from "./mediaservers.ts";
 
 /** The servers we can connect to. */
 export type ArrKind = "seerr" | "sonarr" | "radarr";
@@ -115,31 +116,63 @@ const seerrDetails = z.object({
     .nullish(),
 });
 
+/** A MediaRequest, the parts read here (GET /api/v1/request/{id}, and each one in the list). */
+const seerrRequest = z.object({
+  id: z.number(),
+  status: z.number(),
+  type: z.string().nullish(),
+  createdAt: z.string().nullish(),
+  media: z
+    .object({
+      tmdbId: z.number().nullish(),
+      mediaType: z.string().nullish(),
+      status: z.number().nullish(),
+    })
+    .nullish(),
+  seasons: z.array(z.object({ seasonNumber: z.number() })).nullish(),
+  requestedBy: z.object({ displayName: z.string().nullish() }).nullish(),
+});
+
 /** GET /api/v1/request: a page of MediaRequest. */
-const seerrRequests = z.object({
+const seerrRequests = z.object({ results: z.array(seerrRequest).nullish() });
+
+/** A request's state as shown here, from Seerr's request state and its media's. */
+function requestStatus(q: z.infer<typeof seerrRequest>): RequestItem["status"] {
+  if (q.status === REQUEST_PENDING) return "pending";
+  if (q.status === REQUEST_DECLINED) return "declined";
+  if (q.status === REQUEST_FAILED) return "failed";
+  if (q.status === REQUEST_COMPLETED || q.media?.status === 5) return "available";
+  return "approved";
+}
+
+const requestSeasons = (q: z.infer<typeof seerrRequest>) =>
+  (q.seasons ?? []).map((x) => x.seasonNumber).sort((a, b) => a - b);
+
+/**
+ * GET /api/v1/user: Seerr's users, the parts read here. `jellyfinUserId` is set for users from
+ * Jellyfin and Emby, `plexId` (the plex.tv account ID) for users from Plex; both are shown to an
+ * API key, which acts as Seerr's owner.
+ */
+const seerrUserList = z.object({
   results: z
     .array(
       z.object({
         id: z.number(),
-        status: z.number(),
-        type: z.string().nullish(),
-        createdAt: z.string().nullish(),
-        media: z
-          .object({
-            tmdbId: z.number().nullish(),
-            mediaType: z.string().nullish(),
-            status: z.number().nullish(),
-          })
-          .nullish(),
-        seasons: z.array(z.object({ seasonNumber: z.number() })).nullish(),
-        requestedBy: z.object({ displayName: z.string().nullish() }).nullish(),
+        email: z.string().nullish(),
+        jellyfinUserId: z.string().nullish(),
+        plexId: z.union([z.number(), z.string()]).nullish(),
       }),
     )
     .nullish(),
 });
 
+/** Jellyfin's user IDs with or without dashes, in any case, as one form (Seerr stores them so). */
+const guid = (id: string) => id.replaceAll("-", "").toLowerCase();
+
 /** How many requests a list shows (one page is enough for a person or a queue). */
 const REQUESTS_TAKE = 100;
+/** How many stored Seerr requests "My requests" looks up at the same time. */
+const SEERR_LOOKUPS_AT_ONCE = 5;
 
 const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
   const r = schema.safeParse(value);
@@ -200,7 +233,8 @@ export interface ServerStatus {
  * Seerr and see where it stands, and read from Sonarr or Radarr whether it is on the server or
  * downloading. The keys are sealed; every call goes out under the outgoing policy (engineering
  * §7.2). Seerr decides who may request what: requests go in as the person's own Seerr account when
- * it has the same confirmed e-mail address; as the key's owner only when the admin allows that.
+ * it has the same confirmed e-mail address or the media server account they linked here; as the
+ * key's owner only when the admin allows that.
  * Posters get labels from the servers' whole lists, and a request that reaches the server is
  * announced to whoever asked for it.
  */
@@ -218,7 +252,10 @@ export function createArr(o: {
     allowLoopback: o.config.ALLOW_LOOPBACK_URLS,
   };
   const cache = new Map<string, { at: number; value: ServerStatus }>();
-  let seerrUsers: { at: number; list: { id: number; email: string }[] } | null = null;
+  let seerrUsers: {
+    at: number;
+    list: { id: number; email: string; jellyfin: string | null; plex: string | null }[];
+  } | null = null;
   let index: { at: number; labels: Map<string, ServerLabel> } | null = null;
   let building: Promise<Map<string, ServerLabel>> | null = null;
 
@@ -339,8 +376,10 @@ export function createArr(o: {
   }
 
   /**
-   * The person's own Seerr account, matched by a confirmed e-mail address only: an address
-   * nobody confirmed could be someone else's (a Seerr admin's, say).
+   * The person's own Seerr account: first by a confirmed e-mail address (an address nobody
+   * confirmed could be someone else's, a Seerr admin's, say), then by the media server account
+   * they linked here, which Seerr knows for the users it took from Jellyfin, Emby or Plex. Seerr
+   * accounts made from Jellyfin usually have no e-mail address, or another one.
    */
   async function seerrUserFor(userId: string): Promise<number | undefined> {
     const me = app
@@ -348,20 +387,40 @@ export function createArr(o: {
       .from(user)
       .where(eq(user.id, userId))
       .get();
-    if (!me?.verified) return undefined;
+    if (!me) return undefined;
+    const links = app
+      .select({ kind: mediaServers.kind, remote: mediaLinks.remoteUserId })
+      .from(mediaLinks)
+      .innerJoin(mediaServers, eq(mediaServers.id, mediaLinks.serverId))
+      .where(eq(mediaLinks.userId, userId))
+      .all();
+    if (!me.verified && links.length === 0) return undefined;
     if (!seerrUsers || o.now() - seerrUsers.at > USERS_TTL_MS) {
-      const r = await call<{
-        results: { id: number; email?: string; username?: string; displayName?: string }[];
-      }>("seerr", "/api/v1/user?take=1000");
+      const r = parse(seerrUserList, await call("seerr", "/api/v1/user?take=1000"));
       seerrUsers = {
         at: o.now(),
-        list: (r?.results ?? []).map((u) => ({ id: u.id, email: (u.email ?? "").toLowerCase() })),
+        list: (r.results ?? []).map((u) => ({
+          id: u.id,
+          email: (u.email ?? "").toLowerCase(),
+          jellyfin: u.jellyfinUserId ? guid(u.jellyfinUserId) : null,
+          plex: u.plexId != null && u.plexId !== "" ? String(u.plexId) : null,
+        })),
       };
     }
-    // Only the e-mail address is trusted to say two accounts are the same person; a matching
-    // name could be someone else.
+    const list = seerrUsers.list;
+    // Only the e-mail address or a linked account is trusted to say two accounts are the same
+    // person; a matching name could be someone else.
     const email = me.email.toLowerCase();
-    return seerrUsers.list.find((u) => u.email && u.email === email)?.id;
+    const byEmail = me.verified ? list.find((u) => u.email && u.email === email) : undefined;
+    if (byEmail) return byEmail.id;
+    for (const l of links) {
+      const found =
+        l.kind === "plex"
+          ? list.find((u) => u.plex !== null && u.plex === (plexAccountOf(l.remote) ?? l.remote))
+          : list.find((u) => u.jellyfin !== null && u.jellyfin === guid(l.remote));
+      if (found) return found.id;
+    }
+    return undefined;
   }
 
   const ids = (titleKey: string) => {
@@ -449,9 +508,12 @@ export function createArr(o: {
     // Without a Seerr account of their own, a request would go in as the key's owner (often the
     // Seerr admin: approved at once, no quota). Only when the admin allows it.
     if (seerrUser === undefined && conn("seerr")?.shared !== true) {
-      throw new ArrFail("no_account", "No Seerr account with your confirmed e-mail address");
+      throw new ArrFail(
+        "no_account",
+        "No Seerr account with your confirmed e-mail address or linked media server account",
+      );
     }
-    await call("seerr", "/api/v1/request", {
+    const made = await call("seerr", "/api/v1/request", {
       method: "POST",
       body: {
         mediaType: t.kind,
@@ -461,12 +523,23 @@ export function createArr(o: {
       },
     });
     cache.delete(titleKey);
-    // Remembered so the person hears when it is there (once; a second request changes nothing).
-    app
-      .insert(serverRequests)
-      .values({ userId, titleKey, requestedAt: o.now() })
-      .onConflictDoNothing()
-      .run();
+    const seerrRequestId = z.object({ id: z.number().int() }).safeParse(made).data?.id ?? null;
+    // Remembered so the person hears when it is there (once; a second request changes nothing
+    // but which Seerr request is asked about).
+    const row = app.insert(serverRequests).values({
+      userId,
+      titleKey,
+      requestedAt: o.now(),
+      seerrRequestId,
+    });
+    if (seerrRequestId === null) row.onConflictDoNothing().run();
+    else
+      row
+        .onConflictDoUpdate({
+          target: [serverRequests.userId, serverRequests.titleKey],
+          set: { seerrRequestId },
+        })
+        .run();
     return { asOwnAccount: seerrUser !== undefined, status: await status(titleKey) };
   }
 
@@ -480,25 +553,12 @@ export function createArr(o: {
       const kind = q.media?.mediaType ?? q.type;
       const tmdbId = q.media?.tmdbId;
       if ((kind !== "movie" && kind !== "tv") || !tmdbId) return [];
-      const status: RequestItem["status"] =
-        q.status === REQUEST_PENDING
-          ? "pending"
-          : q.status === REQUEST_DECLINED
-            ? "declined"
-            : q.status === REQUEST_FAILED
-              ? "failed"
-              : q.status === REQUEST_COMPLETED || q.media?.status === 5
-                ? "available"
-                : "approved";
       return [
         {
           id: q.id,
           titleKey: `${kind}:${tmdbId}`,
-          seasons:
-            kind === "tv"
-              ? (q.seasons ?? []).map((x) => x.seasonNumber).sort((a, b) => a - b)
-              : null,
-          status,
+          seasons: kind === "tv" ? requestSeasons(q) : null,
+          status: requestStatus(q),
           requestedAt: (q.createdAt && Date.parse(q.createdAt)) || 0,
           requestedBy: q.requestedBy?.displayName ?? null,
         },
@@ -516,13 +576,15 @@ export function createArr(o: {
   ): Promise<{ source: "seerr" | "local"; items: RequestItem[] }> {
     if (!conn("seerr")) throw new ArrFail("not_connected", "seerr is not connected");
     const seerrUser = await seerrUserFor(userId).catch(() => undefined);
+    let seerrDown = false;
     if (seerrUser !== undefined) {
       try {
         const items = await seerrRequestList(`filter=all&requestedBy=${seerrUser}`);
         // Only the person's own: who asked is not repeated back to them.
         return { source: "seerr", items: items.map((i) => ({ ...i, requestedBy: null })) };
       } catch {
-        // Seerr not answering: what is known here.
+        // Seerr not answering: what is known here, without asking it again per request.
+        seerrDown = true;
       }
     }
     const rows = app
@@ -535,19 +597,46 @@ export function createArr(o: {
     const labels = rows.length
       ? await library().catch(() => new Map<string, ServerLabel>())
       : new Map<string, ServerLabel>();
+    // Requests whose Seerr ID was kept are asked of Seerr, five at a time; one it no longer knows (or a
+    // Seerr that does not answer) keeps what is known here.
+    const asked = seerrDown ? [] : rows.filter((r) => r.seerrRequestId !== null);
+    const onSeerr = new Map<string, z.infer<typeof seerrRequest> | null>();
+    for (let i = 0; i < asked.length; i += SEERR_LOOKUPS_AT_ONCE) {
+      const batch = await Promise.all(
+        asked.slice(i, i + SEERR_LOOKUPS_AT_ONCE).map(async (r) => {
+          const q = await call("seerr", `/api/v1/request/${r.seerrRequestId}`)
+            .then((v) => seerrRequest.safeParse(v).data ?? null)
+            .catch(() => null);
+          return [r.titleKey, q] as const;
+        }),
+      );
+      for (const [k, q] of batch) onSeerr.set(k, q);
+    }
     return {
       source: "local",
-      items: rows.map((r) => ({
-        id: null,
-        titleKey: r.titleKey,
-        seasons: null,
-        status:
-          r.notifiedAt !== null || labels.get(r.titleKey) === "available"
-            ? "available"
-            : "requested",
-        requestedAt: r.requestedAt,
-        requestedBy: null,
-      })),
+      items: rows.map((r): RequestItem => {
+        const q = onSeerr.get(r.titleKey);
+        if (q)
+          return {
+            id: q.id,
+            titleKey: r.titleKey,
+            seasons: r.titleKey.startsWith("tv:") ? requestSeasons(q) : null,
+            status: requestStatus(q),
+            requestedAt: r.requestedAt,
+            requestedBy: null,
+          };
+        return {
+          id: null,
+          titleKey: r.titleKey,
+          seasons: null,
+          status:
+            r.notifiedAt !== null || labels.get(r.titleKey) === "available"
+              ? "available"
+              : "requested",
+          requestedAt: r.requestedAt,
+          requestedBy: null,
+        };
+      }),
     };
   }
 
@@ -582,7 +671,10 @@ export function createArr(o: {
     if (!conn("seerr")) throw new ArrFail("not_connected", "seerr is not connected");
     const seerrUser = await seerrUserFor(userId).catch(() => undefined);
     if (seerrUser === undefined && conn("seerr")?.shared !== true) {
-      throw new ArrFail("no_account", "No Seerr account with your confirmed e-mail address");
+      throw new ArrFail(
+        "no_account",
+        "No Seerr account with your confirmed e-mail address or linked media server account",
+      );
     }
     const m = parse(seerrDetails, await call("seerr", `/api/v1/${t.kind}/${t.tmdbId}`));
     const mediaId = m.mediaInfo?.id;

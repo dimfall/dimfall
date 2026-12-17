@@ -2041,7 +2041,7 @@ export function createMediaServers(o: {
    * Viewings of other sources, other servers or other people are never touched, and a viewing the
    * person deleted stays deleted. Returns at once; `done` is when it is through.
    */
-  function reimportLink(serverId: string, userId: string) {
+  function reimportLink(serverId: string, userId: string, opts: { removeMissing?: boolean } = {}) {
     const s = server(serverId);
     const l = linkOf(serverId, userId);
     if (!s || !l) throw new MediaFail("not_found", "No such link");
@@ -2075,7 +2075,13 @@ export function createMediaServers(o: {
         const r = await importHistory(serverId, userId, trace);
         if (!r) throw new MediaFail("invalid", "Another import of this link is running");
         const incomplete = trace.failed || trace.refused > 0 || trace.dated;
-        const { removed, restored } = reconcileLink(s.kind, serverId, userId, trace);
+        const { removed, restored } = reconcileLink(
+          s.kind,
+          serverId,
+          userId,
+          trace,
+          opts.removeMissing === true,
+        );
         // The queue is rebuilt: what this run did not queue is gone (the admin's ignored stay).
         for (const row of app
           .select({ itemId: mediaUnmatched.itemId, ignoredAt: mediaUnmatched.ignoredAt })
@@ -2147,7 +2153,13 @@ export function createMediaServers(o: {
    * `viewingsToRemove`). What it removes is remembered on the link, apart from the person's own
    * deletes, which always win. Returns how many were removed and how many came back.
    */
-  function reconcileLink(kind: MediaKind, serverId: string, userId: string, trace: ImportTrace) {
+  function reconcileLink(
+    kind: MediaKind,
+    serverId: string,
+    userId: string,
+    trace: ImportTrace,
+    removeMissing: boolean,
+  ) {
     // The run's own viewings are this server's from now on, however they were first recorded.
     for (const ids of chunks([...trace.produced], WRITE_BATCH)) {
       app
@@ -2183,9 +2195,10 @@ export function createMediaServers(o: {
     for (const id of back) delete mine[id];
 
     // Tautulli's dating merges into what is stored, and a refused viewing or a TMDB or server
-    // fault means the run was not the whole picture: nothing is taken away then.
+    // fault means the run was not the whole picture: nothing is taken away then. Nothing is taken
+    // away either unless asked: a replaced file can show as unplayed on the server.
     let gone: string[] = [];
-    if (!(trace.dated || trace.refused > 0 || trace.failed)) {
+    if (removeMissing && !(trace.dated || trace.refused > 0 || trace.failed)) {
       gone = viewingsToRemove(
         app
           .select({

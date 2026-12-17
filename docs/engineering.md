@@ -469,9 +469,9 @@ reporting; acknowledgement within 7 days; fixes go into the latest release.
 
   | Asset | What it is |
   | --- | --- |
-  | `dimfall.tar.gz` | The release directory (`dimfall/`: `server.mjs`, migrations, web app), under a name that is the same in every release, so `releases/latest/download/dimfall.tar.gz` is always the latest stable one |
+  | `dimfall.tar.gz` | The release directory (`dimfall/`: `server.mjs`, migrations, web app, `LICENSE`, `LICENSE-EXCEPTION.md`, and `THIRD_PARTY_NOTICES.md` with every production dependency's license), under a name that is the same in every release, so `releases/latest/download/dimfall.tar.gz` is always the latest stable one |
   | `dimfall-<version>.tar.gz` | The same bytes under the version, to keep |
-  | `proxmox.sh` | The installer, for the one-line install (`releases/latest/download/proxmox.sh`) |
+  | `proxmox.sh` | The installer, for the one-line install. Until 1.0 the README and docs name the release itself (`releases/download/v<version>/proxmox.sh`, set by `node scripts/release.mjs pin <version>` before each release's public sync); from 1.0 `releases/latest/download/proxmox.sh`. Never the main branch: nobody runs unreleased code as root on their host |
   | `SHA256SUMS` | Checksums of the three files above (`sha256sum -c SHA256SUMS`) |
 
   `pnpm release:build` makes all of them in `release/`. The image copies the same release
@@ -623,6 +623,9 @@ colours, type and motion: a companion to the Jellyfin integration ([ADR 0007](ad
 and a way to show the brand, not a feature of the app. Decided 2026-12-03: Jellyfin
 only for now (not Emby or Plex), MIT licensed, published in its own public repository, named so it
 never reads as an official Jellyfin project.
+
+Custom CSS is loaded late (after Jellyfin starts, and from 10.11 never in the dashboard), so the
+theme can flash away.
 
 | Item | How |
 | --- | --- |

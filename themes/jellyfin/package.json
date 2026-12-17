@@ -1,7 +1,7 @@
 {
   "name": "@dimfall/jellyfin-theme",
   "description": "Dimfall theme for Jellyfin: custom CSS that gives Jellyfin's web client Dimfall's colours, type and motion.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "private": true,
   "type": "module",

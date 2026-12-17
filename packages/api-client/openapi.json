@@ -10010,6 +10010,15 @@
             "required": false,
             "name": "cursor",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "required": false,
+            "name": "head",
+            "in": "query"
           }
         ],
         "responses": {
@@ -27209,7 +27218,7 @@
       "post": {
         "tags": ["media"],
         "summary": "Read my history on this server again, with the current rules",
-        "description": "Runs in the background and shows as importing. My viewings from this server are made to match what is read; ones I added myself, from other sources or servers, stay, and ones I deleted stay deleted. Pressed while it runs, it is the same run.",
+        "description": "Runs in the background and shows as importing. My viewings from this server are made to match what is read; ones I added myself, from other sources or servers, stay, and ones I deleted stay deleted. Pressed while it runs, it is the same run. Viewings the server no longer shows as watched are only removed with `removeMissing`.",
         "parameters": [
           {
             "schema": {
@@ -27221,6 +27230,22 @@
             "in": "path"
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "removeMissing": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Servers",

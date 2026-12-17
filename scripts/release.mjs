@@ -14,8 +14,11 @@
 //       version has them already, so a release made by hand from an older line never takes them.
 //   node scripts/release.mjs latest <version>
 //       Prints the tag of the newest stable release, which GitHub should mark as latest.
+//   node scripts/release.mjs pin <version>
+//       Points the install commands in the README, the docs and the installer at that release.
 
 import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import { compareVersions, MIGRATION_NOTICE, parseVersion } from "../packages/core/src/version.ts";
 
 const MIGRATIONS = "apps/server/migrations/";
@@ -142,17 +145,43 @@ function notes(version, commit = "HEAD") {
   process.stdout.write(`${migrationNotice(newMigrations(added))}${body}`);
 }
 
+/** The files whose install commands name the installer of a release. */
+export const PINNED_FILES = [
+  "README.public.md",
+  "apps/docs/src/content/docs/install/proxmox.md",
+  "installer/proxmox.sh",
+];
+
+/**
+ * Points the install commands at the installer and checksums of this release, so nobody runs
+ * code from the main branch as root on their host. Run before the public sync of each release.
+ */
+export function pinInstaller(text, version) {
+  // Any owner and repository: the public copy fills in dimfall/dimfall, so the pattern cannot name it.
+  return text.replace(
+    /(https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/releases\/download\/)v[^/\s]+\/(proxmox\.sh|SHA256SUMS)/g,
+    (_, base, file) => `${base}v${version}/${file}`,
+  );
+}
+
 function main() {
   const [command, version, extra] = process.argv.slice(2);
   try {
     if (command === "notes" && version) notes(version, extra);
     else if (command === "tags" && version && extra) {
       console.log(imageTags(version, lines(git("tag", "--list", "v*")), extra).join(","));
+    } else if (command === "pin" && version) {
+      if (!parseVersion(version)) throw new Error(`${version} is not X.Y.Z or X.Y.Z-beta.N`);
+      for (const file of PINNED_FILES) {
+        const path = new URL(`../${file}`, import.meta.url);
+        writeFileSync(path, pinInstaller(readFileSync(path, "utf8"), version));
+      }
+      console.log(`Install commands now name v${version}.`);
     } else if (command === "latest" && version) {
       console.log(latestStable(version, lines(git("tag", "--list", "v*"))) ?? "");
     } else {
       console.error(
-        "Usage: release.mjs notes <version> [<commit>] | tags <version> <image> | latest <version>",
+        "Usage: release.mjs notes <version> [<commit>] | tags <version> <image> | latest <version> | pin <version>",
       );
       process.exit(2);
     }
