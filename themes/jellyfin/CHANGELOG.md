@@ -3,6 +3,12 @@
 Every release of the Dimfall theme for Jellyfin. Versions follow semantic versioning: a minor
 version adds or restyles, a patch fixes, a major one changes a custom property or an add-on's name.
 
+## 0.1.2 (2026-12-13)
+
+- The player no longer lights up a wide film's black bars into pale bands while the controls
+  show: the scrims at the top and the foot are black instead of the ground's grey, and the
+  header's glass stays off the player.
+
 ## 0.1.1 (2026-12-07)
 
 - The header has no bar or edge any more: at the top of a page it is only a shade from the top of

@@ -6,4 +6,13 @@ release
 docs
 design
 data
-*.db
+**/*.db
+
+# Secrets and data: never in the build context
+.env
+.env.*
+!.env.example
+secret.key
+**/*.db-wal
+**/*.db-shm
+**/secret.key

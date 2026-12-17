@@ -5190,6 +5190,7 @@ export interface paths {
             parameters: {
                 query?: {
                     cursor?: string;
+                    head?: "true" | "false";
                 };
                 header?: never;
                 path?: never;
@@ -13998,7 +13999,7 @@ export interface paths {
         put?: never;
         /**
          * Read my history on this server again, with the current rules
-         * @description Runs in the background and shows as importing. My viewings from this server are made to match what is read; ones I added myself, from other sources or servers, stay, and ones I deleted stay deleted. Pressed while it runs, it is the same run.
+         * @description Runs in the background and shows as importing. My viewings from this server are made to match what is read; ones I added myself, from other sources or servers, stay, and ones I deleted stay deleted. Pressed while it runs, it is the same run. Viewings the server no longer shows as watched are only removed with `removeMissing`.
          */
         post: {
             parameters: {
@@ -14009,7 +14010,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @default false */
+                        removeMissing?: boolean;
+                    };
+                };
+            };
             responses: {
                 /** @description Servers */
                 200: {

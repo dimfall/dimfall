@@ -457,6 +457,12 @@ test.describe("desktop", () => {
     await page.locator(".videoOsdBottom .btnPause").click();
     await page.waitForFunction(() => document.querySelector("video")?.paused === true);
     await showControls();
+    // No header glass over the picture: it lit a wide film's black bars into pale bands.
+    expect(
+      await page
+        .locator(".skinHeader.osdHeader")
+        .evaluate((n) => getComputedStyle(n, "::before").backdropFilter),
+    ).toBe("none");
     const seek = page
       .locator(".videoOsdBottom .mdl-slider-background-lower")
       .filter({ visible: true })

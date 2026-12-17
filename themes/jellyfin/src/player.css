@@ -1,30 +1,33 @@
 /*
  * The video player's on-screen controls, the same in Jellyfin 10.10, 10.11 and 12. The picture
- * stays the picture: the controls sit on soft scrims of the ground's colour (not black bands) at
- * the top and the foot. The title is set like a title page's, the scrubber is a rounded track
+ * stays the picture: the controls sit on soft black scrims at the top and the foot, which leave a
+ * wide film's black bars black. The title is set like a title page's, the scrubber is a rounded track
  * that fills amber, with the chapters as small gaps in it, and Play/Pause is the one amber
  * button. Menus (subtitles, audio, settings) open as glass sheets (dialogs.css), Skip Intro and
  * Up Next as glass cards with an amber action.
  */
 
-/* The scrims: tall and soft, so the controls read on a bright frame without boxing it in. */
+/*
+ * The scrims: tall and soft, so the controls read on a bright frame without boxing it in. They
+ * use the scrim token's black, not the ground's grey: over a wide film's black bars a grey scrim
+ * lights the bars up into pale bands whenever the controls show, and a black one leaves them
+ * black. The header's glass (header.css) is kept off the player for the same reason.
+ */
 .videoOsdBottom {
-  background: linear-gradient(0deg, var(--df-scrim) 0%, transparent 100%);
   background: linear-gradient(
     0deg,
-    color-mix(in srgb, var(--df-ground) 92%, transparent) 0%,
-    color-mix(in srgb, var(--df-ground) 62%, transparent) 38%,
+    var(--df-scrim) 0%,
+    color-mix(in srgb, var(--df-scrim) 60%, transparent) 38%,
     transparent 100%
   );
   padding-block-start: 9em;
 }
 
 .skinHeader-withBackground.osdHeader {
-  background: linear-gradient(180deg, var(--df-scrim) 0%, transparent 100%);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--df-ground) 80%, transparent) 0%,
-    color-mix(in srgb, var(--df-ground) 40%, transparent) 50%,
+    var(--df-scrim) 0%,
+    color-mix(in srgb, var(--df-scrim) 50%, transparent) 50%,
     transparent 100%
   );
   backdrop-filter: none;
@@ -316,4 +319,20 @@
 
 .iconOsdProgressInner {
   background-color: var(--df-accent);
+}
+
+/*
+ * No header shade or glass over the picture at all. Jellyfin 12 can keep its app bar on the player
+ * page, hidden above the screen; its glass layer reaches 2rem below the bar, so that tail hung
+ * over the top of the picture as a grey band, even with the controls hidden.
+ */
+html:has(#videoOsdPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed {
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html:has(#videoOsdPage:not(.hide)) .skinHeader::before,
+html:has(#videoOsdPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed::before {
+  content: none;
 }

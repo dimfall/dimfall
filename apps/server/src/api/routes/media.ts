@@ -251,8 +251,19 @@ const routes = {
     description:
       "Runs in the background and shows as importing. My viewings from this server are made to " +
       "match what is read; ones I added myself, from other sources or servers, stay, and ones I " +
-      "deleted stay deleted. Pressed while it runs, it is the same run.",
-    request: { params: serverId },
+      "deleted stay deleted. Pressed while it runs, it is the same run. Viewings the server no " +
+      "longer shows as watched are only removed with `removeMissing`.",
+    request: {
+      params: serverId,
+      body: {
+        required: false,
+        content: {
+          "application/json": {
+            schema: z.object({ removeMissing: z.boolean().default(false) }),
+          },
+        },
+      },
+    },
     responses: {
       200: { description: "Servers", ...json(mine) },
       ...auth,
@@ -670,7 +681,10 @@ export function mediaRoutes(r: Router, { media, dbs, catalog, config }: Deps) {
   r.openapi(routes.reimportMe, (c) => {
     try {
       const { user: me } = requireUser(c);
-      need().reimportLink(c.req.valid("param").id, me.id);
+      const body = c.req.valid("json") as { removeMissing?: boolean } | undefined;
+      need().reimportLink(c.req.valid("param").id, me.id, {
+        removeMissing: body?.removeMissing === true,
+      });
       return c.json(mineView(me.id), 200);
     } catch (e) {
       return fail(e);

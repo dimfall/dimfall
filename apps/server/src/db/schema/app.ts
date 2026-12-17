@@ -586,6 +586,11 @@ export const serverRequests = sqliteTable(
     titleKey: text("title_key").notNull(),
     requestedAt: integer("requested_at").notNull(),
     notifiedAt: integer("notified_at"),
+    /**
+     * Seerr's ID for the request, so its state can be asked of Seerr when the person has no Seerr
+     * account of their own; null for requests made before it was kept.
+     */
+    seerrRequestId: integer("seerr_request_id"),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.titleKey] }),

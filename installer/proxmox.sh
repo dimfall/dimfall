@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dimfall installer for Proxmox VE (ADR 0011). On the Proxmox host, straight from the latest
 # release:
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/dimfall/dimfall/main/installer/proxmox.sh)"
+#   bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.6/proxmox.sh)"
 # or with a downloaded copy:
 #   bash proxmox.sh            create a new LXC and install the latest release
 #   bash proxmox.sh update     inside the LXC: fetch the latest release, migrate, restart

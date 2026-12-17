@@ -35,7 +35,7 @@ import {
   watchEvents,
 } from "../db/schema/app.ts";
 import { episodes, titles } from "../db/schema/catalog.ts";
-import { nextSyncSeq } from "../db/seq.ts";
+import { currentSyncSeq, nextSyncSeq } from "../db/seq.ts";
 import { createOpinions } from "./opinions.ts";
 
 /** The library statuses a series can have. */
@@ -1393,6 +1393,15 @@ export function createTracking(o: TrackingOptions) {
       .run();
   }
 
+  /**
+   * Where the server is now, as a sync cursor with no rows: every table's sequence comes from one
+   * counter, so its current value is past every row there is.
+   */
+  function syncHead() {
+    const seq = currentSyncSeq(app);
+    return { e: seq, u: seq, p: seq, o: seq };
+  }
+
   /** Rows changed after the cursor, by change sequence (ADR 0004, engineering §4). */
   function changesSince(
     userId: string,
@@ -1537,6 +1546,7 @@ export function createTracking(o: TrackingOptions) {
     dismissNewEpisodes,
     undismissNewEpisode,
     changesSince,
+    syncHead,
     opinions: opinionStore,
   };
 }

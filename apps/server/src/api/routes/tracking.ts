@@ -420,7 +420,13 @@ const syncRoute = createRoute({
   path: "/sync",
   tags: ["tracking"],
   summary: "Changes since the cursor, for offline clients",
-  request: { query: z.object({ cursor: z.string().max(400).optional() }) },
+  request: {
+    query: z.object({
+      cursor: z.string().max(400).optional(),
+      /** Only where the server is now: no rows, just the cursor to follow from. */
+      head: z.enum(["true", "false"]).optional(),
+    }),
+  },
   responses: {
     200: {
       description: "Changed rows; ask again with nextCursor while `more` is true",
@@ -809,7 +815,21 @@ export function trackingRoutes(r: Router, deps: Deps) {
 
   r.openapi(syncRoute, (c) => {
     const { user } = requireUser(c);
-    const raw = c.req.valid("query").cursor;
+    const { cursor: raw, head } = c.req.valid("query");
+    if (head === "true") {
+      const cursor = need().syncHead();
+      return c.json(
+        {
+          events: [],
+          titles: [],
+          opinions: [],
+          preferences: null,
+          nextCursor: encodeCursor(cursor),
+          more: false,
+        },
+        200,
+      );
+    }
     const after = raw ? decodeCursor(raw, syncCursor) : { e: 0, u: 0, p: 0, o: 0 };
     if (!after) throw new ApiError(422, "invalid_cursor", "The cursor is not valid");
     const r2 = need().changesSince(user.id, after);

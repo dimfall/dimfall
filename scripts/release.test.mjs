@@ -6,6 +6,7 @@ import {
   migrationNotice,
   newMigrations,
   parseVersion,
+  pinInstaller,
   previousRelease,
   versionProblem,
 } from "./release.mjs";
@@ -140,5 +141,18 @@ describe("migrations in the notes", () => {
     assert.match(notice, /^> \[!IMPORTANT\]/);
     assert.match(notice, /1 new migration: `app\/20261201120000_lists`/);
     assert.match(migrationNotice(["a/1", "b/2"]), /2 new migrations/);
+  });
+});
+
+describe("pinInstaller", () => {
+  test("moves the installer and checksum links to the given release", () => {
+    const text =
+      "curl https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.5/proxmox.sh\n" +
+      "curl https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.5/SHA256SUMS\n" +
+      "RELEASE_URL=https://github.com/dimfall/dimfall/releases/download/v1.3.0-beta.1/dimfall.tar.gz";
+    const out = pinInstaller(text, "1.0.0-beta.6");
+    assert.match(out, /v1\.0\.0-beta\.6\/proxmox\.sh/);
+    assert.match(out, /v1\.0\.0-beta\.6\/SHA256SUMS/);
+    assert.match(out, /v1\.3\.0-beta\.1\/dimfall\.tar\.gz/);
   });
 });

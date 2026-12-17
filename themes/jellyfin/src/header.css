@@ -15,7 +15,7 @@
 }
 
 .skinHeader-withBackground:not(.osdHeader),
-.skinHeader.semiTransparent,
+.skinHeader.semiTransparent:not(.osdHeader),
 html .MuiAppBar-root.MuiAppBar-positionFixed {
   background-color: transparent;
   backdrop-filter: none;
@@ -30,7 +30,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed {
 }
 
 .skinHeader-withBackground:not(.osdHeader)::before,
-.skinHeader.semiTransparent::before,
+.skinHeader.semiTransparent:not(.osdHeader)::before,
 html .MuiAppBar-root.MuiAppBar-positionFixed::before {
   content: "";
   position: absolute;
@@ -43,7 +43,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed::before {
 
 @supports (backdrop-filter: blur(1px)) {
   .skinHeader-withBackground:not(.osdHeader)::before,
-  .skinHeader.semiTransparent::before,
+  .skinHeader.semiTransparent:not(.osdHeader)::before,
   html .MuiAppBar-root.MuiAppBar-positionFixed::before {
     background-color: color-mix(in srgb, var(--df-ground) 55%, transparent);
     backdrop-filter: saturate(1.3) blur(18px);
@@ -58,7 +58,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed::before {
 
 @supports (animation-timeline: scroll()) {
   .skinHeader-withBackground:not(.osdHeader)::before,
-  .skinHeader.semiTransparent::before,
+  .skinHeader.semiTransparent:not(.osdHeader)::before,
   html .MuiAppBar-root.MuiAppBar-positionFixed::before {
     animation: df-header-glass var(--df-ease-standard) both;
     animation-timeline: scroll(root block);
@@ -74,7 +74,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed::before {
   }
 
   .skinHeader-withBackground:not(.osdHeader)::before,
-  .skinHeader.semiTransparent::before,
+  .skinHeader.semiTransparent:not(.osdHeader)::before,
   html .MuiAppBar-root.MuiAppBar-positionFixed::before {
     content: none;
   }

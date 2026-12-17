@@ -1,0 +1,1 @@
+ALTER TABLE `server_requests` ADD `seerr_request_id` integer;

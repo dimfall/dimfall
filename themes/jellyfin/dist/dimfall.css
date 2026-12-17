@@ -1,4 +1,4 @@
-/*! Dimfall theme for Jellyfin 0.1.1 | MIT License | Not affiliated with or endorsed by Jellyfin.
+/*! Dimfall theme for Jellyfin 0.1.2 | MIT License | Not affiliated with or endorsed by Jellyfin.
     Fonts: Bricolage Grotesque and Atkinson Hyperlegible Next, SIL Open Font License 1.1 (fonts/).
     Generated from the Dimfall design tokens; edit themes/jellyfin/src, never this file. */
 /* Fonts, served with the theme (no third party sees who loads them) */
@@ -511,7 +511,7 @@ button:not(.card):focus-visible:not(.df-boost),
 }
 
 .skinHeader-withBackground:not(.osdHeader):not(.df-boost),
-.skinHeader.semiTransparent:not(.df-boost),
+.skinHeader.semiTransparent:not(.osdHeader):not(.df-boost),
 html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost) {
   background-color: transparent;
   backdrop-filter: none;
@@ -526,7 +526,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost) {
 }
 
 .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
-.skinHeader.semiTransparent:not(.df-boost)::before,
+.skinHeader.semiTransparent:not(.osdHeader):not(.df-boost)::before,
 html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
   content: "";
   position: absolute;
@@ -539,7 +539,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
 
 @supports (backdrop-filter: blur(1px)) {
   .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
-  .skinHeader.semiTransparent:not(.df-boost)::before,
+  .skinHeader.semiTransparent:not(.osdHeader):not(.df-boost)::before,
   html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
     background-color: color-mix(in srgb, var(--df-ground) 55%, transparent);
     backdrop-filter: saturate(1.3) blur(18px);
@@ -554,7 +554,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
 
 @supports (animation-timeline: scroll()) {
   .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
-  .skinHeader.semiTransparent:not(.df-boost)::before,
+  .skinHeader.semiTransparent:not(.osdHeader):not(.df-boost)::before,
   html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
     animation: df-header-glass var(--df-ease-standard) both;
     animation-timeline: scroll(root block);
@@ -570,7 +570,7 @@ html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
   }
 
   .skinHeader-withBackground:not(.osdHeader):not(.df-boost)::before,
-  .skinHeader.semiTransparent:not(.df-boost)::before,
+  .skinHeader.semiTransparent:not(.osdHeader):not(.df-boost)::before,
   html .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
     content: none;
   }
@@ -2308,31 +2308,34 @@ html:has(#loginPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-
 /* player.css */
 /*
  * The video player's on-screen controls, the same in Jellyfin 10.10, 10.11 and 12. The picture
- * stays the picture: the controls sit on soft scrims of the ground's colour (not black bands) at
- * the top and the foot. The title is set like a title page's, the scrubber is a rounded track
+ * stays the picture: the controls sit on soft black scrims at the top and the foot, which leave a
+ * wide film's black bars black. The title is set like a title page's, the scrubber is a rounded track
  * that fills amber, with the chapters as small gaps in it, and Play/Pause is the one amber
  * button. Menus (subtitles, audio, settings) open as glass sheets (dialogs.css), Skip Intro and
  * Up Next as glass cards with an amber action.
  */
 
-/* The scrims: tall and soft, so the controls read on a bright frame without boxing it in. */
+/*
+ * The scrims: tall and soft, so the controls read on a bright frame without boxing it in. They
+ * use the scrim token's black, not the ground's grey: over a wide film's black bars a grey scrim
+ * lights the bars up into pale bands whenever the controls show, and a black one leaves them
+ * black. The header's glass (header.css) is kept off the player for the same reason.
+ */
 .videoOsdBottom:not(.df-boost) {
-  background: linear-gradient(0deg, var(--df-scrim) 0%, transparent 100%);
   background: linear-gradient(
     0deg,
-    color-mix(in srgb, var(--df-ground) 92%, transparent) 0%,
-    color-mix(in srgb, var(--df-ground) 62%, transparent) 38%,
+    var(--df-scrim) 0%,
+    color-mix(in srgb, var(--df-scrim) 60%, transparent) 38%,
     transparent 100%
   );
   padding-block-start: 9em;
 }
 
 .skinHeader-withBackground.osdHeader:not(.df-boost) {
-  background: linear-gradient(180deg, var(--df-scrim) 0%, transparent 100%);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--df-ground) 80%, transparent) 0%,
-    color-mix(in srgb, var(--df-ground) 40%, transparent) 50%,
+    var(--df-scrim) 0%,
+    color-mix(in srgb, var(--df-scrim) 50%, transparent) 50%,
     transparent 100%
   );
   backdrop-filter: none;
@@ -2624,6 +2627,22 @@ html:has(#loginPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-
 
 .iconOsdProgressInner:not(.df-boost) {
   background-color: var(--df-accent);
+}
+
+/*
+ * No header shade or glass over the picture at all. Jellyfin 12 can keep its app bar on the player
+ * page, hidden above the screen; its glass layer reaches 2rem below the bar, so that tail hung
+ * over the top of the picture as a grey band, even with the controls hidden.
+ */
+html:has(#videoOsdPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost) {
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html:has(#videoOsdPage:not(.hide)) .skinHeader:not(.df-boost)::before,
+html:has(#videoOsdPage:not(.hide)) .MuiAppBar-root.MuiAppBar-positionFixed:not(.df-boost)::before {
+  content: none;
 }
 
 /* tv.css */

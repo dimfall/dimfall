@@ -17,7 +17,9 @@ network and its API key (**Settings → General** in Seerr, Sonarr or Radarr), t
 ## Who requests as whom
 
 Each person's request goes to Seerr as **their own Seerr account**: the one with the same
-**confirmed** e-mail address as their Dimfall account. Seerr's own rules then apply to them, such as
+**confirmed** e-mail address as their Dimfall account, or else the one Seerr has for the Jellyfin,
+Emby or Plex account they linked in Dimfall (Jellyseerr and Overseerr usually import their users
+from the media server, often without an e-mail address). Seerr's own rules then apply to them, such as
 whether a request needs approval and whether they may report problems.
 
 **Requests without an own Seerr account** decides what happens to everyone else:
