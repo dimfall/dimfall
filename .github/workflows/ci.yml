@@ -48,7 +48,6 @@ jobs:
           files=(.github/workflows/*.yml */.github/workflows/*.yml)
           docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color "${files[@]}"
       # Added with the code they check (ADR 0015): visual regression snapshots.
-
   # Secrets in the tracked files (gitleaks): the files in the tree, not the history.
   secrets:
     runs-on: ubuntu-latest

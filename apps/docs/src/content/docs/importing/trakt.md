@@ -1,8 +1,9 @@
 ---
+
 title: Trakt
 description: Import your Trakt history, ratings and watchlist into Dimfall.
 sidebar:
-  order: 2
+order: 2
 ---
 
 ## Get the export
@@ -18,11 +19,11 @@ anything unknown is skipped.
 
 ## What comes along
 
-| From the export | Becomes |
-| --- | --- |
+| From the export              | Becomes                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
 | History (films and episodes) | Viewings, each with the date and time Trakt has; every play is its own viewing, so rewatches count |
-| Ratings (1 to 10) | Ratings in half stars (8 becomes 4 stars) |
-| Watchlist | Want to watch |
+| Ratings (1 to 10)            | Ratings in half stars (8 becomes 4 stars)                                                          |
+| Watchlist                    | Want to watch                                                                                      |
 
 Trakt's export carries TMDB IDs, so nothing is matched by name: a film or episode without a TMDB
 ID is counted as unusable. Followers, comments and likes are not in Trakt's export, so they do not

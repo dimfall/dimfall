@@ -2,6 +2,9 @@ import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 
+/** The chosen look of a chip: neutral raised fill and ink text (amber is for the next action). */
+export const chosenChip = "selected:border-ink-muted selected:bg-raised-2 selected:text-ink";
+
 export interface SegmentedProps<T extends string> {
   label: string;
   value: T;
@@ -13,8 +16,8 @@ export interface SegmentedProps<T extends string> {
 }
 
 /**
- * A filter row (All / Series / Films): one chosen option. The chosen one is filled and carries a
- * check; the others have an outline, so they read as buttons and not as labels. The fill fades in
+ * A filter row (All / Series / Films): one chosen option. The chosen one has a raised fill, ink text and a
+ * check (neutral: amber is for the next action and progress); the others have an outline, so they read as buttons and not as labels. The fill fades in
  * and the check scales in (motion tokens), and a press gives way a little.
  */
 export function Segmented<T extends string>({
@@ -42,14 +45,14 @@ export function Segmented<T extends string>({
         <Radio
           key={o.value}
           value={o.value}
-          className={`relative isolate flex min-h-[var(--size-tap)] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full ${joined ? "border-0" : "border border-hairline bg-raised"} px-4 t-label text-ink-muted outline-hidden transition-transform duration-[var(--duration-instant)] hover:text-ink ${joined ? "" : "hover:border-ink-muted"} pressed:scale-95 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent selected:text-on-accent ${joined ? "" : "selected:border-accent"}`}
+          className={`relative isolate flex min-h-[var(--size-tap)] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full ${joined ? "border-0" : "border border-hairline bg-raised"} px-4 t-label text-ink-muted outline-hidden transition-transform duration-[var(--duration-instant)] hover:text-ink ${joined ? "" : "hover:border-ink-muted"} pressed:scale-95 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent selected:text-ink ${joined ? "selected:ring-1 selected:ring-ink-muted selected:ring-inset" : "selected:border-ink-muted"}`}
         >
           {({ isSelected }) => (
             <>
               {/* The fill is a layer that fades in; the check scales in beside the word. */}
               <span
                 aria-hidden="true"
-                className={`absolute inset-0 -z-10 bg-accent transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-enter)] ${isSelected ? "opacity-100" : "opacity-0"}`}
+                className={`absolute inset-0 -z-10 bg-raised-2 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-enter)] ${isSelected ? "opacity-100" : "opacity-0"}`}
               />
               {o.icon ??
                 (isSelected && (

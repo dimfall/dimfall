@@ -5,6 +5,7 @@ import { Checkbox } from "react-aria-components";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
+import { CheckMark } from "../../ui/CheckMark.tsx";
 import { useToast } from "../../ui/Toast.tsx";
 
 const KEY = ["me", "media-servers"] as const;
@@ -51,9 +52,7 @@ export function ImportAgain({
             onChange={setRemoveMissing}
             className="flex min-h-[var(--size-tap)] items-center gap-3 t-body"
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-raised-2 [[data-selected]_&]:bg-accent [[data-selected]_&]:text-on-accent [[data-focus-visible]_&]:outline-2 [[data-focus-visible]_&]:outline-accent">
-              {removeMissing ? "✓" : ""}
-            </span>
+            <CheckMark state={removeMissing ? "on" : "off"} />
             {m.media_reimport_remove_missing()}
           </Checkbox>
           <p className="t-meta text-ink-muted">{m.media_reimport_remove_missing_hint()}</p>

@@ -641,7 +641,7 @@ export function UpNextPage() {
                     label={m.upnext_swipe_label()}
                     disabled={p !== undefined}
                     onMark={() => markRow(row)}
-                    className="flex items-center gap-4 rounded-lg py-2 transition-colors duration-[var(--duration-fast)] hover:bg-hover lg:px-2"
+                    className="flex items-center gap-4 rounded-lg py-2 hover:bg-hover lg:px-2"
                   >
                     <Link
                       to="/title/$key"

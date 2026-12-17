@@ -1,8 +1,9 @@
 ---
+
 title: FAQ
 description: Short answers to the questions people ask most about running and using Dimfall.
 sidebar:
-  order: 1
+order: 1
 ---
 
 ## Is it free?

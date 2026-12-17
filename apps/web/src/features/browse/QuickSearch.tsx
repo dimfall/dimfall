@@ -1,7 +1,7 @@
 // The desktop top bar search with a results panel.
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, History, Search as SearchIcon, X } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Button as AriaButton, Input, SearchField } from "react-aria-components";
 import { problemCode } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
@@ -39,6 +39,7 @@ export function QuickSearch({
   const navigate = useNavigate();
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const panelId = useId();
   const first = search.data?.pages[0];
   const items = (first?.items ?? []).slice(0, 6);
   const people = (first?.people ?? []).slice(0, 3);
@@ -115,6 +116,8 @@ export function QuickSearch({
         <Input
           ref={inputRef}
           autoFocus={autoFocus}
+          aria-expanded={show}
+          aria-controls={show ? panelId : undefined}
           onFocus={() => setOpen(true)}
           placeholder={m.search_placeholder()}
           className="field h-12 w-full rounded-full pl-11 pr-20 t-secondary text-ink outline-hidden placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-search-cancel-button]:hidden"
@@ -133,9 +136,18 @@ export function QuickSearch({
         )}
       </SearchField>
 
+      {/* Always mounted, so the count is announced when it changes. */}
+      <p role="status" className="sr-only">
+        {show && query !== "" && search.data
+          ? items.length + people.length === 1
+            ? m.quick_search_count_one()
+            : m.quick_search_count({ count: items.length + people.length })
+          : ""}
+      </p>
       {show && (
         <section
           ref={panel}
+          id={panelId}
           aria-label={m.quick_search_results()}
           className="quick-search absolute inset-x-0 top-[calc(100%+8px)] z-40 flex max-h-[70dvh] flex-col gap-1 overflow-y-auto rounded-2xl border border-hairline bg-surface-card p-2 shadow-dialog"
         >

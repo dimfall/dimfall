@@ -1,8 +1,9 @@
 ---
+
 title: Traefik
 description: HTTPS for Dimfall with Traefik and Docker labels.
 sidebar:
-  order: 4
+order: 4
 ---
 
 This assumes Traefik already runs in Docker, with an entry point `websecure` on port 443, a

@@ -1,4 +1,5 @@
 import { getSession } from "@dimfall/api-client";
+import { PRODUCT_NAME } from "@dimfall/core";
 import {
   createRootRoute,
   createRoute,
@@ -11,10 +12,12 @@ import { lazy, Suspense, useMemo } from "react";
 import { AppShell } from "../features/shell/AppShell.tsx";
 import { NotFound, RouteError } from "../features/shell/Fallbacks.tsx";
 import { titleQuery, upNextQuery, useSession } from "../features/tracking/queries.ts";
+import { announceScreen } from "../platform/announce.ts";
 import { replaceLocation } from "../platform/index.ts";
 import { api } from "./api.ts";
 import { instanceMode } from "./instance.ts";
-import { forgetCache, queryClient } from "./query.ts";
+import { queryClient } from "./query.ts";
+import { endSessionLocally, lastUser, rememberUser } from "./session.ts";
 
 // Each route is its own chunk: the wizard pulls in Motion, the sign-in page does not.
 const Wizard = lazy(() =>
@@ -128,6 +131,9 @@ const TitlePage = lazy(() =>
 const setupStatus = () =>
   queryClient.fetchQuery({
     queryKey: ["setup"],
+    // Offline there is nothing to wait for: fail at once so the guards use what they know.
+    retry: false,
+    networkMode: "always",
     staleTime: (q) => (q.state.data === false ? Number.POSITIVE_INFINITY : 0),
     queryFn: async () => (await api.GET("/setup")).data?.required ?? false,
   });
@@ -163,13 +169,17 @@ async function requireSignedIn({ location }: { location: { href: string } }) {
     .fetchQuery({
       queryKey: ["session"],
       queryFn: () => getSession(),
+      retry: false,
+      networkMode: "always",
       // A signed-in answer is trusted for a minute; "not signed in" is always asked again, so
       // signing in takes effect at once.
       staleTime: (q) => (q.state.data ? 60_000 : 0),
     })
     .catch(() => queryClient.getQueryData(["session"]) ?? null);
   if (await setupAsked) throw redirect({ to: "/setup" });
-  if (!(await sessionAsked)) {
+  const session = (await sessionAsked) as { user?: { id: string } } | null;
+  if (session?.user) rememberUser(session.user.id);
+  if (!session) {
     // The link that was opened is kept, so signing in lands there (a shared list, a notification).
     const next = safeNext(location.href);
     throw redirect({ to: "/sign-in", search: next && next !== "/" ? { next } : {} });
@@ -428,6 +438,19 @@ const setup = createRoute({
 
 const VERIFY_ERRORS = new Set(["invalid_token", "token_expired", "user_not_found"]);
 
+/**
+ * After a normal sign-in: when it was somebody else than the saved session, what this device kept
+ * of the first person (reads, held writes, pictures, push) is dropped.
+ */
+async function forgetIfOtherPerson() {
+  // After an expired cookie the cached session is already null, so compare with the last person kept.
+  const before = lastUser();
+  const now = await getSession().catch(() => null);
+  if (before && now?.user && before !== now.user.id) await endSessionLocally();
+  if (now) queryClient.setQueryData(["session"], now);
+  if (now?.user) rememberUser(now.user.id);
+}
+
 const signIn = createRoute({
   getParentRoute: () => root,
   path: "/sign-in",
@@ -466,11 +489,11 @@ const signIn = createRoute({
         onDone={() =>
           // A new person on this device: nothing of the previous one may show.
           add
-            ? void forgetCache().then(() => replaceLocation("/"))
+            ? void endSessionLocally().then(() => replaceLocation("/"))
             : safeNext(next)
               ? // Checked again here: the search a parent route hands on can still hold the raw value.
-                void navigate({ href: safeNext(next) as string })
-              : void navigate({ to: "/" })
+                void forgetIfOtherPerson().then(() => navigate({ href: safeNext(next) as string }))
+              : void forgetIfOtherPerson().then(() => navigate({ to: "/" }))
         }
       />
     );
@@ -574,6 +597,15 @@ router.subscribe("onBeforeNavigate", (e) => {
 const stopWaiting = router.subscribe("onResolved", () => {
   stopWaiting();
   router.update({ ...router.options, defaultViewTransition: true });
+});
+
+// A new screen gets its heading as page title and as the focus; a change of filters on the same
+// screen does not move focus.
+let lastPath: string | undefined;
+router.subscribe("onResolved", (e) => {
+  const path = e.toLocation.pathname;
+  if (lastPath !== undefined && path !== lastPath) announceScreen(PRODUCT_NAME);
+  lastPath = path;
 });
 
 declare module "@tanstack/react-router" {

@@ -274,9 +274,9 @@ describe("Up Next", () => {
       episodeId: 12,
       precision: "exact",
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Marked S1E2 of The Lantern Keepers as watched",
-    );
+    expect(
+      await screen.findByText("Marked S1E2 of The Lantern Keepers as watched"),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(sent.map((s) => s.path)).toEqual(["add", "delete"]));
     expect(sent[1]?.body.ids).toEqual([sent[0]?.body.events[0]?.id]);

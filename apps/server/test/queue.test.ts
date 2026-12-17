@@ -2,7 +2,7 @@ import { migrate } from "drizzle-orm/node-sqlite/migrator";
 import { beforeEach, describe, expect, test } from "vitest";
 import { openDatabases } from "../src/db/open.ts";
 import { jobs } from "../src/db/schema/catalog.ts";
-import { backoffMs, createQueue } from "../src/jobs/queue.ts";
+import { backoffMs, createQueue, RescheduleJob } from "../src/jobs/queue.ts";
 import { tempDir } from "./helpers.ts";
 
 let clock = 0;
@@ -32,6 +32,24 @@ describe("job queue", () => {
     expect(seen).toEqual(["a", "b"]);
     expect(dbs.catalogDb.select().from(jobs).all()).toHaveLength(1);
     dbs.close();
+  });
+
+  test("a job that asks to wait comes back later without using an attempt", async () => {
+    const { dbs, q } = setup();
+    let runs = 0;
+    q.register("t", () => {
+      runs += 1;
+      if (runs <= 5) throw new RescheduleJob("busy", 30_000);
+    });
+    q.enqueue("t", null, { runAt: clock - 1 });
+    for (let i = 0; i < 5; i++) {
+      await q.runOne();
+      clock += 30_000;
+    }
+    const row = dbs.catalogDb.select().from(jobs).get();
+    expect(row).toMatchObject({ attempts: 0, failedAt: null, lastError: "busy" });
+    await q.runOne();
+    expect(dbs.catalogDb.select().from(jobs).all()).toEqual([]);
   });
 
   test("a key allows only one job", () => {

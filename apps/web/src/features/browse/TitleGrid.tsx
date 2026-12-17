@@ -1,6 +1,6 @@
 // A grid of title posters with the quick-add chip on each.
 import { Link } from "@tanstack/react-router";
-import { Check, CheckCircle2, Eye, Hourglass, Plus, Server } from "lucide-react";
+import { Bookmark, Check, CheckCircle2, Eye, Hourglass, Plus, Server } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "react-aria-components";
 import { m } from "../../i18n.ts";
@@ -81,17 +81,17 @@ function ServerBadge({ titleKey }: { titleKey: string }) {
  * An icon, not a word: a word is cut off on a small poster.
  */
 function StatusBadge({ status }: { status: string | null | undefined }) {
+  if (!status || status === "want") return null;
   const watching = status === "watching" || status === "up_to_date";
   const done = status === "completed" || status === "watched";
-  if (!watching && !done) return null;
-  const label = done ? m.status_watched() : m.status_watching();
-  const Icon = done ? Check : Eye;
+  const label = done ? m.status_watched() : watching ? m.status_watching() : m.grid_in_my_titles();
+  const Icon = watching ? Eye : done ? Check : Bookmark;
   return (
     <span
       title={label}
-      className={`absolute top-1.5 left-1.5 inline-flex size-6 items-center justify-center rounded-full shadow-sm ${done ? "bg-accent text-on-accent" : "bg-toast text-on-toast"}`}
+      className="absolute right-1 bottom-1 inline-flex size-5 items-center justify-center rounded-full bg-poster-scrim text-on-toast"
     >
-      <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
+      <Icon size={12} strokeWidth={2.5} aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </span>
   );
@@ -160,17 +160,16 @@ export function TitleCard({
             onPress={() => quick.change(it, null)}
             className={chip}
           >
-            {/* Just added: the check scales in where the plus was. */}
-            <Check size={20} strokeWidth={2.5} aria-hidden="true" className="icon-in" />
+            {/* Just added: the bookmark scales in where the plus was. */}
+            <Bookmark
+              size={20}
+              strokeWidth={2.25}
+              aria-hidden="true"
+              className="icon-in fill-current"
+            />
           </Button>
         </span>
-      ) : (
-        <span title={m.grid_in_my_titles()} className={spot}>
-          <span role="img" aria-label={m.grid_in_my_titles()} className={chip}>
-            <Check size={20} strokeWidth={2.5} aria-hidden="true" />
-          </span>
-        </span>
-      )}
+      ) : null}
     </li>
   );
 }

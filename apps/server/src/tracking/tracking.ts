@@ -257,6 +257,11 @@ export interface TrackingOptions {
   now?: () => number;
   /** Called after a change is written; it must not throw or take long (it queues work). */
   onChange?: (userId: string, changes: ViewingChange[]) => void;
+  /**
+   * Asks for one person's derived rows to be rebuilt in the background (`rebuildInBatches`), after
+   * a preference that changes them. Without it the rebuild runs inside the request.
+   */
+  queueRebuild?: (userId: string) => void;
 }
 
 /**
@@ -477,6 +482,54 @@ export function createTracking(o: TrackingOptions) {
 
   /** Recomputes derived rows from the events (the `rebuild-derived` command, ADR 0004). */
   function rebuild(userId?: string) {
+    const pairs = pairsToRebuild(userId);
+    const parts = new Map<TitleKey, CatalogPart>();
+    let n = 0;
+    app.transaction(() => {
+      for (const [u, keys] of pairs) {
+        const p = prefs(u);
+        for (const k of keys) {
+          let part = parts.get(k);
+          if (!part) {
+            part = catalogPart(k);
+            parts.set(k, part);
+          }
+          recompute(u, k, part, p);
+          n++;
+        }
+      }
+    });
+    return n;
+  }
+
+  /** Titles per write when a person's rows are rebuilt in the background. */
+  const REBUILD_BATCH = 500;
+
+  /**
+   * The same rebuild for one person, in batches of about 500 titles with a yield between them, so
+   * other requests are served meanwhile. The settings are read again for every batch, and the
+   * pass runs again if they changed while it ran.
+   */
+  async function rebuildInBatches(userId: string) {
+    const signature = () => {
+      const p = prefs(userId);
+      return `${p.timezone ?? ""}|${p.stoppedAfterMonths}`;
+    };
+    for (;;) {
+      const before = signature();
+      const keys = [...(pairsToRebuild(userId).get(userId) ?? [])].sort();
+      for (let i = 0; i < keys.length; i += REBUILD_BATCH) {
+        const p = prefs(userId);
+        app.transaction(() => {
+          for (const k of keys.slice(i, i + REBUILD_BATCH)) recompute(userId, k, catalogPart(k), p);
+        });
+        await new Promise((r) => setImmediate(r));
+      }
+      if (signature() === before) return keys.length;
+    }
+  }
+
+  function pairsToRebuild(userId?: string) {
     const pairs = new Map<string, Set<TitleKey>>();
     const add = (u: string, k: string) => {
       const set = pairs.get(u) ?? new Set<TitleKey>();
@@ -497,23 +550,7 @@ export function createTracking(o: TrackingOptions) {
       .all()) {
       add(r.u, r.k);
     }
-    const parts = new Map<TitleKey, CatalogPart>();
-    let n = 0;
-    app.transaction(() => {
-      for (const [u, keys] of pairs) {
-        const p = prefs(u);
-        for (const k of keys) {
-          let part = parts.get(k);
-          if (!part) {
-            part = catalogPart(k);
-            parts.set(k, part);
-          }
-          recompute(u, k, part, p);
-          n++;
-        }
-      }
-    });
-    return n;
+    return pairs;
   }
 
   /**
@@ -558,7 +595,11 @@ export function createTracking(o: TrackingOptions) {
   const MAX_NEW_TITLES_PER_REQUEST = 40;
   const NOT_ON_TMDB_MS = 10 * 60_000;
 
-  async function addEvents(userId: string, list: NewEvent[]) {
+  /**
+   * `unlimited` is for server-side callers (an import): no person is waiting on the answer and
+   * nobody can resend the rest, so every unknown title is fetched, not only the first 40.
+   */
+  async function addEvents(userId: string, list: NewEvent[], opts: { unlimited?: boolean } = {}) {
     const rejected: Rejected[] = [];
     const existing: string[] = [];
     const byTitle = new Map<TitleKey, NewEvent[]>();
@@ -589,7 +630,7 @@ export function createTracking(o: TrackingOptions) {
         fetched.set(key, undefined);
         continue;
       }
-      if (asked >= MAX_NEW_TITLES_PER_REQUEST) {
+      if (!opts.unlimited && asked >= MAX_NEW_TITLES_PER_REQUEST) {
         pending.add(key);
         continue;
       }
@@ -1099,32 +1140,6 @@ export function createTracking(o: TrackingOptions) {
     return new Set(rows.flatMap((r) => (r.episodeId === null ? [] : [r.episodeId])));
   }
 
-  /** The episodes of many series at once, in a few queries. */
-  function episodesOf(keys: string[]): Map<string, Episode[]> {
-    const out = new Map<string, Episode[]>();
-    for (let i = 0; i < keys.length; i += 400) {
-      const rows = cat
-        .select({
-          titleKey: episodes.titleKey,
-          id: episodes.id,
-          season: episodes.season,
-          number: episodes.number,
-          airDate: episodes.airDate,
-          runtime: episodes.runtime,
-          runtimeSource: episodes.runtimeSource,
-        })
-        .from(episodes)
-        .where(inArray(episodes.titleKey, keys.slice(i, i + 400)))
-        .all();
-      for (const { titleKey, ...e } of rows) {
-        const list = out.get(titleKey) ?? [];
-        list.push(e);
-        out.set(titleKey, list);
-      }
-    }
-    return out;
-  }
-
   /** The episodes of many series that aired after `since`, up to and including `today`. */
   function airedBetween(
     keys: string[],
@@ -1282,20 +1297,37 @@ export function createTracking(o: TrackingOptions) {
     return out;
   }
 
+  /** The first aired date of each series, specials left out: one grouped query, not every episode. */
+  function firstAirDates(keys: string[]): Map<string, string> {
+    const out = new Map<string, string>();
+    for (let i = 0; i < keys.length; i += 400) {
+      const rows = cat
+        .select({ titleKey: episodes.titleKey, first: sql<string>`min(${episodes.airDate})` })
+        .from(episodes)
+        .where(
+          and(
+            inArray(episodes.titleKey, keys.slice(i, i + 400)),
+            gt(episodes.season, 0),
+            isNotNull(episodes.airDate),
+          ),
+        )
+        .groupBy(episodes.titleKey)
+        .all();
+      for (const r of rows) if (r.first) out.set(r.titleKey, r.first);
+    }
+    return out;
+  }
+
   /** Wanted series not started, just-premiered ones first. */
   function startWatchingFor(userId: string) {
     const today = todayFor(userId);
     const rows = libraryRows(userId).filter((r) => r.kind === "tv");
     const wanted = rows.filter((r) => r.status === "want").map((r) => r.titleKey);
-    const epsByTitle = episodesOf(wanted);
+    const firstAired = firstAirDates(wanted);
     const titleByKey = titleRows(wanted);
     const list = rows.map((r) => {
       const key = r.titleKey as TitleKey;
-      const eps = epsByTitle.get(key) ?? [];
-      const first = eps
-        .filter((e) => e.season > 0 && e.airDate)
-        .map((e) => e.airDate as string)
-        .sort()[0];
+      const first = firstAired.get(key);
       return {
         ...r,
         next: r.nextEpisodeId === null ? null : { id: r.nextEpisodeId },
@@ -1319,6 +1351,7 @@ export function createTracking(o: TrackingOptions) {
     const today = todayFor(userId);
     const floor = isoDateIn(now() - NEW_EPISODES_DAYS * 86_400_000, p.timezone);
     const seen = p.lastSeenNewAt === null ? floor : isoDateIn(p.lastSeenNewAt, p.timezone);
+    // biome-ignore lint/complexity/useMathMinMax: ISO date strings, which Math.max would turn into NaN
     const since = seen > floor ? seen : floor;
     const dismissed = new Set(
       app
@@ -1373,13 +1406,15 @@ export function createTracking(o: TrackingOptions) {
 
   function dismissNewEpisodes(userId: string, ids: number[]) {
     const t = now();
-    for (const episodeId of ids) {
-      app
-        .insert(newEpisodeDismissals)
-        .values({ userId, episodeId, dismissedAt: t })
-        .onConflictDoNothing()
-        .run();
-    }
+    app.transaction(() => {
+      for (const episodeId of ids) {
+        app
+          .insert(newEpisodeDismissals)
+          .values({ userId, episodeId, dismissedAt: t })
+          .onConflictDoNothing()
+          .run();
+      }
+    });
     return ids;
   }
 
@@ -1479,7 +1514,8 @@ export function createTracking(o: TrackingOptions) {
       (change.stoppedAfterMonths !== undefined &&
         change.stoppedAfterMonths !== current.stoppedAfterMonths)
     ) {
-      rebuild(userId);
+      if (o.queueRebuild) o.queueRebuild(userId);
+      else rebuild(userId);
     }
     return prefs(userId);
   }
@@ -1539,8 +1575,10 @@ export function createTracking(o: TrackingOptions) {
     upNext: upNextFor,
     upNextExtras,
     watchedEpisodes,
+    watchedAmong,
     today: todayFor,
     startWatching: startWatchingFor,
+    rebuildInBatches,
     newEpisodes: newEpisodesFor,
     markNewSeen,
     dismissNewEpisodes,

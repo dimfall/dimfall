@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 import { useCountUp } from "../../ui/easing.ts";
 import { Poster } from "../../ui/Poster.tsx";
+import { chosenChip } from "../../ui/Segmented.tsx";
 import { useLibrary } from "../tracking/queries.ts";
 
 /**
@@ -32,7 +33,7 @@ export function SourceTiles<T extends string>({
         <Radio
           key={o.value}
           value={o.value}
-          className="group relative flex min-h-16 cursor-pointer flex-col justify-center gap-0.5 rounded-xl border border-hairline bg-surface-card px-4 py-3 outline-hidden transition-transform duration-[var(--duration-instant)] hover:border-ink-muted pressed:scale-[0.98] selected:border-accent selected:bg-accent-soft data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent"
+          className={`group relative flex min-h-16 cursor-pointer flex-col justify-center gap-0.5 rounded-xl border border-hairline bg-surface-card px-4 py-3 outline-hidden transition-transform duration-[var(--duration-instant)] hover:border-ink-muted pressed:scale-[0.98] ${chosenChip} data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent`}
         >
           {({ isSelected }) => (
             <>
@@ -51,7 +52,7 @@ export function SourceTiles<T extends string>({
               {isSelected && (
                 <span
                   aria-hidden="true"
-                  className="icon-in absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-accent text-on-accent"
+                  className="icon-in absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-ink text-ground"
                 >
                   <Check size={14} strokeWidth={3} />
                 </span>

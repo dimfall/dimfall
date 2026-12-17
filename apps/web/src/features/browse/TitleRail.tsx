@@ -45,7 +45,7 @@ export function TitleRail({
     <section aria-label={title} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <h2 className="t-section-title truncate" title={title}>
+          <h2 className="t-section-title line-clamp-2" title={title}>
             {title}
           </h2>
           {note && <p className="t-meta text-ink-muted">{note}</p>}
@@ -57,7 +57,7 @@ export function TitleRail({
             variant="quiet"
             aria-label={m.rail_previous({ title })}
             onPress={() => page(-1)}
-            className="hidden px-3 lg:inline-flex pointer-coarse:lg:hidden"
+            className="px-3 max-lg:hidden pointer-coarse:hidden"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </Button>
@@ -65,7 +65,7 @@ export function TitleRail({
             variant="quiet"
             aria-label={m.rail_next({ title })}
             onPress={() => page(1)}
-            className="hidden px-3 lg:inline-flex pointer-coarse:lg:hidden"
+            className="px-3 max-lg:hidden pointer-coarse:hidden"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </Button>

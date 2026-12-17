@@ -153,6 +153,9 @@ const SECURITY_HEADERS: [string, string][] = [
   ["x-frame-options", "DENY"],
   ["referrer-policy", "same-origin"],
   ["x-content-type-options", "nosniff"],
+  // Other sites cannot embed or probe our images and avatars with the visitor's cookie.
+  ["cross-origin-resource-policy", "same-origin"],
+  ["cross-origin-opener-policy", "same-origin"],
 ];
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);

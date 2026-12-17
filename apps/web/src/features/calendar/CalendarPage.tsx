@@ -7,7 +7,7 @@ import {
   groupByDay,
 } from "@dimfall/core";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, List } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Info, List } from "lucide-react";
 import { useRef, useState } from "react";
 import { m } from "../../i18n.ts";
 import { dayLabel, relativeDay, timeLabel, todayIn } from "../../lib.ts";
@@ -45,6 +45,9 @@ const toEntry = (e: ApiEntry): Entry => ({
 const addDays = (day: string, n: number) =>
   new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const focus = "outline-hidden focus-visible:outline-2 focus-visible:outline-accent";
+/** Season premiere and finale: the same neutral info chip, an icon beside the words. */
+const chipInfo =
+  "inline-flex items-center gap-1 rounded-full bg-raised px-2 py-0.5 t-micro text-info";
 
 /** One row: a film, an episode, or several episodes of one series on the same day. */
 function BundleRow({ b, tz, today }: { b: Bundle; tz: string | null; today?: string }) {
@@ -68,12 +71,14 @@ function BundleRow({ b, tz, today }: { b: Bundle; tz: string | null; today?: str
       <Link
         to="/title/$key"
         params={{ key: first.titleKey }}
-        className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 ${focus} ${watched ? "opacity-60" : ""}`}
+        className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 ${focus} `}
       >
         <Poster path={first.posterPath} title="" size="row" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="t-row-title line-clamp-1">{first.title}</span>
-          <span className="t-meta text-ink-muted">
+          <span className={`t-row-title line-clamp-1 ${watched ? "text-ink-dim" : ""}`}>
+            {first.title}
+          </span>
+          <span className={`t-meta ${watched ? "text-ink-dim" : "text-ink-muted"}`}>
             {[
               first.kind === "film" ? m.calendar_film() : episodeRange(b.entries),
               many ? m.calendar_episodes({ count: b.entries.length }) : "",
@@ -86,14 +91,16 @@ function BundleRow({ b, tz, today }: { b: Bundle; tz: string | null; today?: str
           {(premiere || finale) && (
             <span className="flex flex-wrap gap-1.5 pt-0.5">
               {premiere && (
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 t-micro text-accent">
+                <span className={chipInfo}>
+                  <Info size={12} aria-hidden="true" className="flex-none" />
                   {premiere === "series"
                     ? m.calendar_series_premiere()
                     : m.calendar_season_premiere()}
                 </span>
               )}
               {finale && (
-                <span className="rounded-full bg-raised px-2 py-0.5 t-micro">
+                <span className={chipInfo}>
+                  <Info size={12} aria-hidden="true" className="flex-none" />
                   {m.calendar_season_finale()}
                 </span>
               )}
@@ -308,10 +315,10 @@ function MonthView({
                 onClick={() => setChosen(day)}
                 aria-pressed={isShown}
                 aria-label={`${dayLabel(day, today)}: ${bundles.length === 0 ? m.calendar_cell_none() : bundles.length === 1 ? m.calendar_cell_one() : m.calendar_cell({ count: bundles.length })}`}
-                className={`flex min-h-16 flex-col gap-1.5 border-b border-r border-hairline p-1.5 text-left transition-colors duration-[var(--duration-fast)] hover:bg-hover lg:min-h-28 lg:p-2 [&:nth-child(7n)]:border-r-0 ${isShown ? "bg-accent-soft" : ""} ${outside ? "opacity-40" : ""} ${focus}`}
+                className={`flex min-h-16 flex-col gap-1.5 border-b border-r border-hairline p-1.5 text-left hover:bg-hover lg:min-h-28 lg:p-2 [&:nth-child(7n)]:border-r-0 ${isShown ? "bg-accent-soft" : ""} ${focus}`}
               >
                 <span
-                  className={`flex size-6 items-center justify-center rounded-full t-micro ${isToday ? "bg-accent text-on-accent" : "text-ink-muted"}`}
+                  className={`flex size-6 items-center justify-center rounded-full t-micro ${isToday ? "bg-accent text-on-accent" : outside ? "text-ink-dim" : "text-ink-muted"}`}
                 >
                   {Number(day.slice(8))}
                 </span>
@@ -445,7 +452,7 @@ export function CalendarPage() {
                   setView(value);
                   storage.set(VIEW, value);
                 }}
-                className={`flex size-[var(--size-tap)] items-center justify-center rounded-full transition-colors duration-[var(--duration-fast)] ${view === value ? "bg-accent text-on-accent" : "text-ink-muted hover:text-ink"} ${focus}`}
+                className={`flex size-[var(--size-tap)] items-center justify-center rounded-full ${view === value ? "bg-raised-2 text-ink" : "text-ink-muted hover:text-ink"} ${focus}`}
               >
                 <Icon size={18} aria-hidden="true" />
               </button>

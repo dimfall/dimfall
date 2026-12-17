@@ -1,8 +1,9 @@
 ---
+
 title: Caddy
 description: HTTPS for Dimfall with Caddy, on the same machine or in the same Compose file.
 sidebar:
-  order: 2
+order: 2
 ---
 
 Caddy fetches and renews certificates by itself once a DNS record for your domain points at the

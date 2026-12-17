@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { m } from "../../i18n.ts";
+import { chosenChip } from "../../ui/Segmented.tsx";
 import { useFriends } from "./queries.ts";
 
 /**
@@ -32,7 +33,7 @@ export function WatchedWith({
           <ToggleButton
             key={f.id}
             id={f.id}
-            className="flex min-h-[var(--size-tap)] items-center gap-1.5 rounded-full border border-hairline bg-raised px-4 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent selected:border-accent selected:bg-accent selected:text-on-accent"
+            className={`flex min-h-[var(--size-tap)] items-center gap-1.5 rounded-full border border-hairline bg-raised px-4 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${chosenChip}`}
           >
             {({ isSelected }) => (
               <>

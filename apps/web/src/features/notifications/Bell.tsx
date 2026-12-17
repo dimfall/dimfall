@@ -26,7 +26,7 @@ export function Bell() {
         onClick={() => setOpen(true)}
         aria-label={unread ? m.notif_bell_unread({ count: unread }) : m.notif_bell()}
         aria-haspopup="dialog"
-        className="relative flex size-[var(--size-tap)] items-center justify-center rounded-full text-ink-muted outline-hidden transition-colors duration-[var(--duration-fast)] hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        className="relative flex size-[var(--size-tap)] items-center justify-center rounded-full text-ink-muted outline-hidden hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
       >
         <BellIcon size={22} aria-hidden="true" />
         {unread > 0 && (

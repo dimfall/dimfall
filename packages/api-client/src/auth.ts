@@ -93,11 +93,15 @@ export function signOut(o: AuthOptions = {}) {
   return post<{ success: boolean }>("/sign-out", {}, o);
 }
 
-/** The signed-in person, or null when there is no session. */
+/**
+ * The signed-in person, or null when there is no session. Only a 401 means "not signed in"; any
+ * other failure (a proxy answering 502 during a restart) throws, so the caller keeps what it knew.
+ */
 export async function getSession(o: AuthOptions = {}) {
   const f = o.fetch ?? fetch;
   const res = await f(`${o.baseUrl ?? "/api/auth"}/get-session`, { credentials: "same-origin" });
-  if (!res.ok) return null;
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`get-session answered ${res.status}`);
   return (await res.json().catch(() => null)) as { user: SignedIn["user"] } | null;
 }
 

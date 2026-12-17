@@ -16,14 +16,14 @@ export function PillSelect({
     <span className={`relative inline-flex max-w-full ${className}`}>
       <select
         {...props}
-        className={`min-h-[var(--size-tap)] max-w-full cursor-pointer appearance-none truncate rounded-full border py-0 pr-10 pl-4 t-label outline-hidden hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-accent bg-raised text-accent" : "border-transparent bg-raised text-ink"}`}
+        className={`min-h-[var(--size-tap)] max-w-full cursor-pointer appearance-none truncate rounded-full border py-0 pr-10 pl-4 t-label outline-hidden hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-ink-muted bg-raised-2 text-ink" : "border-transparent bg-raised text-ink"}`}
       >
         {children}
       </select>
       <ChevronDown
         size={16}
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 ${active ? "text-accent" : "text-ink-muted"}`}
+        className={`pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 ${active ? "text-ink" : "text-ink-muted"}`}
       />
     </span>
   );

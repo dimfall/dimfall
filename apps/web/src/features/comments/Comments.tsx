@@ -246,7 +246,7 @@ function Row({
                   {onReport && (
                     <MenuItem
                       id="report"
-                      className="flex min-h-[var(--size-tap)] cursor-pointer items-center rounded-lg px-3 t-body outline-hidden data-[focused]:bg-hover"
+                      className="flex min-h-[var(--size-tap)] cursor-pointer items-center rounded-lg px-3 t-body outline-hidden data-[focused]:bg-hover data-[focused]:outline-2 data-[focused]:-outline-offset-2 data-[focused]:outline-accent"
                     >
                       {m.comments_report()}
                     </MenuItem>
@@ -254,7 +254,7 @@ function Row({
                   {onBlock && c.person && (
                     <MenuItem
                       id="block"
-                      className="flex min-h-[var(--size-tap)] cursor-pointer items-center rounded-lg px-3 t-body outline-hidden data-[focused]:bg-hover"
+                      className="flex min-h-[var(--size-tap)] cursor-pointer items-center rounded-lg px-3 t-body outline-hidden data-[focused]:bg-hover data-[focused]:outline-2 data-[focused]:-outline-offset-2 data-[focused]:outline-accent"
                     >
                       {m.comments_block_named({ name })}
                     </MenuItem>

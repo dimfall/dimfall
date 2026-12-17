@@ -1,8 +1,9 @@
 ---
+
 title: Profile and settings
 description: Your profile, favourites and photo, following people, switching accounts, and the settings most people use.
 sidebar:
-  order: 9
+order: 9
 ---
 
 ## Your profile
@@ -51,17 +52,17 @@ already signed in; it is not a second password.
 
 **Settings** has a menu to jump between sections:
 
-| Section | What is there |
-| --- | --- |
-| **Account** | Your password, **Passkeys** (sign in with the device's own lock), **Sign-in methods** ([Jellyfin or OIDC](/first-steps/sign-in-with-jellyfin-or-oidc/), on your own server), **Switch account**, **Sign out**, the PIN, **Your data**, **Delete account** |
-| **Viewing and region** | **Spoiler shield**, **Ask how it was**, **Reduce motion**, **Country**, **Time zone**, **Mark a series as stopped**, **My streaming services** |
-| **Friends** | **Share what I watch with friends** (off by default), who can find you by e-mail on a public instance, people you blocked in comments, and a link to your friends |
-| **Notifications** | When and where, push on your devices, other channels ([notifications](/integrations/notifications/)) |
-| **Calendar link** | [The private iCal link](/using/calendar/#your-own-calendar-app) |
-| **Import** | **Bring your history from another app** ([importing](/importing/overview/)), and linking your own Plex account |
-| **Requests** | Your requests through Seerr; only when Seerr is connected |
-| **Manage** | For admins; [first steps](/first-steps/setup-wizard/) |
-| **About** | About Dimfall and the ways to support it |
+| Section                | What is there                                                                                                                                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Account**            | Your password, **Passkeys** (sign in with the device's own lock), **Sign-in methods** ([Jellyfin or OIDC](/first-steps/sign-in-with-jellyfin-or-oidc/), on your own server), **Switch account**, **Sign out**, the PIN, **Your data**, **Delete account** |
+| **Viewing and region** | **Spoiler shield**, **Ask how it was**, **Reduce motion**, **Country**, **Time zone**, **Mark a series as stopped**, **My streaming services**                                                                                                            |
+| **Friends**            | **Share what I watch with friends** (off by default), who can find you by e-mail on a public instance, people you blocked in comments, and a link to your friends                                                                                         |
+| **Notifications**      | When and where, push on your devices, other channels ([notifications](/integrations/notifications/))                                                                                                                                                      |
+| **Calendar link**      | [The private iCal link](/using/calendar/#your-own-calendar-app)                                                                                                                                                                                           |
+| **Import**             | **Bring your history from another app** ([importing](/importing/overview/)), and linking your own Plex account                                                                                                                                            |
+| **Requests**           | Your requests through Seerr; only when Seerr is connected                                                                                                                                                                                                 |
+| **Manage**             | For admins; [first steps](/first-steps/setup-wizard/)                                                                                                                                                                                                     |
+| **About**              | About Dimfall and the ways to support it                                                                                                                                                                                                                  |
 
 Notes on the Viewing section:
 

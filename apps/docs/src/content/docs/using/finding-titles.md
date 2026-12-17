@@ -1,8 +1,9 @@
 ---
+
 title: Finding titles
 description: Search, Discover and share to add in Dimfall.
 sidebar:
-  order: 3
+order: 3
 ---
 
 Search and Discover need a TMDB key on the server. If there is none, both say so; on a server you
@@ -39,13 +40,13 @@ Discover is the front page for browsing. From the top:
 
 **See all** on a rail, or a tile, opens a grid you can filter:
 
-| Filter | Choices |
-| --- | --- |
-| **List** | **Trending**, **Popular**, **Upcoming**, **Anticipated**, **Top rated** |
-| **Type** | **All**, **Series**, **Films** |
-| **Genre**, **Year**, **Rating**, **Original language** | Any, or one |
-| **Where to watch** | **Anywhere**, **On my services**, or one service |
-| **Hide what I've seen** | Leaves out what you watched |
+| Filter                                                 | Choices                                                                 |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| **List**                                               | **Trending**, **Popular**, **Upcoming**, **Anticipated**, **Top rated** |
+| **Type**                                               | **All**, **Series**, **Films**                                          |
+| **Genre**, **Year**, **Rating**, **Original language** | Any, or one                                                             |
+| **Where to watch**                                     | **Anywhere**, **On my services**, or one service                        |
+| **Hide what I've seen**                                | Leaves out what you watched                                             |
 
 The filters are in the address, so Back from a title returns to the same grid. **Trending** cannot
 be filtered; choosing a service, year, rating, language or network moves you to **Popular**.
@@ -58,11 +59,11 @@ not a streaming service and is not in the list.
 Once Dimfall is [installed](/using/the-app-on-your-phone/), it registers as a target of Android's
 share sheet. Share a link or a title from another app and Dimfall opens it:
 
-| What you share | What happens |
-| --- | --- |
-| A TMDB link | The title opens |
-| An IMDb link | Dimfall looks the title up through TMDB and opens it |
-| A Letterboxd, Trakt or JustWatch link | A search for the title the link names |
+| What you share                                                | What happens                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A TMDB link                                                   | The title opens                                                                       |
+| An IMDb link                                                  | Dimfall looks the title up through TMDB and opens it                                  |
+| A Letterboxd, Trakt or JustWatch link                         | A search for the title the link names                                                 |
 | Other text, or a title from an app such as Netflix or YouTube | A search for the name (a trailer's "Official Trailer" and the app's name are dropped) |
 
 If nothing can be made of it, you get **Nothing to add**, **Title not found** or **Could not look

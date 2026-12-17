@@ -1,8 +1,9 @@
 ---
+
 title: Docker Compose
 description: Run Dimfall with Docker Compose on any machine with Docker.
 sidebar:
-  order: 1
+order: 1
 ---
 
 Dimfall is one container with one volume. The image is built for amd64 and arm64, so it runs on a
@@ -56,14 +57,14 @@ finish the wizard prints a new code; the newest one is valid.
 
 Everything is in the volume, mounted at `/data`:
 
-| Path | What it is |
-| --- | --- |
-| `/data/app.db` | Accounts and everything people track |
+| Path               | What it is                                                             |
+| ------------------ | ---------------------------------------------------------------------- |
+| `/data/app.db`     | Accounts and everything people track                                   |
 | `/data/catalog.db` | Titles, episodes and air dates from TMDB and TVmaze, and the job queue |
-| `/data/secret.key` | The key that encrypts stored integration passwords and API keys |
-| `/data/backups/` | The automatic backups ([Backups](/backup/backups/)) |
-| `/data/images/` | The poster and backdrop cache, fetched again when it is gone |
-| `/data/avatars/` | Profile photos people uploaded |
+| `/data/secret.key` | The key that encrypts stored integration passwords and API keys        |
+| `/data/backups/`   | The automatic backups ([Backups](/backup/backups/))                    |
+| `/data/images/`    | The poster and backdrop cache, fetched again when it is gone           |
+| `/data/avatars/`   | Profile photos people uploaded                                         |
 
 The image runs as the unprivileged `node` user and has a health check on
 `/api/health/ready`, so `docker ps` shows when it is ready.

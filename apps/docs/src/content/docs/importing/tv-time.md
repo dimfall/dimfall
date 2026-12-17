@@ -1,8 +1,9 @@
 ---
+
 title: TV Time
 description: Import the TV Time GDPR export into Dimfall.
 sidebar:
-  order: 3
+order: 3
 ---
 
 TV Time closed on 15 July 2026. Before it did, it sent its users their data as `gdpr-data.zip` on
@@ -23,11 +24,11 @@ the CSV files from inside it.
 
 The file names changed over the years, so files are recognised by their columns:
 
-| File | What is used |
-| --- | --- |
-| `seen_episode*.csv` | Watched episodes: series name, season, episode and when |
+| File                           | What is used                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `seen_episode*.csv`            | Watched episodes: series name, season, episode and when                                                          |
 | `tracking-prod-records-v2.csv` | Watched and rewatched episodes by TVDB series ID, season and episode; followed series and series saved for later |
-| `tracking-prod-records.csv` | Watched and rewatched episodes and films, followed series |
+| `tracking-prod-records.csv`    | Watched and rewatched episodes and films, followed series                                                        |
 
 ## What comes along
 

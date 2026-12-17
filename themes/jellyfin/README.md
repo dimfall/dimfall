@@ -67,10 +67,10 @@ fully usable with a keyboard, a remote or a screen reader.
 
 In Jellyfin, as an administrator:
 
-| Jellyfin | Where |
-| --- | --- |
+| Jellyfin     | Where                                      |
+| ------------ | ------------------------------------------ |
 | 10.11 and 12 | **Dashboard → Branding → Custom CSS code** |
-| 10.10 | **Dashboard → General → Custom CSS code** |
+| 10.10        | **Dashboard → General → Custom CSS code**  |
 
 Paste this line and save:
 
@@ -108,11 +108,11 @@ The theme itself loads nothing from anywhere else: no web font service, no scrip
 
 ## Versions
 
-| Jellyfin | Status |
-| --- | --- |
-| 12.x | Tested on 12.4, in the default layout |
-| 10.11.x | Tested on 10.11.11 |
-| 10.10.x | Tested on 10.10.7 |
+| Jellyfin | Status                                |
+| -------- | ------------------------------------- |
+| 12.x     | Tested on 12.4, in the default layout |
+| 10.11.x  | Tested on 10.11.11                    |
+| 10.10.x  | Tested on 10.10.7                     |
 
 From 10.11 on, Jellyfin's dashboard is a separate app that loads no custom CSS, so it keeps
 Jellyfin's own look; on 10.10 it is themed too.
@@ -138,19 +138,19 @@ Everything takes its values from custom properties. Override them after the impo
 }
 ```
 
-| Property | What it colours |
-| --- | --- |
+| Property                                             | What it colours                                                                                |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `--df-accent`, `--df-accent-rgb`, `--df-accent-soft` | Progress, watched, the selected tab, Play, focus; the same colour as numbers, and a faint wash |
-| `--df-on-accent` | Text and icons on the accent |
-| `--df-ground` | The page |
-| `--df-bar` | Header and side drawer |
-| `--df-surface-card` | Dialogs, menus, the sign-in card |
-| `--df-raised`, `--df-raised-2` | Buttons and placeholders |
-| `--df-ink`, `--df-ink-muted` | Text and secondary text |
-| `--df-logo` | Jellyfin's own logo (the ink colour; the amber-logo add-on sets the accent) |
-| `--df-radius-md` | Posters (8px); `--df-radius-full` for pills |
-| `--df-font-display`, `--df-font-body` | Titles, and everything else |
-| `--df-hero`, `--df-poster` | The height of a title page's backdrop, and the width of its poster |
+| `--df-on-accent`                                     | Text and icons on the accent                                                                   |
+| `--df-ground`                                        | The page                                                                                       |
+| `--df-bar`                                           | Header and side drawer                                                                         |
+| `--df-surface-card`                                  | Dialogs, menus, the sign-in card                                                               |
+| `--df-raised`, `--df-raised-2`                       | Buttons and placeholders                                                                       |
+| `--df-ink`, `--df-ink-muted`                         | Text and secondary text                                                                        |
+| `--df-logo`                                          | Jellyfin's own logo (the ink colour; the amber-logo add-on sets the accent)                    |
+| `--df-radius-md`                                     | Posters (8px); `--df-radius-full` for pills                                                    |
+| `--df-font-display`, `--df-font-body`                | Titles, and everything else                                                                    |
+| `--df-hero`, `--df-poster`                           | The height of a title page's backdrop, and the width of its poster                             |
 
 Keep text and its background at least 4.5:1 apart (WCAG AA) when you change colours.
 
@@ -158,11 +158,11 @@ Keep text and its background at least 4.5:1 apart (WCAG AA) when you change colo
 
 Optional, each one line after the theme:
 
-| Add-on | What it does |
-| --- | --- |
-| `dist/addons/up-next.css` | Marks Continue Watching and Next Up on the home screen with an amber bar, as Dimfall marks what to watch now, and thickens their progress bars |
-| `dist/addons/system-fonts.css` | Uses the device's own fonts: the theme then downloads no fonts at all |
-| `dist/addons/amber-logo.css` | Shows Jellyfin's own logo in the amber accent; by default the theme shows it in the text colour, so amber stays for what is active |
+| Add-on                          | What it does                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/addons/up-next.css`       | Marks Continue Watching and Next Up on the home screen with an amber bar, as Dimfall marks what to watch now, and thickens their progress bars                                              |
+| `dist/addons/system-fonts.css`  | Uses the device's own fonts: the theme then downloads no fonts at all                                                                                                                       |
+| `dist/addons/amber-logo.css`    | Shows Jellyfin's own logo in the amber accent; by default the theme shows it in the text colour, so amber stays for what is active                                                          |
 | `dist/addons/library-names.css` | Shows the libraries' names under their pictures on the home screen again, for pictures you made without the name in them (Jellyfin's own pictures have it, so the theme does not repeat it) |
 
 ```css
@@ -178,12 +178,12 @@ type and buttons, with nothing to set up. Each keeps its own layout.
   <img src="screenshots/readme/media-bar.jpg" width="80%" alt="The Media Bar plugin's spotlight over home, with an amber Play pill and amber dots">
 </p>
 
-| Plugin | What changes |
-| --- | --- |
-| [Media Bar](https://github.com/IAmParadox27/jellyfin-plugin-media-bar) | The spotlight over home gets a title page's scrims, an amber Play pill, quiet round buttons and amber dots |
-| [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) | Its panel (press <kbd>?</kbd>) becomes a Dimfall card with its sections as a sidebar; its toasts look like the theme's |
-| [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) | Its rows use the theme's cards; Top Ten numbers in the display face, quiet badges |
-| [Intro Skipper](https://github.com/intro-skipper/intro-skipper) | From Jellyfin 10.10 it uses Jellyfin's own Skip button, which is a glass pill that turns amber |
+| Plugin                                                                                | What changes                                                                                                           |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [Media Bar](https://github.com/IAmParadox27/jellyfin-plugin-media-bar)                | The spotlight over home gets a title page's scrims, an amber Play pill, quiet round buttons and amber dots             |
+| [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced)                    | Its panel (press <kbd>?</kbd>) becomes a Dimfall card with its sections as a sidebar; its toasts look like the theme's |
+| [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) | Its rows use the theme's cards; Top Ten numbers in the display face, quiet badges                                      |
+| [Intro Skipper](https://github.com/intro-skipper/intro-skipper)                       | From Jellyfin 10.10 it uses Jellyfin's own Skip button, which is a glass pill that turns amber                         |
 
 The tests put in the markup these plugins build and load their own stylesheets, so a plugin
 update that renames things can still slip through: open an issue when one looks off.

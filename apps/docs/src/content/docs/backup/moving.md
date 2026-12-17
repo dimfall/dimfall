@@ -1,8 +1,9 @@
 ---
+
 title: Moving to a new server
 description: Move a whole Dimfall server, or only your own history, to another machine or install type.
 sidebar:
-  order: 3
+order: 3
 ---
 
 ## The whole server
@@ -39,11 +40,11 @@ Proxmox. Use the same version (or a newer one) on the new machine.
 The copied `secret.key` is what lets the new server read the stored media server and integration
 keys, so nobody has to enter them again.
 
-| From | To | Data folder |
-| --- | --- | --- |
-| Docker | Docker | The `app-data` volume, mounted at `/data` |
-| Proxmox | Proxmox | `/var/lib/dimfall` in the container (or back up and restore the whole container in Proxmox) |
-| Docker | Proxmox, or back | The same files; on Proxmox owned by `dimfall`, in Docker by the `node` user (uid 1000) |
+| From    | To               | Data folder                                                                                 |
+| ------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| Docker  | Docker           | The `app-data` volume, mounted at `/data`                                                   |
+| Proxmox | Proxmox          | `/var/lib/dimfall` in the container (or back up and restore the whole container in Proxmox) |
+| Docker  | Proxmox, or back | The same files; on Proxmox owned by `dimfall`, in Docker by the `node` user (uid 1000)      |
 
 ## Only your own history
 

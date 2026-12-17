@@ -366,6 +366,7 @@ export function createLists(o: {
     app
       .insert(listItems)
       .values({ listId: id, titleKey: key, position: (have?.top ?? -1) + 1, addedAt: t })
+      .onConflictDoNothing()
       .run();
     app.update(lists).set({ updatedAt: t }).where(eq(lists.id, id)).run();
   }

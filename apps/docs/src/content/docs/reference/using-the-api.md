@@ -1,8 +1,9 @@
 ---
+
 title: Using the API
 description: Sign in to the Dimfall REST API with a bearer token, and how its answers and errors look.
 sidebar:
-  order: 3
+order: 3
 ---
 
 Everything the app does goes through a REST API with JSON, and you can use the same API from your
@@ -10,12 +11,12 @@ own scripts. The [operation reference](/reference/api/) is generated from the se
 description, the same one that generates the app's own client, so it lists exactly what the server
 offers.
 
-| | |
-| --- | --- |
-| Base address | `https://<your server>/api/v1` |
-| Description | `GET /api/v1/openapi.json` (OpenAPI 3.1), on your own server |
-| Sign-in and sessions | Under `/api/auth/` |
-| Conventions | [ADR 0014](https://github.com/dimfall/dimfall/blob/main/docs/adr/0014-api-conventions.md) |
+|                      |                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| Base address         | `https://<your server>/api/v1`                                                       |
+| Description          | `GET /api/v1/openapi.json` (OpenAPI 3.1), on your own server                         |
+| Sign-in and sessions | Under `/api/auth/`                                                                   |
+| Conventions          | [ADR 0014](https://github.com/dimfall/dimfall/blob/main/docs/adr/0014-api-conventions.md) |
 
 ## Signing in
 

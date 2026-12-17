@@ -54,7 +54,7 @@ export const queryClient = new QueryClient({
       retry: writeRetry,
       retryDelay: writeRetryDelay,
       networkMode: "online",
-      gcTime: 7 * DAY,
+      gcTime: 5 * 60_000,
     },
   },
 });
@@ -96,17 +96,22 @@ interface SavedWrites {
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Big or rarely useful answers stay out of the saved copy: it is rewritten often and cloned whole. */
+const NOT_SAVED = new Set(["library", "diary", "title"]);
+
 function saveReads(client: QueryClient) {
   const state = dehydrate(client, {
     shouldDehydrateMutation: () => false,
-    shouldDehydrateQuery: (q) => q.state.status === "success",
+    shouldDehydrateQuery: (q) =>
+      q.state.status === "success" && !NOT_SAVED.has(String(q.queryKey[0])),
   });
   return kv.set(CACHE_KEY, { at: Date.now(), buster: BUSTER, state } satisfies Saved);
 }
 
 function saveWrites(client: QueryClient) {
   const state = dehydrate(client, {
-    shouldDehydrateMutation: (m) => m.state.isPaused || m.state.status === "pending",
+    shouldDehydrateMutation: (m) =>
+      isQueuedWrite(m.options.mutationKey) && (m.state.isPaused || m.state.status === "pending"),
     shouldDehydrateQuery: () => false,
   });
   return kv.set(WRITES_KEY, {
@@ -116,10 +121,14 @@ function saveWrites(client: QueryClient) {
   } satisfies SavedWrites);
 }
 
-/** Writes the read cache to IndexedDB, at most once a second. */
+/** Writes the read cache to IndexedDB, at most once a second, when the browser is idle. */
 function schedulePersist(client: QueryClient) {
   clearTimeout(timer);
-  timer = setTimeout(() => void saveReads(client), 1000);
+  timer = setTimeout(() => {
+    const run = () => void saveReads(client);
+    if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 });
+    else run();
+  }, 1000);
 }
 
 /** Saves everything now: before the page goes away or reloads for an update. */
@@ -157,12 +166,17 @@ export async function restoreCache(client: QueryClient = queryClient): Promise<v
     // Saved by a version that kept writes in the cache entry: take them over, whatever its age.
     hydrate(client, asPaused({ ...saved.state, queries: [] }));
   }
-  client.getQueryCache().subscribe(() => schedulePersist(client));
+  // Only a new answer changes what is worth saving; fetch starts, observers and the like do not.
+  client.getQueryCache().subscribe((e) => {
+    if (e.type === "updated" && e.action.type === "success") schedulePersist(client);
+  });
   // Writes are few and must not be lost: saved on every change, without waiting.
   client.getMutationCache().subscribe(() => void saveWrites(client));
   onPageHide(() => void saveNow(client));
   await saveWrites(client);
-  await client.resumePausedMutations();
+  // Not awaited: the order is fixed once the writes are back in the cache, and sending them can
+  // wait on a server that is not reachable.
+  void client.resumePausedMutations();
 }
 
 /** Forget the saved cache and writes (sign-out): the next person on this device starts clean. */

@@ -1,22 +1,23 @@
 ---
+
 title: Integrations
 description: What Dimfall connects to, and what each connection adds.
 sidebar:
-  order: 1
-  label: Overview
+order: 1
+label: Overview
 ---
 
 Every feature of Dimfall works without an integration. Integrations only fill in what a person
 could also enter by hand: what they played on a media server, or the state of a request.
 
-| Service | What it adds | Where | Page |
-| --- | --- | --- | --- |
-| Jellyfin, Emby | History, new viewings every five minutes, Now playing, Pick up where you left off, marks written back | Own server | [Jellyfin and Emby](/integrations/jellyfin-emby/) |
-| Plex (and Tautulli) | The same, plus managed Home users; Tautulli adds Plex's complete dated history | Own server | [Plex and Tautulli](/integrations/plex/) |
-| Media server webhooks | New viewings within seconds instead of five minutes | Own server | [Webhooks](/integrations/webhooks/) |
-| Seerr | Request a film or chosen seasons, follow a request, approve or decline as admin, report a problem | Own server | [Seerr, Sonarr and Radarr](/integrations/seerr-sonarr-radarr/) |
-| Sonarr, Radarr | Whether a title is on the server or downloading (read only) | Own server | [Seerr, Sonarr and Radarr](/integrations/seerr-sonarr-radarr/) |
-| Web push, ntfy, e-mail, a webhook | Notifications outside the app | Both | [Notifications](/integrations/notifications/) |
+| Service                           | What it adds                                                                                          | Where      | Page                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------- |
+| Jellyfin, Emby                    | History, new viewings every five minutes, Now playing, Pick up where you left off, marks written back | Own server | [Jellyfin and Emby](/integrations/jellyfin-emby/)              |
+| Plex (and Tautulli)               | The same, plus managed Home users; Tautulli adds Plex's complete dated history                        | Own server | [Plex and Tautulli](/integrations/plex/)                       |
+| Media server webhooks             | New viewings within seconds instead of five minutes                                                   | Own server | [Webhooks](/integrations/webhooks/)                            |
+| Seerr                             | Request a film or chosen seasons, follow a request, approve or decline as admin, report a problem     | Own server | [Seerr, Sonarr and Radarr](/integrations/seerr-sonarr-radarr/) |
+| Sonarr, Radarr                    | Whether a title is on the server or downloading (read only)                                           | Own server | [Seerr, Sonarr and Radarr](/integrations/seerr-sonarr-radarr/) |
+| Web push, ntfy, e-mail, a webhook | Notifications outside the app                                                                         | Both       | [Notifications](/integrations/notifications/)                  |
 
 Separate from the integrations, the [Dimfall theme for Jellyfin](/integrations/jellyfin-theme/) gives
 Jellyfin's own web client Dimfall's look. It connects to nothing.

@@ -1,11 +1,22 @@
 import { useRegisterSW } from "virtual:pwa-register/react";
 
+const HOUR = 3_600_000;
+
 /**
  * The installed app's updates (engineering §11): a new version waits, and the person chooses when
  * to reload. The service worker itself is registered here, not in feature code (ADR 0010).
  */
 export function useAppUpdate() {
-  const { needRefresh, updateServiceWorker } = useRegisterSW();
+  const { needRefresh, updateServiceWorker } = useRegisterSW({
+    // An installed app can stay open for days: ask for a new version once an hour.
+    onRegisteredSW(_url, r) {
+      if (!r) return;
+      setInterval(() => {
+        if (r.installing || !navigator.onLine) return;
+        void r.update();
+      }, HOUR);
+    },
+  });
   return {
     available: needRefresh[0],
     dismiss: () => needRefresh[1](false),

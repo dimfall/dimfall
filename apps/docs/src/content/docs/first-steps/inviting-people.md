@@ -1,8 +1,9 @@
 ---
+
 title: Inviting people
 description: Give the people in your household their own account on your Dimfall server.
 sidebar:
-  order: 2
+order: 2
 ---
 
 On your own server, accounts are made with an invitation link: there is no open sign-up. Everyone
@@ -34,10 +35,10 @@ others on the shared device cannot open their account by switching.
 
 ## When someone forgets their password
 
-| Your server has | What to do |
-| --- | --- |
-| E-mail set up (`SMTP_URL`) | The person uses **Forgot password** on the sign-in page, or an admin chooses **Send reset mail** in Manage → Accounts |
-| No e-mail | An admin chooses **Make reset link** in Manage → Accounts and passes the link on. It works once and expires in 24 hours |
+| Your server has            | What to do                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| E-mail set up (`SMTP_URL`) | The person uses **Forgot password** on the sign-in page, or an admin chooses **Send reset mail** in Manage → Accounts   |
+| No e-mail                  | An admin chooses **Make reset link** in Manage → Accounts and passes the link on. It works once and expires in 24 hours |
 
 What to do when the only admin forgets their password is in the
 [FAQ](/help/faq/#i-forgot-the-admin-password).

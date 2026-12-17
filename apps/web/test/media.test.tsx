@@ -175,6 +175,9 @@ describe("Jellyfin and Emby", () => {
     ]);
     expect(await screen.findByText("Home")).toBeInTheDocument();
     expect(screen.getByText("Working")).toBeInTheDocument();
+    // A system state is a semantic colour with an icon, not the amber brand colour.
+    expect(screen.getByText("Working").closest("span")).toHaveClass("text-success");
+    expect(screen.getByRole("button", { name: "Disconnect" })).toHaveClass("text-danger!");
 
     await user.click(await screen.findByRole("button", { name: /Robin/ }));
     await user.click(await screen.findByRole("option", { name: "robin" }));

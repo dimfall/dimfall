@@ -1,8 +1,9 @@
 ---
+
 title: Troubleshooting
 description: What to check when Dimfall does not start, cannot reach something, or does not show what you expect.
 sidebar:
-  order: 2
+order: 2
 ---
 
 Start with the log: `docker compose logs -f app` (Docker) or `journalctl -u dimfall -f` (Proxmox,
@@ -12,14 +13,14 @@ them in an issue.
 
 ## The server does not start
 
-| The log says | Do this |
-| --- | --- |
-| `Invalid configuration:` and a variable | Fix that variable; the line says what is wrong with it ([Configuration](/reference/configuration/)) |
-| `secret.key is missing, but this installation already has data` | The data folder lost its key. Copy `secret.key` from a folder in `backups/` back ([Restoring](/backup/restore/#only-the-secret-key-is-missing)) |
-| `is not a valid 32-byte key` | `secret.key` was changed or truncated. Restore it from a backup |
-| An error during migrations | Restore the newest `…-pre-update` backup and run the version before ([Rolling back an update](/backup/restore/#rolling-back-an-update)), then report it with the log |
-| `EADDRINUSE` | Something else uses port 8080: stop it, or set another `PORT` (and change the published port) |
-| `EACCES` on the data folder | The app user cannot write there. Docker: the volume must belong to uid 1000. Proxmox: `chown -R dimfall:dimfall /var/lib/dimfall` |
+| The log says                                                    | Do this                                                                                                                                                              |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Invalid configuration:` and a variable                         | Fix that variable; the line says what is wrong with it ([Configuration](/reference/configuration/))                                                                  |
+| `secret.key is missing, but this installation already has data` | The data folder lost its key. Copy `secret.key` from a folder in `backups/` back ([Restoring](/backup/restore/#only-the-secret-key-is-missing))                      |
+| `is not a valid 32-byte key`                                    | `secret.key` was changed or truncated. Restore it from a backup                                                                                                      |
+| An error during migrations                                      | Restore the newest `…-pre-update` backup and run the version before ([Rolling back an update](/backup/restore/#rolling-back-an-update)), then report it with the log |
+| `EADDRINUSE`                                                    | Something else uses port 8080: stop it, or set another `PORT` (and change the published port)                                                                        |
+| `EACCES` on the data folder                                     | The app user cannot write there. Docker: the volume must belong to uid 1000. Proxmox: `chown -R dimfall:dimfall /var/lib/dimfall`                                    |
 
 ## I cannot find the setup code
 

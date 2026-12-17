@@ -1,8 +1,9 @@
 ---
+
 title: Plex and Tautulli
 description: Connect Plex, link people with their Plex account or as managed Home users, and add Tautulli for the complete history.
 sidebar:
-  order: 3
+order: 3
 ---
 
 ## 1. Connect the server (admin)
@@ -14,10 +15,10 @@ sidebar:
 
 ## 2. Link people
 
-| Who | How | What comes in |
-| --- | --- | --- |
-| Someone with a Plex account | They choose **Link my Plex account** in **Settings → Import** (Bring your history), sign in at Plex in the new tab and allow access; the page notices by itself. Their Plex password never comes to Dimfall | Their view counts and history, new plays every five minutes, Now playing, Pick up where you left off, and write back if they turn it on |
-| A managed Home user (no Plex password of their own) | The admin picks that user's name next to the person in Manage → Media servers | Their plays from the server's own play history, each with its date; Now playing. No Pick up where you left off and no write back: those need their own Plex sign-in |
+| Who                                                 | How                                                                                                                                                                                                         | What comes in                                                                                                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone with a Plex account                         | They choose **Link my Plex account** in **Settings → Import** (Bring your history), sign in at Plex in the new tab and allow access; the page notices by itself. Their Plex password never comes to Dimfall | Their view counts and history, new plays every five minutes, Now playing, Pick up where you left off, and write back if they turn it on                             |
+| A managed Home user (no Plex password of their own) | The admin picks that user's name next to the person in Manage → Media servers                                                                                                                               | Their plays from the server's own play history, each with its date; Now playing. No Pick up where you left off and no write back: those need their own Plex sign-in |
 
 A Plex account can only link when the server is shared with it. If the owner stops sharing, the
 link shows that the server no longer opens for this account.

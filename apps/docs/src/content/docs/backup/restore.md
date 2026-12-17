@@ -1,8 +1,9 @@
 ---
+
 title: Restoring
 description: Restore Dimfall from a backup, and roll back an update that went wrong.
 sidebar:
-  order: 2
+order: 2
 ---
 
 The server's `restore` command puts a backup back in the data folder while the app is stopped.
@@ -66,14 +67,14 @@ journalctl -u dimfall -f
 
 ## Options
 
-| Command | What it does |
-| --- | --- |
-| `restore` | List the backups: name, kind, date, size, and whether a file is missing |
-| `restore latest` | Restore the newest complete backup that is not a `…-before-restore` one |
-| `restore <name>` | Restore that backup from the `backups` folder |
-| `restore --from <folder>` | Restore a backup folder copied from elsewhere ([Moving to a new server](/backup/moving/)) |
-| `--yes` | Do not ask; needed when there is no terminal |
-| `--no-safety-backup` | Skip the `…-before-restore` backup. Only for when the current data is so damaged that it cannot be backed up, and you accept losing it |
+| Command                   | What it does                                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `restore`                 | List the backups: name, kind, date, size, and whether a file is missing                                                                |
+| `restore latest`          | Restore the newest complete backup that is not a `…-before-restore` one                                                                |
+| `restore <name>`          | Restore that backup from the `backups` folder                                                                                          |
+| `restore --from <folder>` | Restore a backup folder copied from elsewhere ([Moving to a new server](/backup/moving/))                                              |
+| `--yes`                   | Do not ask; needed when there is no terminal                                                                                           |
+| `--no-safety-backup`      | Skip the `…-before-restore` backup. Only for when the current data is so damaged that it cannot be backed up, and you accept losing it |
 
 It exits with 0 when it restored (or listed), 1 when it refused or failed, and 2 for a wrong
 option. When it refuses, nothing in the data folder has changed.
@@ -96,9 +97,9 @@ Dimfall first.
 An update that changes the database makes a pre-update backup first. Going back to the version you
 ran before means both the old version and that backup.
 
-| Install | Steps |
-| --- | --- |
-| Docker | In `compose.yml`, change `latest` to the version you ran before, such as `ghcr.io/dimfall/dimfall:1.2.3`. `docker compose stop app`, then restore the newest `…-pre-update` backup with the old image as above (`restore <name>`), then `docker compose up -d` |
+| Install | Steps                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Docker  | In `compose.yml`, change `latest` to the version you ran before, such as `ghcr.io/dimfall/dimfall:1.2.3`. `docker compose stop app`, then restore the newest `…-pre-update` backup with the old image as above (`restore <name>`), then `docker compose up -d`                                                                                                                                                    |
 | Proxmox | The installer already rolls back by itself when the new release does not start. When it did start but you want the old one back: `systemctl stop dimfall`, then `rm -rf /opt/dimfall && mv /opt/dimfall.previous /opt/dimfall`, and `bash /root/proxmox.sh restore <name>` with the newest `…-pre-update` backup (it starts the app again only when it was running, so `systemctl start dimfall` afterwards) |
 
 Release notes say at the top when a release changes the database. When it does not, going back is

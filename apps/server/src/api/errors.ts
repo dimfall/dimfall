@@ -55,7 +55,12 @@ export const onError: ErrorHandler = (err, c) => {
   if (err instanceof HTTPException) {
     // Framework errors (malformed JSON, wrong content type) keep their status.
     const status = err.status as ContentfulStatusCode;
-    return sendProblem(c, problem(status, `http_${status}`, err.message || "Bad request"));
+    // Headers the framework set on its answer (WWW-Authenticate, Retry-After) are kept.
+    const kept: Record<string, string> = {};
+    for (const [name, value] of err.getResponse().headers) {
+      if (name !== "content-type" && name !== "content-length") kept[name] = value;
+    }
+    return sendProblem(c, problem(status, `http_${status}`, err.message || "Bad request"), kept);
   }
   // Never leak internals or secrets. The log gets the root cause's message only: a query error's
   // own message would include its parameters (user IDs, e-mail addresses).

@@ -66,7 +66,7 @@ const more = [
 const COLLAPSED = "sidebar-collapsed";
 
 const focus = "outline-hidden focus-visible:outline-2 focus-visible:outline-accent";
-const iconButton = `flex flex-none items-center justify-center rounded-full text-ink-muted transition-colors duration-[var(--duration-fast)] hover:bg-hover hover:text-ink ${focus}`;
+const iconButton = `flex flex-none items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink ${focus}`;
 
 function SideLink({
   to,
@@ -88,7 +88,7 @@ function SideLink({
       activeOptions={{ exact: to === "/" }}
       activeProps={{ "aria-current": "page" }}
       title={collapsed ? label() : undefined}
-      className={`group relative flex min-h-[var(--size-tap)] items-center gap-3 rounded-xl px-3 t-label text-ink-muted transition-colors duration-[var(--duration-fast)] hover:bg-hover hover:text-ink data-[status=active]:text-accent data-[status=active]:hover:bg-transparent ${collapsed ? "justify-center" : ""} ${focus}`}
+      className={`group relative flex min-h-[var(--size-tap)] items-center gap-3 rounded-xl px-3 t-label text-ink-muted hover:bg-hover hover:text-ink data-[status=active]:text-accent data-[status=active]:hover:bg-transparent ${collapsed ? "justify-center" : ""} ${focus}`}
     >
       <Icon
         size={22}
@@ -181,7 +181,7 @@ function Watching() {
                   to="/title/$key"
                   params={{ key: it.key }}
                   title={m.nav_watching_next({ title: it.title, code })}
-                  className={`group flex min-h-[var(--size-tap)] items-center gap-3 rounded-xl px-3 py-1 transition-colors duration-[var(--duration-fast)] hover:bg-hover ${focus}`}
+                  className={`group flex min-h-[var(--size-tap)] items-center gap-3 rounded-xl px-3 py-1 hover:bg-hover ${focus}`}
                 >
                   <span aria-hidden="true" className="w-8 flex-none">
                     <Poster
@@ -390,7 +390,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               activeProps={{ "aria-current": "page" }}
               aria-label={collapsed ? m.nav_profile() : undefined}
               title={collapsed ? m.nav_profile() : undefined}
-              className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-2 transition-colors duration-[var(--duration-fast)] hover:bg-hover data-[status=active]:text-accent ${collapsed ? "" : "flex-1"} ${focus}`}
+              className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-2 hover:bg-hover data-[status=active]:text-accent ${collapsed ? "" : "flex-1"} ${focus}`}
             >
               <Avatar name={name} src={user?.image} />
               {!collapsed && (

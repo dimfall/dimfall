@@ -1,8 +1,9 @@
 ---
+
 title: Sign in with Jellyfin or OIDC
 description: Let people sign in with their Jellyfin account or with Authentik, Authelia, Keycloak, Pocket ID, Google or another OpenID Connect provider.
 sidebar:
-  order: 3
+order: 3
 ---
 
 Besides a password and a passkey, your server can offer two more ways to sign in:
@@ -18,9 +19,9 @@ not on a public instance.
 
 For each provider you choose what happens when someone signs in who has no account here yet:
 
-| New accounts | What happens |
-| --- | --- |
-| **Only invited people** (default) | Only people who already have an account and linked the provider, or who open an [invitation link](/first-steps/inviting-people/) and choose the provider there instead of a password |
+| New accounts                                                                         | What happens                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Only invited people** (default)                                                    | Only people who already have an account and linked the provider, or who open an [invitation link](/first-steps/inviting-people/) and choose the provider there instead of a password                                                                                                                              |
 | **Anyone with a Jellyfin account on that server** / **Anyone who can sign in there** | Everyone who can sign in at the provider gets an account here on first sign-in. With Jellyfin, the person is asked first whether they want a new account or already have one: someone who signed up with a password then signs in that way and links Jellyfin in Account, so they do not end up with two accounts |
 
 For OIDC, "anyone who can sign in there" means anyone with an account at that provider. For Google that is anyone with a Google
@@ -51,8 +52,8 @@ because the provider sends people back to it.
    The ID is part of the Redirect URI and cannot be changed later.
 3. Copy the **Redirect URI** shown there. It looks like
    `https://dimfall.example.com/api/auth/callback/authentik`.
-4. In your identity provider, create an OAuth2/OpenID client (a *confidential* client, flow
-   *authorization code*), paste the Redirect URI, and allow the scopes `openid`, `profile` and
+4. In your identity provider, create an OAuth2/OpenID client (a _confidential_ client, flow
+   _authorization code_), paste the Redirect URI, and allow the scopes `openid`, `profile` and
    `email`.
 5. Back in Dimfall, enter the provider's **issuer URL**, the **client ID** and the **client
    secret**, choose who can get in, and save. Dimfall checks the issuer straight away and says what
@@ -63,13 +64,13 @@ edit a provider to keep it.
 
 ### Issuer URLs
 
-| Provider | Issuer URL |
-| --- | --- |
-| Authentik | `https://auth.example.com/application/o/<application slug>/` |
-| Authelia | `https://auth.example.com` |
-| Keycloak | `https://auth.example.com/realms/<realm>` |
-| Pocket ID | `https://id.example.com` |
-| Google | `https://accounts.google.com` (create the client in the Google Cloud console, type *Web application*) |
+| Provider  | Issuer URL                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------- |
+| Authentik | `https://auth.example.com/application/o/<application slug>/`                                          |
+| Authelia  | `https://auth.example.com`                                                                            |
+| Keycloak  | `https://auth.example.com/realms/<realm>`                                                             |
+| Pocket ID | `https://id.example.com`                                                                              |
+| Google    | `https://accounts.google.com` (create the client in the Google Cloud console, type _Web application_) |
 
 Any other provider works if it publishes `/.well-known/openid-configuration` under its issuer URL.
 
@@ -96,10 +97,10 @@ have no other way to sign in; give them a password with **Make reset link** unde
 
 ## When it does not work
 
-| The sign-in page says | Check |
-| --- | --- |
-| … is not set up to create new accounts here | The provider is on *Only invited people*: send an invitation, or let the person link it in Account |
-| An account with this e-mail exists | Sign in another way and link the provider in Account, or verify the address at the provider |
-| The sign-in did not finish, or the sign-in provider could not be reached | The Redirect URI at the provider must match exactly; check the client secret; the server's clock must be right |
-| No account here is linked to this Jellyfin user yet | Link Jellyfin in Account, or send an invitation |
-| That Jellyfin user already belongs to another account here (in Account) | The person has a second account made by signing in with Jellyfin. If it holds nothing they want, delete it in **Manage → Users** and link Jellyfin again |
+| The sign-in page says                                                    | Check                                                                                                                                                    |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| … is not set up to create new accounts here                              | The provider is on _Only invited people_: send an invitation, or let the person link it in Account                                                       |
+| An account with this e-mail exists                                       | Sign in another way and link the provider in Account, or verify the address at the provider                                                              |
+| The sign-in did not finish, or the sign-in provider could not be reached | The Redirect URI at the provider must match exactly; check the client secret; the server's clock must be right                                           |
+| No account here is linked to this Jellyfin user yet                      | Link Jellyfin in Account, or send an invitation                                                                                                          |
+| That Jellyfin user already belongs to another account here (in Account)  | The person has a second account made by signing in with Jellyfin. If it holds nothing they want, delete it in **Manage → Users** and link Jellyfin again |

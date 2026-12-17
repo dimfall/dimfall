@@ -1,8 +1,9 @@
 ---
+
 title: Nginx Proxy Manager
 description: HTTPS for Dimfall with Nginx Proxy Manager.
 sidebar:
-  order: 3
+order: 3
 ---
 
 1. In Nginx Proxy Manager, open **Hosts → Proxy Hosts → Add Proxy Host**.

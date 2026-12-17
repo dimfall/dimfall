@@ -544,7 +544,7 @@ function SeriesProgress({
         <span className="h-18 w-12 flex-none rounded-md bg-raised" />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="t-row-title line-clamp-1">{item.title}</span>
+        <span className="t-row-title line-clamp-2">{item.title}</span>
         {title.isPending ? (
           <Skeleton className="h-11 w-48" />
         ) : (

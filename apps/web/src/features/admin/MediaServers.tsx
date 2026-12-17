@@ -394,7 +394,7 @@ export function MediaServers() {
                 {[NAMES[s.kind], s.version, s.url].filter(Boolean).join(" · ")}
               </span>
               <span
-                className={`inline-flex items-center gap-1 t-meta ${s.lastError ? "text-danger" : "text-accent"}`}
+                className={`inline-flex items-center gap-1 t-meta ${s.lastError ? "text-danger" : "text-success"}`}
               >
                 {s.lastError ? (
                   <CircleAlert size={14} aria-hidden="true" />
@@ -404,7 +404,7 @@ export function MediaServers() {
                 {s.lastError ? m.media_error({ reason: s.lastError }) : m.media_ok()}
               </span>
             </div>
-            <Button variant="quiet" onPress={() => setRemoving(s.id)}>
+            <Button variant="quiet" className="text-danger!" onPress={() => setRemoving(s.id)}>
               {m.integration_disconnect()}
             </Button>
           </div>

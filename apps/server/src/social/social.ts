@@ -572,7 +572,12 @@ export function createSocial(o: {
     );
     set(
       events
-        .filter((e) => code.has(e.id) && code.get(e.id) !== "unknown_title")
+        .filter(
+          (e) =>
+            code.has(e.id) &&
+            code.get(e.id) !== "unknown_title" &&
+            code.get(e.id) !== "title_pending",
+        )
         .map((e) => e.request),
       "declined",
     );

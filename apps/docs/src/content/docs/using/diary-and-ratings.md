@@ -1,8 +1,9 @@
 ---
+
 title: The diary, ratings and reviews
 description: The Watched diary, star ratings, reactions, reviews and who can see them, and watching together.
 sidebar:
-  order: 7
+order: 7
 ---
 
 ## The Watched diary
@@ -48,9 +49,9 @@ on. You can always set a reaction from **Your opinion**.
 
 Write a review under **Your opinion**, optionally ticking **Contains spoilers**. **Who can read it**:
 
-| Choice | Who sees it |
-| --- | --- |
-| **Only me** | You. The default |
+| Choice      | Who sees it                                                                          |
+| ----------- | ------------------------------------------------------------------------------------ |
+| **Only me** | You. The default                                                                     |
 | **Friends** | Your friends, on that title and on your page. Spoilers stay behind the veil for them |
 
 A saved review can also get a **public link**: anyone with it reads the review without an account,

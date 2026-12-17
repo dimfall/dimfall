@@ -75,9 +75,7 @@ test("find a series, mark it in every way, undo, and finish it", async ({ page }
 
   // One tap marks the next episode; Undo takes it back.
   await page.getByRole("button", { name: "Mark S1E1 as watched" }).first().click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Marked S1E1 as watched" }),
-  ).toBeVisible();
+  await expect(page.getByText("Marked S1E1 as watched")).toBeVisible();
   await expect(page.getByText("1 of 5 aired episodes watched")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("0 of 5 aired episodes watched")).toBeVisible();

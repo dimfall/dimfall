@@ -1,8 +1,9 @@
 ---
+
 title: Webhooks
 description: Let Jellyfin, Emby or Plex tell Dimfall right away when something was watched.
 sidebar:
-  order: 4
+order: 4
 ---
 
 Without a webhook, Dimfall asks each media server every five minutes what changed. A webhook makes
@@ -15,11 +16,11 @@ that happen within about ten seconds of the end of playback. It is optional.
    the public address under **Server**; until that is set, put your own address in front of it.
 3. Add it in the media server:
 
-| Server | Where |
-| --- | --- |
-| Jellyfin | Install the **Webhook** plugin, add a **Generic** destination with this address, and tick **Playback Stop** and **User Data Saved**. Any template works |
-| Emby | **Settings → Notifications**, add a **Webhooks** notification with this address, for playback and user data events |
-| Plex (Plex Pass) | **Settings → Webhooks → Add Webhook**, paste the address |
+| Server           | Where                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jellyfin         | Install the **Webhook** plugin, add a **Generic** destination with this address, and tick **Playback Stop** and **User Data Saved**. Any template works |
+| Emby             | **Settings → Notifications**, add a **Webhooks** notification with this address, for playback and user data events                                      |
+| Plex (Plex Pass) | **Settings → Webhooks → Add Webhook**, paste the address                                                                                                |
 
 The media server must be able to reach that address. When it is on the same network, the LAN
 address of Dimfall works too: `http://192.168.1.10:8080/hooks/media/<id>/<secret>`.

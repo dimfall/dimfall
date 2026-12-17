@@ -13,15 +13,15 @@ pnpm lint && pnpm typecheck && pnpm test
 
 A TMDB key is only needed when you want real titles; the tests never call TMDB.
 
-| Command | What it does |
-| --- | --- |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Biome, TypeScript, Vitest across all packages (and `node --test` for `scripts/`) |
-| `pnpm arch` | Architecture rules: package boundaries, no native modules |
-| `pnpm gen:api` | Regenerate the OpenAPI spec and the typed client after a route change (CI checks it with `pnpm check:api`) |
-| `pnpm gen:tokens` | Regenerate the theme from `design/tokens` after a token change (CI checks it with `pnpm check:tokens`) |
-| `pnpm theme:build` | Rebuild the Jellyfin theme (`themes/jellyfin`) after changing its CSS or a token (CI checks it with `pnpm theme:check`) |
-| `pnpm db:generate` | A new database migration from the schema (additive only) |
-| `pnpm e2e` | The release build, then the Playwright journeys with an accessibility check |
+| Command                                      | What it does                                                                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Biome, TypeScript, Vitest across all packages (and `node --test` for `scripts/`)                                        |
+| `pnpm arch`                                  | Architecture rules: package boundaries, no native modules                                                               |
+| `pnpm gen:api`                               | Regenerate the OpenAPI spec and the typed client after a route change (CI checks it with `pnpm check:api`)              |
+| `pnpm gen:tokens`                            | Regenerate the theme from `design/tokens` after a token change (CI checks it with `pnpm check:tokens`)                  |
+| `pnpm theme:build`                           | Rebuild the Jellyfin theme (`themes/jellyfin`) after changing its CSS or a token (CI checks it with `pnpm theme:check`) |
+| `pnpm db:generate`                           | A new database migration from the schema (additive only)                                                                |
+| `pnpm e2e`                                   | The release build, then the Playwright journeys with an accessibility check                                             |
 
 ## Where to start
 
