@@ -127,6 +127,9 @@ describe("the calendar", () => {
     expect(within(list[0] as HTMLElement).getByText(/20:30/)).toBeInTheDocument();
     expect(within(list[0] as HTMLElement).getByText("Series premiere")).toBeInTheDocument();
     expect(within(list[1] as HTMLElement).getByText("Season finale")).toBeInTheDocument();
+    // Premiere and finale chips look the same: neutral info, never amber against grey.
+    expect(within(list[0] as HTMLElement).getByText("Series premiere")).toHaveClass("text-info");
+    expect(within(list[1] as HTMLElement).getByText("Season finale")).toHaveClass("text-info");
     expect(within(list[1] as HTMLElement).getByText(/Time not known yet/)).toBeInTheDocument();
     // The spoiler shield: the episode name is never in the calendar.
     expect(screen.queryByText("The Storm")).toBeNull();

@@ -52,7 +52,7 @@ export function Select<T extends string>({
               key={o.value}
               id={o.value}
               textValue={o.label}
-              className="flex min-h-[var(--size-tap)] cursor-pointer items-center justify-between gap-2 rounded-md px-3 t-body text-ink outline-hidden focus:bg-raised selected:text-accent"
+              className="flex min-h-[var(--size-tap)] cursor-pointer items-center justify-between gap-2 rounded-md px-3 t-body text-ink outline-hidden data-[focused]:bg-raised data-[focused]:outline-2 data-[focused]:-outline-offset-2 data-[focused]:outline-accent selected:text-accent"
             >
               {({ isSelected }) => (
                 <>

@@ -288,7 +288,7 @@ export function NotificationList({ onOpen }: { onOpen?: () => void }) {
                     }}
                   />
                 ) : (
-                  <div className="-mx-2 flex items-center gap-2 rounded-lg px-2 transition-colors duration-[var(--duration-fast)] hover:bg-hover">
+                  <div className="-mx-2 flex items-center gap-2 rounded-lg px-2 hover:bg-hover">
                     <Link
                       to="/title/$key"
                       params={{ key: n.titleKey }}

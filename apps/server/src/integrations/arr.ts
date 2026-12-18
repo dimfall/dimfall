@@ -827,9 +827,12 @@ export function createArr(o: {
 
   /**
    * The requests made here that are now on the server, each once: they are marked, and the
-   * caller tells the people who asked.
+   * caller tells the people who asked. With `announce`, each is marked only after its own
+   * announcement went through, so a failure leaves the rest to the next run.
    */
-  async function newlyAvailable(): Promise<{ userId: string; titleKey: string }[]> {
+  async function newlyAvailable(
+    announce?: (r: { userId: string; titleKey: string }) => Promise<void>,
+  ): Promise<{ userId: string; titleKey: string }[]> {
     const waiting = app
       .select({ userId: serverRequests.userId, titleKey: serverRequests.titleKey })
       .from(serverRequests)
@@ -839,6 +842,7 @@ export function createArr(o: {
     const all = await library(true);
     const ready = waiting.filter((w) => all.get(w.titleKey) === "available");
     for (const r of ready) {
+      if (announce) await announce(r);
       app
         .update(serverRequests)
         .set({ notifiedAt: o.now() })

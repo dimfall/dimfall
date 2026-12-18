@@ -188,6 +188,12 @@ export function createDiary(o: { dbs: Databases; tracking: Tracking; languages: 
       });
     };
 
+    const episodeNames = names.episodeNames(
+      page.flatMap((v) => {
+        const id = byId.get(v.eventIds[0] as string)?.episodeId;
+        return id ? [id] : [];
+      }),
+    );
     const items: DiaryRow[] = page.map((v) => {
       const e = byId.get(v.eventIds[0] as string);
       const titleKey = e?.titleKey ?? "";
@@ -202,7 +208,7 @@ export function createDiary(o: { dbs: Databases; tracking: Tracking; languages: 
         episodeId: e?.episodeId ?? null,
         season: e?.season ?? null,
         number: e?.episodeNumber ?? null,
-        episodeName: e?.episodeId ? (names.episodeName(e.episodeId) ?? null) : null,
+        episodeName: e?.episodeId ? (episodeNames.get(e.episodeId) ?? null) : null,
         watchedAt: v.watchedAt,
         precision: v.precision,
         source: sourceOfV(v),

@@ -40,7 +40,12 @@ export function Wordmark({ className = "" }: { className?: string }) {
       >
         <MarkPaths />
       </svg>
-      <span aria-hidden="true">{PRODUCT_NAME.slice(1)}</span>
+      {/* Drawn by CSS, so the visible text is the name read aloud (the sr-only one), not a part of it. */}
+      <span
+        aria-hidden="true"
+        data-rest={PRODUCT_NAME.slice(1)}
+        className="after:content-[attr(data-rest)]"
+      />
       <span className="sr-only">{PRODUCT_NAME}</span>
     </span>
   );

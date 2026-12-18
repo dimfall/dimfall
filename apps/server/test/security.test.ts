@@ -46,6 +46,8 @@ test("every answer carries the security headers", async () => {
     expect(res.headers.get("x-frame-options")).toBe("DENY");
     expect(res.headers.get("referrer-policy")).toBe("same-origin");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(res.headers.get("cross-origin-opener-policy")).toBe("same-origin");
   }
   await core.stop();
 });

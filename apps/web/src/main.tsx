@@ -19,12 +19,20 @@ applyMotionPreference();
 // The functions behind queued writes must exist before the saved queue is restored.
 registerMutationDefaults(queryClient);
 watchConnection();
-void restoreCache(queryClient);
+// Saved writes are back before anything is drawn, so an early mark cannot overtake them (sending
+// them is not waited for). A missing or blocked IndexedDB answers at once (platform/kv.ts); the
+// timeout only guards against one that never answers.
+const restored = Promise.race([
+  restoreCache(queryClient).catch(() => undefined),
+  new Promise<void>((resolve) => setTimeout(resolve, 10_000)),
+]);
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+void restored.then(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+});

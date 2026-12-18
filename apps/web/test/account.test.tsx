@@ -13,6 +13,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { queryClient } from "../src/app/query.ts";
 import { AccountSettings } from "../src/features/account/AccountSettings.tsx";
+import { ToastProvider } from "../src/ui/Toast.tsx";
 
 let mode = "public";
 let deleteAnswer: { status: number; body: Record<string, unknown> } = {
@@ -72,7 +73,9 @@ function renderPage() {
   const root = createRootRoute({
     component: () => (
       <QueryClientProvider client={client}>
-        <AccountSettings />
+        <ToastProvider>
+          <AccountSettings />
+        </ToastProvider>
       </QueryClientProvider>
     ),
   });

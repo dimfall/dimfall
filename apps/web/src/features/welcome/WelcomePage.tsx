@@ -1,7 +1,7 @@
 import { uuidv7 } from "@dimfall/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bookmark, Check, Play } from "lucide-react";
+import { Bookmark, Check, Film, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { mutationKeys } from "../../app/query.ts";
@@ -112,8 +112,12 @@ function PickCard({
             />
           )}
           {!poster && (
-            <span className="absolute inset-0 flex items-end p-2 t-label text-ink">
-              {item.title}
+            // No artwork: an icon, not the title again (the caption below names it once).
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center text-ink-muted"
+            >
+              <Film size={28} strokeWidth={1.5} />
             </span>
           )}
           {pick && (
@@ -544,7 +548,7 @@ function SeriesProgress({
         <span className="h-18 w-12 flex-none rounded-md bg-raised" />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="t-row-title line-clamp-1">{item.title}</span>
+        <span className="t-row-title line-clamp-2">{item.title}</span>
         {title.isPending ? (
           <Skeleton className="h-11 w-48" />
         ) : (

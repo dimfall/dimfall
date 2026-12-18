@@ -30,6 +30,7 @@ import { api as http, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { localDayOrder } from "../../lib.ts";
 import { Button } from "../../ui/Button.tsx";
+import { CheckMark } from "../../ui/CheckMark.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Select } from "../../ui/Select.tsx";
 import { keys as queryKeys } from "../tracking/keys.ts";
@@ -387,9 +388,7 @@ export function ImportPage({ api = serverApi }: { api?: ImportApi }) {
                 onChange={setMarkOnServers}
                 className="flex min-h-[var(--size-tap)] items-center gap-3 t-body"
               >
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-raised-2 [[data-selected]_&]:bg-accent [[data-selected]_&]:text-on-accent [[data-focus-visible]_&]:outline-2 [[data-focus-visible]_&]:outline-accent">
-                  {markOnServers ? "✓" : ""}
-                </span>
+                <CheckMark state={markOnServers ? "on" : "off"} />
                 {m.import_mark_on_servers({ names: linked.join(", ") })}
               </Checkbox>
               <p className="t-meta text-ink-muted">{m.import_mark_on_servers_hint()}</p>

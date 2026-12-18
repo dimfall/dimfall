@@ -368,33 +368,36 @@ export function StoryViewer({
         setHeld(false);
       }}
     >
+      {/* On the overlay the segments and the buttons share one row, so they never overlap. */}
       <div
-        className={`absolute z-10 flex gap-1 ${overlay ? "inset-x-3 right-28 top-[calc(env(safe-area-inset-top)+20px)]" : "inset-x-3 top-3"}`}
-        aria-hidden="true"
+        className={`absolute inset-x-3 z-10 flex items-center gap-2 ${overlay ? "top-[calc(env(safe-area-inset-top)+4px)]" : "top-3"}`}
       >
-        {cards.map((c, i) =>
-          i === index && auto ? (
-            <span key={c.id} className="h-1 flex-1 overflow-hidden rounded-full bg-track">
-              {/* The current card's bar fills over its time; at the end the next card comes. */}
-              <span
-                key={index}
-                className="story-fill block h-full bg-ink"
-                style={{
-                  animationDuration: `${DWELL_MS}ms`,
-                  animationPlayState: held ? "paused" : "running",
-                }}
-                onAnimationEnd={next}
-              />
-            </span>
-          ) : (
-            <span key={c.id} className="h-1 flex-1 overflow-hidden rounded-full bg-track">
-              <span
-                className="block h-full origin-left bg-ink transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]"
-                style={{ transform: `scaleX(${i <= index ? 1 : 0})` }}
-              />
-            </span>
-          ),
-        )}
+        <div className="flex min-w-0 flex-1 gap-1" aria-hidden="true">
+          {cards.map((c, i) =>
+            i === index && auto ? (
+              <span key={c.id} className="h-1 flex-1 overflow-hidden rounded-full bg-track">
+                {/* The current card's bar fills over its time; at the end the next card comes. */}
+                <span
+                  key={index}
+                  className="story-fill block h-full bg-ink"
+                  style={{
+                    animationDuration: `${DWELL_MS}ms`,
+                    animationPlayState: held ? "paused" : "running",
+                  }}
+                  onAnimationEnd={next}
+                />
+              </span>
+            ) : (
+              <span key={c.id} className="h-1 flex-1 overflow-hidden rounded-full bg-track">
+                <span
+                  className="block h-full origin-left bg-ink transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]"
+                  style={{ transform: `scaleX(${i <= index ? 1 : 0})` }}
+                />
+              </span>
+            ),
+          )}
+        </div>
+        {overlay && <div className="relative z-[3] flex flex-none">{start}</div>}
       </div>
       <article
         aria-roledescription="slide"
@@ -440,7 +443,6 @@ export function StoryViewer({
       />
       {overlay && (
         <>
-          <div className="absolute right-1 top-[env(safe-area-inset-top)] z-[3] flex">{start}</div>
           <div className="story-keys absolute inset-x-3 bottom-24 z-[3] flex items-center justify-center gap-2">
             {controls}
           </div>

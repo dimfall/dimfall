@@ -1,18 +1,20 @@
 // Profile account section: change password, export my data, delete the account.
 import { changePassword, signOut } from "@dimfall/api-client";
 import { DELETION_GRACE_DAYS, PRODUCT_NAME } from "@dimfall/core";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Form } from "react-aria-components";
 import { ApiProblem, api, problemCode, unwrap } from "../../app/api.ts";
 import { useInstanceMode } from "../../app/instance.ts";
-import { forgetCache } from "../../app/query.ts";
+import { endSessionLocally } from "../../app/session.ts";
 import { m } from "../../i18n.ts";
 import { downloadFile } from "../../platform/index.ts";
-import { unsubscribePush } from "../../platform/push.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { TextField } from "../../ui/TextField.tsx";
+import { useToast } from "../../ui/Toast.tsx";
+import { useWritesWaiting } from "../shell/AccountSwitcher.tsx";
 import { PasskeySettings } from "./PasskeySettings.tsx";
 import { SignInMethods } from "./SignInMethods.tsx";
 
@@ -127,6 +129,9 @@ function ExportButton() {
 /** Delete the account: a public instance gives 14 days to change your mind, self-hosted is final. */
 function DeleteAccount({ publicInstance }: { publicInstance: boolean }) {
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const toast = useToast();
+  const waiting = useWritesWaiting();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
@@ -138,9 +143,10 @@ function DeleteAccount({ publicInstance }: { publicInstance: boolean }) {
     try {
       unwrap(await api.POST("/account/delete", { body: { password } }));
       // Nothing more may reach this device: the server dropped the subscription, the browser too.
-      await unsubscribePush().catch(() => undefined);
-      await signOut().catch(() => undefined);
-      await forgetCache();
+      await endSessionLocally(async () => {
+        await signOut().catch(() => undefined);
+        return true;
+      }, client);
       await navigate({ to: "/sign-in" });
     } catch (e) {
       const code = problemCode(e);
@@ -168,7 +174,14 @@ function DeleteAccount({ publicInstance }: { publicInstance: boolean }) {
           : m.account_delete_intro_selfhosted()}
       </p>
       <div>
-        <Button variant="secondary" onPress={() => setOpen(true)}>
+        <Button
+          variant="secondary"
+          onPress={() => {
+            // Marks still waiting would be lost with the account's sign-out.
+            if (waiting()) toast.show({ message: m.signout_wait() });
+            else setOpen(true);
+          }}
+        >
           {m.account_delete()}
         </Button>
       </div>

@@ -83,10 +83,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* A top layer: React Aria's modal does not hide it, so a toast over a sheet is heard too. */}
+      {/* A top layer: React Aria's modal does not hide it, so a toast over a sheet is heard too.
+          The live region is always mounted and only its content changes: a region that appears with
+          its text already in it is missed by screen readers. */}
       <section
         data-react-aria-top-layer="true"
         aria-label={m.toast_notifications()}
+        aria-live="polite"
+        aria-atomic="true"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height,0px)+var(--space-4))] z-60 flex justify-center px-4 lg:bottom-6"
       >
         {item && (
@@ -147,10 +151,10 @@ function ToastView({
   }, [item.leaving, onGone]);
 
   return (
-    // The toast itself is the live region (status); the section around it is not, so it is
-    // announced once.
+    // The section around the toast is the live region, so the toast is announced once.
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover and focus only pause the countdown
     <div
-      role="status"
+      data-toast=""
       data-state={item.leaving ? "leaving" : "open"}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Checkbox, CheckboxGroup, Label } from "react-aria-components";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
+import { CheckMark } from "../../ui/CheckMark.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 
 /** A season that can be picked, or why it cannot. */
@@ -18,11 +19,6 @@ const STATE_TEXT = {
   partial: () => m.season_state_partial(),
   requested: () => m.season_state_requested(),
 } as const;
-
-const box =
-  "flex size-6 flex-none items-center justify-center rounded-md bg-raised-2 t-label " +
-  "[[data-selected]_&]:bg-accent [[data-selected]_&]:text-on-accent " +
-  "[[data-focus-visible]_&]:outline-2 [[data-focus-visible]_&]:outline-accent";
 
 /**
  * Which seasons of a series to request through Seerr. Seasons that are on the server or
@@ -55,9 +51,7 @@ export function SeasonSheet({
       >
         {({ isSelected, isIndeterminate }) => (
           <>
-            <span aria-hidden="true" className={box}>
-              {isSelected ? "✓" : isIndeterminate ? "–" : ""}
-            </span>
+            <CheckMark state={isSelected ? "on" : isIndeterminate ? "mixed" : "off"} />
             {m.seasons_all()}
           </>
         )}
@@ -73,9 +67,7 @@ export function SeasonSheet({
           >
             {({ isSelected }) => (
               <>
-                <span aria-hidden="true" className={box}>
-                  {isSelected ? "✓" : ""}
-                </span>
+                <CheckMark state={isSelected ? "on" : "off"} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={`t-body ${s.state !== "none" ? "text-ink-muted" : ""}`}>
                     {s.name ?? m.season_name({ number: s.number })}

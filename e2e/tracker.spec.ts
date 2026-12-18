@@ -75,9 +75,7 @@ test("find a series, mark it in every way, undo, and finish it", async ({ page }
 
   // One tap marks the next episode; Undo takes it back.
   await page.getByRole("button", { name: "Mark S1E1 as watched" }).first().click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Marked S1E1 as watched" }),
-  ).toBeVisible();
+  await expect(page.getByText("Marked S1E1 as watched")).toBeVisible();
   await expect(page.getByText("1 of 5 aired episodes watched")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("0 of 5 aired episodes watched")).toBeVisible();
@@ -93,7 +91,7 @@ test("find a series, mark it in every way, undo, and finish it", async ({ page }
   await expect(page.getByText("3 of 5 aired episodes watched")).toBeVisible();
 
   // The whole second season in one go, which finishes what has aired.
-  await page.getByRole("button", { name: "Mark Season 2 as watched" }).click();
+  await page.getByRole("button", { name: "Mark season: Season 2" }).click();
   await expect(page.getByText("5 of 5 aired episodes watched")).toBeVisible();
   await expect(page.getByRole("button", { name: "Up to date" })).toBeVisible();
 

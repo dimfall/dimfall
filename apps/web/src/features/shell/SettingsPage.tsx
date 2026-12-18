@@ -1,12 +1,12 @@
 // The Settings screen.
-import { setSwitchPin, signOut } from "@dimfall/api-client";
+import { setSwitchPin } from "@dimfall/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Form, Switch } from "react-aria-components";
 import { api, unwrap } from "../../app/api.ts";
 import { useInstanceMode } from "../../app/instance.ts";
-import { forgetCache } from "../../app/query.ts";
+import { signOutAndForget } from "../../app/session.ts";
 import { m } from "../../i18n.ts";
 import {
   deviceTimeZone,
@@ -17,7 +17,6 @@ import {
   setReactionPrompt,
   timeZones,
 } from "../../platform/index.ts";
-import { unsubscribePush } from "../../platform/push.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
@@ -65,7 +64,7 @@ function Row({
 }
 
 const linkButton =
-  "inline-flex min-h-[var(--size-tap)] items-center rounded-full border border-hairline bg-raised px-5 t-label text-ink outline-hidden transition-colors duration-[var(--duration-fast)] hover:border-ink-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent";
+  "inline-flex min-h-[var(--size-tap)] items-center rounded-full border border-hairline bg-raised px-5 t-label text-ink outline-hidden hover:border-ink-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent";
 
 /** A PIN for switching to me on a shared device: set, change or remove it. */
 function SwitchPin({ has }: { has: boolean }) {
@@ -239,6 +238,7 @@ export function SettingsPage() {
   const session = useSession();
   const [switching, setSwitching] = useState(false);
   const waiting = useWritesWaiting();
+  const client = useQueryClient();
   const toast = useToast();
   const set = useSetPreferences();
   const navigate = useNavigate();
@@ -263,12 +263,12 @@ export function SettingsPage() {
       toast.show({ message: m.signout_wait() });
       return;
     }
-    // Someone else may use this device next: stop push here before signing out.
-    const endpoint = await unsubscribePush();
-    if (endpoint)
-      await api.DELETE("/push/subscriptions", { body: { endpoint } }).catch(() => undefined);
-    await signOut();
-    await forgetCache();
+    // Someone else may use this device next. Only when the server really ended the session is
+    // everything kept here dropped; otherwise the cookie is still valid and the cache stays.
+    if (!(await signOutAndForget(client))) {
+      toast.show({ message: m.link_error() });
+      return;
+    }
     await navigate({ to: "/sign-in" });
   }
 

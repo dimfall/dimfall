@@ -2,7 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { buildIcs, type CalendarEntry, entryDay, flagEpisodes, type TitleKey } from "@dimfall/core";
-import { and, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lte, max, min } from "drizzle-orm";
 import { createNames } from "../catalog/names.ts";
 import type { Databases } from "../db/open.ts";
 import { calendarFeeds, user } from "../db/schema/app.ts";
@@ -30,6 +30,17 @@ const dayMs = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 /** A real day: 2026-02-30 does not roll over into March. */
 const valid = (d: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(dayMs(d)) && isoDay(dayMs(d)) === d;
+
+/** An episode in the range asked for. */
+interface NearEpisode {
+  titleKey: string;
+  id: number;
+  season: number;
+  number: number;
+  airDate: string | null;
+  airstamp: number | null;
+  runtime: number | null;
+}
 
 /** What the calendar needs: the databases, tracking and the metadata languages. */
 export interface CalendarOptions {
@@ -73,10 +84,16 @@ export function createCalendar(o: CalendarOptions) {
     // Air dates and exact times differ by at most a day or two; the zone decides the rest.
     const lo = isoDay(dayMs(range.from) - 2 * DAY);
     const hi = isoDay(dayMs(range.to) + 2 * DAY);
-    for (const r of series) {
-      const key = r.titleKey as TitleKey;
-      const all = cat
+    const seriesKeys = series.map((r) => r.titleKey);
+    // The episodes in the range, and per season the first and last number: all that the premiere
+    // and finale flags need, so no series is read in full.
+    const nearBy = new Map<string, NearEpisode[]>();
+    const seasonsBy = new Map<string, { season: number; number: number }[]>();
+    for (let i = 0; i < seriesKeys.length; i += 400) {
+      const chunk = seriesKeys.slice(i, i + 400);
+      for (const e of cat
         .select({
+          titleKey: episodes.titleKey,
           id: episodes.id,
           season: episodes.season,
           number: episodes.number,
@@ -85,17 +102,48 @@ export function createCalendar(o: CalendarOptions) {
           runtime: episodes.runtime,
         })
         .from(episodes)
-        .where(eq(episodes.titleKey, key))
-        .all();
-      const near = all.filter(
-        (e) =>
-          e.airDate !== null &&
-          e.airDate >= lo &&
-          e.airDate <= hi &&
-          (r.includeSpecials || e.season !== 0),
-      );
+        .where(
+          and(
+            inArray(episodes.titleKey, chunk),
+            gte(episodes.airDate, lo),
+            lte(episodes.airDate, hi),
+          ),
+        )
+        .all()) {
+        nearBy.set(e.titleKey, [...(nearBy.get(e.titleKey) ?? []), e]);
+      }
+      for (const s of cat
+        .select({
+          titleKey: episodes.titleKey,
+          season: episodes.season,
+          first: min(episodes.number),
+          last: max(episodes.number),
+        })
+        .from(episodes)
+        .where(inArray(episodes.titleKey, chunk))
+        .groupBy(episodes.titleKey, episodes.season)
+        .all()) {
+        const l = seasonsBy.get(s.titleKey) ?? [];
+        l.push(
+          { season: s.season, number: s.first ?? 0 },
+          { season: s.season, number: s.last ?? 0 },
+        );
+        seasonsBy.set(s.titleKey, l);
+      }
+    }
+    const nearOf = (r: (typeof series)[number]) =>
+      (nearBy.get(r.titleKey) ?? []).filter((e) => r.includeSpecials || e.season !== 0);
+    const allNear = series.flatMap(nearOf);
+    const watchedIds = o.tracking.watchedAmong(
+      userId,
+      allNear.map((e) => e.id),
+    );
+    const episodeNames = names.episodeNames(allNear.map((e) => e.id));
+    for (const r of series) {
+      const key = r.titleKey as TitleKey;
+      const near = nearOf(r);
       if (!near.length) continue;
-      const watched = o.tracking.watchedEpisodes(userId, key);
+      const all = seasonsBy.get(r.titleKey) ?? [];
       for (const e of near) {
         const item: CalendarItem = {
           kind: "episode",
@@ -105,11 +153,11 @@ export function createCalendar(o: CalendarOptions) {
           episodeId: e.id,
           season: e.season,
           number: e.number,
-          episodeName: names.episodeName(e.id) ?? `Episode ${e.number}`,
+          episodeName: episodeNames.get(e.id) ?? `Episode ${e.number}`,
           airstamp: e.airstamp,
           airDate: e.airDate as string,
           runtime: e.runtime,
-          watched: watched.has(e.id),
+          watched: watchedIds.has(e.id),
           ...flagEpisodes(e, all),
         };
         const day = entryDay(item, tz);

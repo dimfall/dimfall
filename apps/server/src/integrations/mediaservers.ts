@@ -60,6 +60,7 @@ import {
 } from "../db/schema/app.ts";
 import { episodes } from "../db/schema/catalog.ts";
 import { checkUrl, OutgoingBlocked, type OutgoingPolicy, outgoing } from "../http/outgoing.ts";
+import { RescheduleJob } from "../jobs/queue.ts";
 import { decrypt, encrypt } from "../secret-key.ts";
 import type { Tracking } from "../tracking/tracking.ts";
 import { type JellystatRequest, jellystatCheck, jellystatHistory } from "./jellystat.ts";
@@ -130,6 +131,8 @@ const MAX_PAGES = 400;
 const SERIES_PAGE = 100;
 const RESOLVE_BATCH = 40;
 const WRITE_BATCH = 500;
+/** How long a write back waits when its server is importing or busy with the person. */
+const WRITE_BACK_RETRY_MS = 30_000;
 /** A list of a few hundred items with their user data; well above what a page needs. */
 const LIST_MAX_BYTES = 16 * 1024 * 1024;
 /** Users come with their whole policy and configuration: a few kB each. */
@@ -1549,18 +1552,30 @@ export function createMediaServers(o: {
     );
     const applied = applyMatches(ready, matches, answers);
     const events = fillIns ? mergeDated(userId, applied.events, fillIns) : applied.events;
-    const result = await o.tracking.addEvents(
-      userId,
-      events.map((e) => ({
-        id: e.id,
-        titleKey: e.titleKey as TitleKey,
-        episodeId: e.episodeId,
-        watchedAt: e.watchedAt === null ? null : Date.parse(e.watchedAt),
-        precision: e.precision,
-        source: kind,
-        sourceRef: serverId,
-      })),
-    );
+    // In chunks, so a first import does not hold one long write.
+    const result = {
+      created: [] as string[],
+      existing: [] as string[],
+      rejected: [] as { id: string; code: string }[],
+    };
+    for (const batch of chunks(events, WRITE_BATCH)) {
+      const part = await o.tracking.addEvents(
+        userId,
+        batch.map((e) => ({
+          id: e.id,
+          titleKey: e.titleKey as TitleKey,
+          episodeId: e.episodeId,
+          watchedAt: e.watchedAt === null ? null : Date.parse(e.watchedAt),
+          precision: e.precision,
+          source: kind,
+          sourceRef: serverId,
+        })),
+        { unlimited: true },
+      );
+      result.created.push(...part.created);
+      result.existing.push(...part.existing);
+      result.rejected.push(...part.rejected);
+    }
     // A viewing stored before its session log was read (Jellystat set up later) has no date or only
     // the server's day; the same slot keeps its ID, so the log's moment is written onto it.
     const exact = events.filter((e) => e.watchedAt !== null && e.precision === "exact");
@@ -3328,17 +3343,20 @@ export function createMediaServers(o: {
           : and(eq(mediaLinks.userId, userId), eq(mediaLinks.writeBack, true)),
       )
       .all();
+    // A server busy with this person (an import running) makes the job come back later, without
+    // using up an attempt; the other servers are done first.
+    let later: string | null = null;
     for (const l of links) {
       const s = server(l.serverId);
       // An account linked by its ID has no token of its own: nothing is written for it.
       if (!s || !ownAccess(l.remoteUserId)) continue;
-      if (!l.importedAt) {
-        log(`Write back to ${s.name} waits until the history has come in`);
-        continue;
-      }
+      // Not imported yet: skipped, as before. Waiting here could reschedule for good when the
+      // import never finishes (a revoked token, a server gone for weeks).
+      if (!l.importedAt) continue;
       const ran = await exclusive(s.id, userId, () => syncOn(s, l, key, episodeId, want));
-      if (!ran) throw new Error(`${s.name} is busy with this person; trying again later`);
+      if (!ran) later = `${s.name} is busy with this person; trying again later`;
     }
+    if (later) throw new RescheduleJob(later, WRITE_BACK_RETRY_MS);
   }
 
   return {

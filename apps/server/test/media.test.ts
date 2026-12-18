@@ -477,6 +477,45 @@ describe("Jellyfin", () => {
     await t.core.stop();
   });
 
+  test("a first import of more than 40 unknown films brings every one of them in", async () => {
+    const { t, rowan, items, viewings } = await setup();
+    server.use(
+      http.get("https://api.themoviedb.org/3/movie/:id", ({ params }) =>
+        HttpResponse.json({
+          id: Number(params.id),
+          title: `Film ${params.id}`,
+          original_title: `Film ${params.id}`,
+          original_language: "en",
+          release_date: "2019-05-01",
+          runtime: 100,
+          status: "Released",
+          genres: [],
+        }),
+      ),
+    );
+    for (let i = 0; i < 45; i++) {
+      items.push({
+        Id: `bulk${i}`,
+        Name: `Film ${300_000 + i}`,
+        Type: "Movie",
+        ProductionYear: 2019,
+        ProviderIds: { Tmdb: String(300_000 + i) },
+        UserData: played(1, "2026-09-05T20:00:00.0000000Z"),
+        savedAt: t.now() - 1000,
+      });
+    }
+    const id = (
+      await t.me.post("/media-servers", { kind: "jellyfin", url: "https://jf.lan", apiKey: KEY })
+    ).body.servers[0].id;
+    // TMDB's rate limiter reads the test clock, which stands still: keep it moving.
+    const timer = setInterval(() => t.tick(50), 5);
+    await t.me.put(`/media-servers/${id}/links/${rowan}`, { remoteUserId: "u1" });
+    await imported(t);
+    clearInterval(timer);
+    expect(viewings().filter((v) => v.k.startsWith("movie:3"))).toHaveLength(45);
+    await t.core.stop();
+  });
+
   test("the poll asks only for what changed, and records a new viewing at its moment, once", async () => {
     const { t, rowan, viewings, items, calls, media } = await setup();
     const id = (

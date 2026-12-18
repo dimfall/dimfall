@@ -276,7 +276,26 @@ describe("statuses and the library", () => {
     expect(
       (await me.patch("/me/preferences", { stoppedAfterMonths: 0 })).body.stoppedAfterMonths,
     ).toBe(0);
+    // The rebuild runs as a job, not inside the request.
+    expect((await me.get("/library/titles/tv:9001")).body.status).toBe("stopped");
+    await core.queue.runOne();
     expect((await me.get("/library/titles/tv:9001")).body.status).toBe("watching");
+    await core.stop();
+  });
+
+  test("changing the time zone twice queues one rebuild job for me", async () => {
+    const { me, core } = await boot();
+    await me.patch("/me/preferences", { timezone: "Europe/Brussels" });
+    await me.patch("/me/preferences", { timezone: "America/Los_Angeles" });
+    const rows = () =>
+      core.dbs.catalog
+        .prepare("SELECT count(*) AS n FROM jobs WHERE kind = 'tracking.rebuild'")
+        .get() as {
+        n: number;
+      };
+    expect(rows().n).toBe(1);
+    await core.queue.runOne();
+    expect(rows().n).toBe(0);
     await core.stop();
   });
 

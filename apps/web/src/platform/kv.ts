@@ -50,3 +50,9 @@ export const kv = {
 export async function clearAll() {
   await run("readwrite", (s) => s.clear());
 }
+
+/** Drops the service worker's cached pictures (posters of one person's library) on this device. */
+export async function clearImageCache(): Promise<void> {
+  if (typeof caches === "undefined") return;
+  await caches.delete("images").catch(() => false);
+}

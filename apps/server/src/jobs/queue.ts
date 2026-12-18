@@ -2,6 +2,19 @@ import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import { jobs } from "../db/schema/catalog.ts";
 
+/**
+ * Thrown by a handler that must wait for something outside its control (a server busy importing):
+ * the job runs again after `delayMs`, and the wait does not use up an attempt.
+ */
+export class RescheduleJob extends Error {
+  readonly delayMs: number;
+  constructor(message: string, delayMs: number) {
+    super(message);
+    this.name = "RescheduleJob";
+    this.delayMs = delayMs;
+  }
+}
+
 /** A row of the jobs table. */
 export type Job = typeof jobs.$inferSelect;
 /** Runs one job; throwing counts as a failed attempt. */
@@ -132,7 +145,8 @@ export function createQueue(db: NodeSQLiteDatabase, opts: QueueOptions = {}) {
       if (handler.next) reschedule(job, handler.next(now()), null);
       else db.delete(jobs).where(eq(jobs.id, job.id)).run();
     } catch (e) {
-      fail(job, e instanceof Error ? e.message : String(e));
+      if (e instanceof RescheduleJob) reschedule(job, now() + e.delayMs, e.message);
+      else fail(job, e instanceof Error ? e.message : String(e));
     }
     return true;
   }

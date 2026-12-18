@@ -51,7 +51,7 @@ export function SectionMenu({
           onClick={() => scrollToSection(x.id)}
           aria-current={active === x.id ? "location" : undefined}
           title={x.label}
-          className={`flex min-h-[var(--size-tap)] flex-none items-center rounded-lg px-3 t-label whitespace-nowrap outline-hidden transition-colors duration-[var(--duration-fast)] hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent lg:whitespace-normal ${active === x.id ? "bg-raised text-ink" : "text-ink-muted"}`}
+          className={`flex min-h-[var(--size-tap)] flex-none items-center rounded-lg px-3 t-label whitespace-nowrap outline-hidden hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent lg:whitespace-normal ${active === x.id ? "bg-raised text-ink" : "text-ink-muted"}`}
         >
           {x.label}
         </button>

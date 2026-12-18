@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Checkbox, Form } from "react-aria-components";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
+import { CheckMark } from "../../ui/CheckMark.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { AuthPage, linkClass } from "./AuthPage.tsx";
@@ -161,9 +162,7 @@ export function SignUp() {
             onChange={setAgreed}
             className="flex min-h-[var(--size-tap)] items-center gap-3 t-body"
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-raised-2 [[data-selected]_&]:bg-accent [[data-selected]_&]:text-on-accent [[data-focus-visible]_&]:outline-2 [[data-focus-visible]_&]:outline-accent">
-              {agreed ? "✓" : ""}
-            </span>
+            <CheckMark state={agreed ? "on" : "off"} />
             {m.legal_agree()}
           </Checkbox>
           <p className="t-meta text-ink-muted">

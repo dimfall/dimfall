@@ -187,6 +187,14 @@ export async function start(config: Config, opts: StartOptions = {}) {
     dbs,
     catalog,
     now,
+    // A new time zone or "stopped after" changes every title of one person: one keyed job per
+    // person, so repeated changes coalesce.
+    queueRebuild: (userId) =>
+      queue.enqueue(
+        "tracking.rebuild",
+        { userId },
+        { key: `tracking.rebuild:${userId}`, user: userId, replaceFailed: true },
+      ),
     // A write is committed before this runs; queueing write back must never undo the answer.
     onChange: (userId, changes) => {
       try {
@@ -362,6 +370,10 @@ export async function start(config: Config, opts: StartOptions = {}) {
     },
     { next: (t) => Math.floor(t / 3_600_000) * 3_600_000 + 3_600_000 + 2 * 60_000 },
   );
+  queue.register("tracking.rebuild", async (job) => {
+    const userId = (job.payload as { userId?: string } | null)?.userId;
+    if (userId) await tracking.rebuildInBatches(userId);
+  });
   queue.enqueue("tracking.sweep", null, { key: "tracking.sweep", runAt: now() + 60_000 });
   // Public instance: unconfirmed accounts are removed after a week.
   queue.register(
@@ -418,9 +430,9 @@ export async function start(config: Config, opts: StartOptions = {}) {
   queue.register(
     "arr.available",
     async () => {
-      for (const r of await arr.newlyAvailable()) {
+      await arr.newlyAvailable(async (r) => {
         await notifications.announceOnServer(r.userId, r.titleKey);
-      }
+      });
     },
     { next: (t) => t + 10 * 60_000 },
   );

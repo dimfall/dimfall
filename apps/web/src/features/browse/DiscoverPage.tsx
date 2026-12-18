@@ -290,7 +290,7 @@ function Browse({
           <ToggleButton
             isSelected={hideSeen}
             onChange={(v) => set({ hideSeen: v || undefined })}
-            className="flex min-h-[var(--size-tap)] items-center gap-1.5 rounded-full border border-transparent bg-raised px-4 t-label text-ink outline-hidden hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent selected:border-accent selected:text-accent"
+            className="flex min-h-[var(--size-tap)] items-center gap-1.5 rounded-full border border-transparent bg-raised px-4 t-label text-ink outline-hidden hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent selected:border-ink-muted selected:bg-raised-2 selected:text-ink"
           >
             {({ isSelected }) => (
               <>

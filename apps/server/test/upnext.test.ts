@@ -25,6 +25,19 @@ describe("Start watching", () => {
     await core.stop();
   });
 
+  test("the premiere is the first aired episode of a real season; an earlier special does not count", async () => {
+    const { me, core } = await boot(Date.UTC(2021, 0, 10, 20));
+    await me.patch("/library/titles/tv:9001", { status: "want" });
+    core.dbs.catalogDb.$client
+      .prepare(
+        "insert into episodes (id, title_key, season, number, air_date, runtime, runtime_source) values (1, 'tv:9001', 0, 1, '2019-06-01', 45, 'default')",
+      )
+      .run();
+    const r = (await me.get("/up-next")).body;
+    expect(r.startWatching).toMatchObject([{ key: "tv:9001", premiered: true }]);
+    await core.stop();
+  });
+
   test("months later it is just on the list, and starting it moves it to Continue", async () => {
     const { me, now, core } = await boot();
     await me.patch("/library/titles/tv:9001", { status: "want" });
@@ -61,10 +74,12 @@ describe("aired, by the exact air time", () => {
       .prepare("UPDATE episodes SET air_date = '2021-02-28', airstamp = ? WHERE id = ?")
       .run(Date.UTC(2021, 2, 1, 2), E(1, 3));
     await me.patch("/me/preferences", { timezone: "Europe/Brussels" });
+    await core.queue.runOne();
     const item = (await me.get("/up-next")).body.items[0];
     expect(item?.next ?? null).toBeNull();
     // In Los Angeles it airs this evening (28 Feb, 18:00 there): it counts from that day.
     await me.patch("/me/preferences", { timezone: "America/Los_Angeles" });
+    await core.queue.runOne();
     expect((await me.get("/up-next")).body.items[0]?.next).toMatchObject({ id: E(1, 3) });
     await core.stop();
   });

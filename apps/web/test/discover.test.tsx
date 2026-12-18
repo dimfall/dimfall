@@ -503,4 +503,47 @@ describe("quick search", () => {
     await user.click(within(recent).getByRole("button", { name: "Clear" }));
     expect(screen.queryByText("Recently opened")).toBeNull();
   });
+
+  test("the result count is announced", async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    const ref = { current: null as HTMLInputElement | null };
+    renderPage(<QuickSearch inputRef={ref} className="relative" />);
+    const field = await screen.findByRole("searchbox", { name: "Search films and series" });
+    // A search field may not carry aria-expanded (axe: aria-allowed-attr); the panel is a region.
+    expect(field).not.toHaveAttribute("aria-expanded");
+    await user.type(field, "lantern");
+    await screen.findByRole("link", { name: /Found lantern/ });
+    screen.getByRole("region", { name: "Search results" });
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("1 result"));
+  });
+});
+
+describe("a poster in a grid", () => {
+  const library = (status: string) =>
+    server.use(
+      http.get("*/api/v1/library/titles", () =>
+        HttpResponse.json({ items: [{ key: "movie:1", status }] }),
+      ),
+    );
+
+  test("a title I am watching has one marker: the eye, and no second chip", async () => {
+    library("watching");
+    renderPage(<DiscoverPage />);
+    const trending = await screen.findByRole("region", { name: "Trending" });
+    await waitFor(() => expect(within(trending).getByText("Watching")).toBeInTheDocument());
+    expect(within(trending).queryByText("In my titles")).toBeNull();
+    expect(within(trending).queryByRole("button", { name: /my titles/ })).toBeNull();
+  });
+
+  test("a title I want shows a bookmark that takes it off again", async () => {
+    library("want");
+    renderPage(<DiscoverPage />);
+    const trending = await screen.findByRole("region", { name: "Trending" });
+    const remove = await within(trending).findByRole("button", {
+      name: "Remove Trending Film from my titles",
+    });
+    expect(remove.querySelector("svg.lucide-bookmark")).not.toBeNull();
+    expect(within(trending).queryByText("Watching")).toBeNull();
+  });
 });

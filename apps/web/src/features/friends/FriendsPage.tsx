@@ -342,7 +342,7 @@ export function FriendsPage() {
             {d.friends.map((p) => (
               <li
                 key={p.id}
-                className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-[var(--duration-fast)] hover:bg-hover"
+                className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-hover"
               >
                 <Link
                   to="/friends/$userId"

@@ -21,10 +21,30 @@ export function createNames(db: NodeSQLiteDatabase, languages: () => string[]) {
     const order = languages();
     for (let i = 0; i < keys.length; i += 500) {
       const chunk = keys.slice(i, i + 500);
-      const rows = db.select().from(titles).where(inArray(titles.key, chunk)).all();
-      const texts = db.select().from(titleTexts).where(inArray(titleTexts.titleKey, chunk)).all();
+      const rows = db
+        .select({
+          key: titles.key,
+          originalTitle: titles.originalTitle,
+          firstDate: titles.firstDate,
+          posterPath: titles.posterPath,
+          backdropPath: titles.backdropPath,
+        })
+        .from(titles)
+        .where(inArray(titles.key, chunk))
+        .all();
+      const texts = new Map<string, { lang: string; name: string }[]>();
+      for (const x of db
+        .select({ titleKey: titleTexts.titleKey, lang: titleTexts.lang, name: titleTexts.name })
+        .from(titleTexts)
+        .where(inArray(titleTexts.titleKey, chunk))
+        .all()) {
+        if (!x.name) continue;
+        const l = texts.get(x.titleKey) ?? [];
+        l.push({ lang: x.lang, name: x.name });
+        texts.set(x.titleKey, l);
+      }
       for (const t of rows) {
-        const mine = texts.filter((x) => x.titleKey === t.key && x.name);
+        const mine = texts.get(t.key) ?? [];
         const name =
           order.map((l) => mine.find((x) => x.lang === l)?.name).find(Boolean) ?? t.originalTitle;
         out.set(t.key, {

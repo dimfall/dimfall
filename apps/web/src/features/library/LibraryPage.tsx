@@ -267,7 +267,7 @@ export function LibraryPage() {
                         <Link
                           to="/title/$key"
                           params={{ key: it.key }}
-                          className="flex items-center gap-4 rounded-lg py-2 outline-hidden transition-colors duration-[var(--duration-fast)] hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent lg:px-2"
+                          className="flex items-center gap-4 rounded-lg py-2 outline-hidden hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent lg:px-2"
                         >
                           <Poster
                             path={it.posterPath}

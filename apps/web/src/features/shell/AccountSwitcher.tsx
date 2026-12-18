@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Check, Lock, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Form } from "react-aria-components";
-import { forgetCache } from "../../app/query.ts";
+import { endSessionLocally } from "../../app/session.ts";
 import { m } from "../../i18n.ts";
 import { replaceLocation } from "../../platform/index.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -58,9 +58,18 @@ export function AccountSwitcher({
       return;
     }
     setBusy(true);
-    const r = await switchAccount(userId, withPin);
-    setBusy(false);
-    if (!r.ok) {
+    let r: Awaited<ReturnType<typeof switchAccount>> | undefined;
+    // The switch is the server step: this device forgets the previous person only if it worked.
+    let ended = false;
+    try {
+      ended = await endSessionLocally(async () => {
+        r = await switchAccount(userId, withPin);
+        return r.ok;
+      }, client);
+    } finally {
+      setBusy(false);
+    }
+    if (!ended && r && !r.ok) {
       if (r.error.code === "pin_required") {
         setAsking(userId);
         setPin("");
@@ -74,7 +83,10 @@ export function AccountSwitcher({
       }
       return;
     }
-    await forgetCache(client);
+    if (!ended) {
+      toast.show({ message: m.link_error() });
+      return;
+    }
     replaceLocation("/");
   }
 
