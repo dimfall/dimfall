@@ -116,8 +116,6 @@ export function QuickSearch({
         <Input
           ref={inputRef}
           autoFocus={autoFocus}
-          aria-expanded={show}
-          aria-controls={show ? panelId : undefined}
           onFocus={() => setOpen(true)}
           placeholder={m.search_placeholder()}
           className="field h-12 w-full rounded-full pl-11 pr-20 t-secondary text-ink outline-hidden placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-search-cancel-button]:hidden"

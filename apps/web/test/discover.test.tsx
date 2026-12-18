@@ -504,19 +504,17 @@ describe("quick search", () => {
     expect(screen.queryByText("Recently opened")).toBeNull();
   });
 
-  test("the field says it controls a list that is open, and the result count is announced", async () => {
+  test("the result count is announced", async () => {
     localStorage.clear();
     const user = userEvent.setup();
     const ref = { current: null as HTMLInputElement | null };
     renderPage(<QuickSearch inputRef={ref} className="relative" />);
     const field = await screen.findByRole("searchbox", { name: "Search films and series" });
-    expect(field).toHaveAttribute("aria-expanded", "false");
-    expect(field).not.toHaveAttribute("aria-controls");
+    // A search field may not carry aria-expanded (axe: aria-allowed-attr); the panel is a region.
+    expect(field).not.toHaveAttribute("aria-expanded");
     await user.type(field, "lantern");
     await screen.findByRole("link", { name: /Found lantern/ });
-    expect(field).toHaveAttribute("aria-expanded", "true");
-    const panel = screen.getByRole("region", { name: "Search results" });
-    expect(field).toHaveAttribute("aria-controls", panel.id);
+    screen.getByRole("region", { name: "Search results" });
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("1 result"));
   });
 });

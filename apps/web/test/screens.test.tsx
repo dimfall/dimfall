@@ -390,7 +390,7 @@ describe("Title page", () => {
     };
     const user = userEvent.setup();
     renderScreen(<TitlePage titleKey="tv:9001" />);
-    await user.click(await screen.findByRole("button", { name: "Details of S1E1" }));
+    await user.click(await screen.findByRole("button", { name: "E1, details of S1E1" }));
     const sheet = await screen.findByRole("dialog", { name: /S1E1$/ });
     const seen = within(sheet).getByRole("region", { name: "When you watched it" });
     expect(within(seen).getAllByRole("listitem")).toHaveLength(2);
@@ -398,7 +398,7 @@ describe("Title page", () => {
     expect(within(sheet).getByRole("button", { name: "Watch again" })).toBeInTheDocument();
     // An episode not watched yet offers to mark it.
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
-    await user.click(screen.getByRole("button", { name: "Details of S1E2" }));
+    await user.click(screen.getByRole("button", { name: "E2, details of S1E2" }));
     expect(
       within(await screen.findByRole("dialog", { name: /S1E2$/ })).getByRole("button", {
         name: "Mark as watched",
@@ -409,7 +409,7 @@ describe("Title page", () => {
   test("marking a whole season here celebrates it, with a way to rate the season", async () => {
     const user = userEvent.setup();
     renderScreen(<TitlePage titleKey="tv:9001" />);
-    await user.click(await screen.findByRole("button", { name: "Mark Season 1 as watched" }));
+    await user.click(await screen.findByRole("button", { name: "Mark season: Season 1" }));
     // Under a full parallel run the card and the debounced save can take longer than the default.
     const card = (await screen.findByText("Season 1 finished", {}, { timeout: 8000 })).closest(
       "[data-finished]",
@@ -532,7 +532,7 @@ describe("Title page", () => {
     };
     const user = userEvent.setup();
     renderScreen(<TitlePage titleKey="tv:9001" />);
-    await user.click(await screen.findByRole("button", { name: "Mark Season 1 as watched" }));
+    await user.click(await screen.findByRole("button", { name: "Mark season: Season 1" }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body.events.map((e) => e.episodeId)).toEqual([12, 13]);
   });
@@ -1020,7 +1020,7 @@ describe("review fixes", () => {
   test("the season is announced in the Mark season button", async () => {
     renderScreen(<TitlePage titleKey="tv:9001" />);
     expect(
-      await screen.findByRole("button", { name: "Mark Season 1 as watched" }),
+      await screen.findByRole("button", { name: "Mark season: Season 1" }),
     ).toBeInTheDocument();
   });
 });

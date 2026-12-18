@@ -91,7 +91,7 @@ test("find a series, mark it in every way, undo, and finish it", async ({ page }
   await expect(page.getByText("3 of 5 aired episodes watched")).toBeVisible();
 
   // The whole second season in one go, which finishes what has aired.
-  await page.getByRole("button", { name: "Mark Season 2 as watched" }).click();
+  await page.getByRole("button", { name: "Mark season: Season 2" }).click();
   await expect(page.getByText("5 of 5 aired episodes watched")).toBeVisible();
   await expect(page.getByRole("button", { name: "Up to date" })).toBeVisible();
 

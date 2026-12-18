@@ -1132,7 +1132,10 @@ function SeasonBlock({
               >
                 <AriaButton
                   onPress={() => onDetails(e)}
-                  aria-label={m.episode_details({ code })}
+                  aria-label={m.episode_details({
+                    short: m.episode_short({ number: e.number }),
+                    code,
+                  })}
                   className="t-episode-code-sm flex min-h-[var(--size-tap)] w-10 flex-none items-center rounded-md text-ink-muted underline decoration-hairline underline-offset-4 outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {m.episode_short({ number: e.number })}

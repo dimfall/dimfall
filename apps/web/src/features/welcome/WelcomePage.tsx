@@ -1,7 +1,7 @@
 import { uuidv7 } from "@dimfall/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bookmark, Check, Play } from "lucide-react";
+import { Bookmark, Check, Film, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { mutationKeys } from "../../app/query.ts";
@@ -112,8 +112,12 @@ function PickCard({
             />
           )}
           {!poster && (
-            <span className="absolute inset-0 flex items-end p-2 t-label text-ink">
-              {item.title}
+            // No artwork: an icon, not the title again (the caption below names it once).
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center text-ink-muted"
+            >
+              <Film size={28} strokeWidth={1.5} />
             </span>
           )}
           {pick && (
