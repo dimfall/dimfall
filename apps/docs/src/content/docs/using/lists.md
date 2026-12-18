@@ -1,9 +1,8 @@
 ---
-
 title: Lists
 description: Make lists, share them with friends to view or edit, and give a list a public link.
 sidebar:
-order: 5
+  order: 5
 ---
 
 A list is a set of titles for a theme, a mood or a movie night. Open them from **Library → Lists**
@@ -26,11 +25,11 @@ or from your profile.
 
 **Share** on your list lists your [friends](/first-steps/friends/). For each, choose:
 
-| Choice         | What they can do                                |
-| -------------- | ----------------------------------------------- |
-| **Not shared** | Nothing                                         |
-| **View**       | See the list                                    |
-| **Edit**       | See it, add and remove titles, and reorder them |
+| Choice | What they can do |
+| --- | --- |
+| **Not shared** | Nothing |
+| **View** | See the list |
+| **Edit** | See it, add and remove titles, and reorder them |
 
 Only the owner shares, renames or deletes. A list shared with you appears among your lists, marked
 `Shared by …` (with `you can edit` when you may edit). **Leave this list** takes it off your side.

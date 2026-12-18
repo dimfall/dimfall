@@ -1,9 +1,8 @@
 ---
-
 title: Notifications
 description: Web push, ntfy, e-mail and webhooks, and choosing when notifications arrive.
 sidebar:
-order: 6
+  order: 6
 ---
 
 Every notification is in the list behind the bell in the app. Each person chooses in
@@ -44,11 +43,11 @@ it last sent and the last error.
 Notifications on any device through the [ntfy](https://ntfy.sh) app, from ntfy.sh or your own ntfy
 server.
 
-| Field        | What to enter                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Server       | `https://ntfy.sh` or your own server                                                                                       |
-| Topic        | Letters, digits, `-` and `_`, up to 64. On ntfy.sh anyone who knows the topic can read it, so pick something hard to guess |
-| Access token | Optional, for a protected topic on your own server                                                                         |
+| Field | What to enter |
+| --- | --- |
+| Server | `https://ntfy.sh` or your own server |
+| Topic | Letters, digits, `-` and `_`, up to 64. On ntfy.sh anyone who knows the topic can read it, so pick something hard to guess |
+| Access token | Optional, for a protected topic on your own server |
 
 Subscribe to the same topic in the ntfy app. A tap opens the page in Dimfall.
 

@@ -1,9 +1,8 @@
 ---
-
 title: nginx
 description: HTTPS for Dimfall with a plain nginx server block.
 sidebar:
-order: 5
+  order: 5
 ---
 
 ```nginx title="/etc/nginx/sites-available/dimfall"

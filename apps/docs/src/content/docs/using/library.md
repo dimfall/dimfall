@@ -1,17 +1,16 @@
 ---
-
 title: The library
 description: Everything you track, its two views and how to filter by status.
 sidebar:
-order: 4
+  order: 4
 ---
 
 The **Library** holds every title you track. At the top, **Lists** and **Statistics** are one tap
 away ([lists](/using/lists/), [statistics](/using/statistics/)), and a switch picks the view:
 
-| View        | What it shows                                                                                            |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| **Titles**  | Every series and film you track, with its status                                                         |
+| View | What it shows |
+| --- | --- |
+| **Titles** | Every series and film you track, with its status |
 | **Watched** | The diary of what you watched, month by month ([the diary](/using/diary-and-ratings/#the-watched-diary)) |
 
 ## Titles

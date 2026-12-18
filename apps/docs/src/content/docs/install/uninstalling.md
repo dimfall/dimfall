@@ -1,9 +1,8 @@
 ---
-
 title: Uninstalling
 description: Remove Dimfall from Docker or Proxmox, and keep your data first if you want it.
 sidebar:
-order: 5
+  order: 5
 ---
 
 :::caution

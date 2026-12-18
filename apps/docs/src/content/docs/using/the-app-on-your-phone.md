@@ -1,9 +1,8 @@
 ---
-
 title: The app on your phone
 description: Install Dimfall on a phone or computer, use it offline, and get push notifications.
 sidebar:
-order: 10
+  order: 10
 ---
 
 Dimfall is a web app you can install. It then opens like any other app, works without a
@@ -16,10 +15,10 @@ needs it anyway.
 
 ## Installing
 
-| Where                   | How                                                                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iPhone or iPad (Safari) | Tap **Share**, then **Add to Home Screen**, and open Dimfall from there. Only the installed app can get notifications                             |
-| Android and computers   | Where the browser can install web apps, Dimfall shows **Install the app** (**Settings → Notifications**), or use the browser's own install option |
+| Where | How |
+| --- | --- |
+| iPhone or iPad (Safari) | Tap **Share**, then **Add to Home Screen**, and open Dimfall from there. Only the installed app can get notifications |
+| Android and computers | Where the browser can install web apps, Dimfall shows **Install the app** (**Settings → Notifications**), or use the browser's own install option |
 
 The install card disappears once Dimfall is installed. Nothing is offered where the browser has no
 way to install. After installing, where the system supports it, pressing and holding the icon gives shortcuts to **Up Next**,

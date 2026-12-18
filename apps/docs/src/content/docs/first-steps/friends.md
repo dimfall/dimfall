@@ -1,9 +1,8 @@
 ---
-
 title: Friends
 description: Friends, watching together, shared lists and public links in Dimfall.
 sidebar:
-order: 4
+  order: 4
 ---
 
 Friends are the people you watch with. Each has their own account and history; being friends lets
@@ -11,10 +10,10 @@ you share what you watched together and the lists you keep.
 
 ## Becoming friends
 
-| Where                           | How                                                                                                                                                                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Your own server                 | Everyone is connected by default, so there is nobody to ask. An admin can turn this off in **Settings → Manage → Friends** ("Everyone here is connected"); people then send requests and can search for each other on the server by name |
-| Public instance (`MODE=public`) | Add someone by their exact **username**, by their **e-mail address** (only when they allow being found by e-mail), or send an **invite link**. There is no directory and no partial search, so nobody can browse who has an account      |
+| Where | How |
+| --- | --- |
+| Your own server | Everyone is connected by default, so there is nobody to ask. An admin can turn this off in **Settings → Manage → Friends** ("Everyone here is connected"); people then send requests and can search for each other on the server by name |
+| Public instance (`MODE=public`) | Add someone by their exact **username**, by their **e-mail address** (only when they allow being found by e-mail), or send an **invite link**. There is no directory and no partial search, so nobody can browse who has an account |
 
 An invite link works once and for a week; whoever opens it and accepts becomes your friend.
 

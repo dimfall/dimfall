@@ -1,9 +1,8 @@
 ---
-
 title: Proxmox VE
 description: Install Dimfall in its own LXC container on Proxmox VE with one command.
 sidebar:
-order: 2
+  order: 2
 ---
 
 The installer creates a small Debian 13 container, installs Node 24 and the latest release in it,
@@ -47,13 +46,13 @@ Open that address and follow the [setup wizard](/first-steps/setup-wizard/).
 Set these in front of the command to change the defaults, for example
 `RAM=1024 DISK=8 bash proxmox.sh`:
 
-| Variable      | Default                            | What it sets                                                                                   |
-| ------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `CTID`        | The next free ID                   | The container ID                                                                               |
-| `STORAGE`     | `local-lvm`                        | Where the container's disk is created                                                          |
-| `RAM`         | `512`                              | Memory in MB                                                                                   |
-| `DISK`        | `4`                                | Disk size in GB                                                                                |
-| `NET`         | `name=eth0,bridge=vmbr0,ip=dhcp`   | The network line passed to `pct create --net0`                                                 |
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `CTID` | The next free ID | The container ID |
+| `STORAGE` | `local-lvm` | Where the container's disk is created |
+| `RAM` | `512` | Memory in MB |
+| `DISK` | `4` | Disk size in GB |
+| `NET` | `name=eth0,bridge=vmbr0,ip=dhcp` | The network line passed to `pct create --net0` |
 | `RELEASE_URL` | The latest stable `dimfall.tar.gz` | A different release, such as a beta's `dimfall.tar.gz`; a `SHA256SUMS` file must sit beside it |
 
 The container is unprivileged, has one core, starts at boot, and is named `dimfall`. The template
@@ -61,13 +60,13 @@ is the newest `debian-13-standard`, downloaded to the `local` storage when it is
 
 ## Inside the container
 
-| Path                                  | What it is                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `/opt/dimfall/`                       | The release: `server.mjs`, the migrations and the web app                                                                                |
-| `/opt/dimfall.previous/`              | The release before the last update, kept for a rollback                                                                                  |
-| `/var/lib/dimfall/`                   | The data folder (readable only by the `dimfall` user): databases, `secret.key`, `backups/`, the image cache, `avatars/` (profile photos) |
-| `/etc/systemd/system/dimfall.service` | The service, running as the `dimfall` user                                                                                               |
-| `/root/proxmox.sh`                    | The installer itself, for `update` later                                                                                                 |
+| Path | What it is |
+| --- | --- |
+| `/opt/dimfall/` | The release: `server.mjs`, the migrations and the web app |
+| `/opt/dimfall.previous/` | The release before the last update, kept for a rollback |
+| `/var/lib/dimfall/` | The data folder (readable only by the `dimfall` user): databases, `secret.key`, `backups/`, the image cache, `avatars/` (profile photos) |
+| `/etc/systemd/system/dimfall.service` | The service, running as the `dimfall` user |
+| `/root/proxmox.sh` | The installer itself, for `update` later |
 
 Useful commands, run in the container (`pct enter <ctid>` on the host):
 

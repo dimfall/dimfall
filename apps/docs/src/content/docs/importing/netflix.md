@@ -1,19 +1,18 @@
 ---
-
 title: Netflix
 description: Import your Netflix viewing activity into Dimfall.
 sidebar:
-order: 4
+  order: 4
 ---
 
 ## Get the file
 
 Either of the two files Netflix gives works:
 
-| File                        | How to get it                                                                                          | What is in it                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| File | How to get it | What is in it |
+| --- | --- | --- |
 | `NetflixViewingHistory.csv` | On netflix.com: **Account**, pick a profile, **Viewing activity**, then **Download all** at the bottom | One profile: each title once per day, the date in your account's local format |
-| `ViewingActivity.csv`       | Part of the **Get my info** download of your whole account                                             | Every session of every profile, with start time and duration                  |
+| `ViewingActivity.csv` | Part of the **Get my info** download of your whole account | Every session of every profile, with start time and duration |
 
 ## Import it
 

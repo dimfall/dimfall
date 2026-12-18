@@ -1,9 +1,8 @@
 ---
-
 title: Unraid, Synology and TrueNAS
 description: Run Dimfall on a NAS with its own container manager.
 sidebar:
-order: 3
+  order: 3
 ---
 
 Dimfall is the same container everywhere: the image `ghcr.io/dimfall/dimfall:beta`, port 8080 and one

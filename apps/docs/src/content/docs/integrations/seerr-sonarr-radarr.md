@@ -1,9 +1,8 @@
 ---
-
 title: Seerr, Sonarr and Radarr
 description: Request titles through Seerr from Dimfall, and see what is on your server or downloading.
 sidebar:
-order: 5
+  order: 5
 ---
 
 With Seerr connected, people request a film or chosen seasons from the title page, see where their
@@ -31,12 +30,12 @@ whether a request needs approval and whether they may report problems.
 
 ## What people see
 
-| Where                   | What                                                                                                                                                                                                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A title page            | **Request** (a film) or **Request seasons** (a series: pick the missing seasons; seasons on the server or already asked for are greyed with the reason). For something on the server, **Report a problem**: what is wrong, a message, and for a series the season and episode |
-| Posters and title pages | A label when a title is on the server or downloading, from Sonarr and Radarr                                                                                                                                                                                                  |
-| **Settings → Requests** | Their own requests, also those made in Seerr itself, each with its state                                                                                                                                                                                                      |
-| Notifications           | When a request is available on the server                                                                                                                                                                                                                                     |
+| Where | What |
+| --- | --- |
+| A title page | **Request** (a film) or **Request seasons** (a series: pick the missing seasons; seasons on the server or already asked for are greyed with the reason). For something on the server, **Report a problem**: what is wrong, a message, and for a series the season and episode |
+| Posters and title pages | A label when a title is on the server or downloading, from Sonarr and Radarr |
+| **Settings → Requests** | Their own requests, also those made in Seerr itself, each with its state |
+| Notifications | When a request is available on the server |
 
 Admins also get a list of requests waiting for approval in **Manage → Seerr, Sonarr and Radarr**, with **Approve** and
 **Decline**.

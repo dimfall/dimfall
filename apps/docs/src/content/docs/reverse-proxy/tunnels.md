@@ -1,9 +1,8 @@
 ---
-
 title: Tailscale or Cloudflare Tunnel
 description: HTTPS for Dimfall without opening a port, through Tailscale or a Cloudflare Tunnel.
 sidebar:
-order: 6
+  order: 6
 ---
 
 ## Tailscale

@@ -1,9 +1,8 @@
 ---
-
 title: Simkl
 description: Import your Simkl backup, anime included, into Dimfall.
 sidebar:
-order: 7
+  order: 7
 ---
 
 ## Get the backup
@@ -23,12 +22,12 @@ file from inside it.
 
 ## What comes along
 
-| In the backup                               | Becomes                                            |
-| ------------------------------------------- | -------------------------------------------------- |
-| Watched episodes of series and anime        | Viewings, with the date Simkl has where it has one |
-| Completed films, or films with a watch date | Viewings                                           |
-| Plan to watch                               | Want to watch                                      |
-| Your rating (1 to 10)                       | A rating in half stars                             |
+| In the backup | Becomes |
+| --- | --- |
+| Watched episodes of series and anime | Viewings, with the date Simkl has where it has one |
+| Completed films, or films with a watch date | Viewings |
+| Plan to watch | Want to watch |
+| Your rating (1 to 10) | A rating in half stars |
 
 - A title is matched by its TMDB ID, else its IMDb ID, else its TVDB ID, else its name and year.
   Anime often only has MyAnimeList or AniDB IDs, which TMDB does not use, so it is matched by name.

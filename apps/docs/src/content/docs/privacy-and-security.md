@@ -1,5 +1,4 @@
 ---
-
 title: Privacy and security
 description: What leaves a Dimfall server, what admins can see, how secrets are kept, and how to report a vulnerability.
 ---
@@ -14,15 +13,15 @@ its search runs in your browser.
 
 Your server talks to other services only for these reasons:
 
-| To                                                   | Why                                                                                       | What is sent                                                   |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| TMDB (`api.themoviedb.org`, `image.tmdb.org`)        | Titles, posters, episodes, where to watch                                                 | Title IDs and searches, with the server's key. Never who asks  |
-| TVmaze                                               | Exact air times                                                                           | Title IDs                                                      |
-| MDBList                                              | Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, only with `MDBLIST_API_KEY` | Title IDs                                                      |
-| Your media servers, Tautulli, Seerr, Sonarr, Radarr  | The integrations an admin connects                                                        | What each integration needs, to the address the admin entered  |
-| `plex.tv`                                            | Only when someone links their Plex account                                                | The Plex sign-in and the list of servers that account can open |
-| Push services, your mail server, ntfy, your webhooks | Notifications people switch on                                                            | The notification                                               |
-| GitHub (`api.github.com`)                            | The update check, only when an admin switches it on                                       | Nothing about your server: it asks for the latest release      |
+| To | Why | What is sent |
+| --- | --- | --- |
+| TMDB (`api.themoviedb.org`, `image.tmdb.org`) | Titles, posters, episodes, where to watch | Title IDs and searches, with the server's key. Never who asks |
+| TVmaze | Exact air times | Title IDs |
+| MDBList | Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, only with `MDBLIST_API_KEY` | Title IDs |
+| Your media servers, Tautulli, Seerr, Sonarr, Radarr | The integrations an admin connects | What each integration needs, to the address the admin entered |
+| `plex.tv` | Only when someone links their Plex account | The Plex sign-in and the list of servers that account can open |
+| Push services, your mail server, ntfy, your webhooks | Notifications people switch on | The notification |
+| GitHub (`api.github.com`) | The update check, only when an admin switches it on | Nothing about your server: it asks for the latest release |
 
 Your browser only talks to your own server. Posters come from the server's own cache, so TMDB does
 not see your visitors either.

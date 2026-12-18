@@ -67,7 +67,7 @@ a paywall.
 - **Notifications** in the app, by web push, ntfy, e-mail or a webhook.
 - **Installable and offline:** add it to your phone's home screen; marks made offline sync later.
 - A **REST API** with an OpenAPI description, and a [Dimfall theme for
-Jellyfin](https://github.com/dimfall/dimfall-jellyfin-theme).
+  Jellyfin](https://github.com/dimfall/dimfall-jellyfin-theme).
 
 All of it, with screenshots, is on the [docs site](https://dimfall.github.io/dimfall/about/).
 
