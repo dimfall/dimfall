@@ -9,11 +9,11 @@
     "preview": "astro preview"
   },
   "devDependencies": {
-    "@astrojs/starlight": "0.43.2",
+    "@astrojs/starlight": "0.43.3",
     "@fontsource-variable/bricolage-grotesque": "5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "5.3.1",
-    "astro": "7.4.14",
-    "starlight-links-validator": "0.27.1",
+    "astro": "7.5.2",
+    "starlight-links-validator": "0.27.2",
     "starlight-openapi": "0.27.2"
   }
 }
