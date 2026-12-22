@@ -166,13 +166,13 @@ const FIT_MS = 30 * 60_000;
  * person's zone and the instance's win over the common ones. Null when none does.
  */
 function fittingZone(
-  pairs: { offset: number; stopped: number }[],
+  pairs: { offset: number; played: number }[],
   median: number,
   tried: (string | null | undefined)[],
 ): string | null {
   if (new Set(pairs.map((p) => p.offset)).size < 2) return null;
   const fits = (zone: string) =>
-    pairs.filter((p) => Math.abs(zoneOffset(zone, p.stopped) - p.offset) <= FIT_MS).length;
+    pairs.filter((p) => Math.abs(zoneOffset(zone, p.played) - p.offset) <= FIT_MS).length;
   const fixed = pairs.filter((p) => Math.abs(median - p.offset) <= FIT_MS).length;
   let best: { zone: string; fit: number } | null = null;
   for (const zone of new Set(
@@ -184,13 +184,42 @@ function fittingZone(
   return best && best.fit > fixed && best.fit >= pairs.length * 0.8 ? best.zone : null;
 }
 
+/** A date the server saved at the same moment as the log is this close to it. */
+const SAME_MOMENT_MS = 60_000;
+
+/**
+ * The offset each pair of a log stamp and the server's played date shows, in whole quarter hours.
+ * Jellyfin saves that date when playback starts (up to 10.11) or while it goes on until the stop
+ * (12), and a server that was upgraded has both. Only the right reading lands on a quarter hour
+ * time after time, so the reading most pairs agree on is taken; when neither does, it was a stop
+ * with pauses before it.
+ */
+function pairOffsets(pairs: { started: number; stopped: number }[]): number[] {
+  const quarter = (ms: number) => Math.round(ms / QUARTER_MS) * QUARTER_MS;
+  const read = pairs.map((p) =>
+    [p.started, p.stopped].map((ms) => ({ offset: quarter(ms), miss: Math.abs(ms - quarter(ms)) })),
+  );
+  const votes = new Map<number, number>();
+  for (const both of read)
+    for (const offset of new Set(both.filter((r) => r.miss <= SAME_MOMENT_MS).map((r) => r.offset)))
+      votes.set(offset, (votes.get(offset) ?? 0) + 1);
+  return read.map((both, i) => {
+    const best = both
+      .filter((r) => r.miss <= SAME_MOMENT_MS)
+      .sort(
+        (a, b) => (votes.get(b.offset) ?? 0) - (votes.get(a.offset) ?? 0) || a.miss - b.miss,
+      )[0];
+    return best?.offset ?? quarter(pairs[i]?.stopped ?? 0);
+  });
+}
+
 /**
  * What the server's clock is. A stamp is the local time of the Jellyfin process, which in the
  * official Docker image is UTC unless `TZ` is set, so the person's zone is only a guess. The
- * server's own `LastPlayedDate` is UTC and is saved when playback stops, so for an item whose newest
- * logged session is its last play, `DateCreated + PlayDuration` (local) minus `LastPlayedDate` (UTC)
- * is the offset, give or take the time paused. The median of those over the items, rounded to a
- * quarter hour, is the server's offset. If the guessed zone has that very offset when those items
+ * server's own `LastPlayedDate` is UTC, so for an item whose newest logged session is its last play,
+ * the start or the end of that session (local) minus `LastPlayedDate` is the offset
+ * (`pairOffsets` says which), give or take the time paused. The median of those over the items,
+ * rounded to a quarter hour, is the server's offset. If the guessed zone has that very offset when those items
  * were played, the zone stays (so winter and summer time come out right), else the offset is used
  * as it is. With nothing to pair, the guess stands.
  */
@@ -209,18 +238,22 @@ export function serverClock(
     if (!before || read.asUtc > before.asUtc)
       newest.set(r.itemId, { asUtc: read.asUtc, seconds: r.seconds });
   }
-  const pairs: { offset: number; stopped: number }[] = [];
+  const found: { started: number; stopped: number; played: number }[] = [];
   for (const [itemId, n] of newest) {
-    const stopped = lastPlayedAt(itemId);
-    if (stopped === null || stopped === undefined || !Number.isFinite(stopped)) continue;
-    const offset = Math.round((n.asUtc + n.seconds * 1000 - stopped) / QUARTER_MS) * QUARTER_MS;
-    if (Math.abs(offset) <= MAX_OFFSET_MS) pairs.push({ offset, stopped });
+    const played = lastPlayedAt(itemId);
+    if (played === null || played === undefined || !Number.isFinite(played)) continue;
+    const started = n.asUtc - played;
+    found.push({ started, stopped: started + n.seconds * 1000, played });
   }
+  const offsets = pairOffsets(found);
+  const pairs = found
+    .map((p, i) => ({ offset: offsets[i] ?? 0, played: p.played }))
+    .filter((p) => Math.abs(p.offset) <= MAX_OFFSET_MS);
   const guess: ServerClock = { timeZone: guessZone, offsetMinutes: null };
   if (pairs.length === 0) return guess;
   const sorted = pairs.map((p) => p.offset).sort((a, b) => a - b);
   const offset = sorted[Math.floor((sorted.length - 1) / 2)] ?? 0;
-  const latest = Math.max(...pairs.filter((p) => p.offset === offset).map((p) => p.stopped));
+  const latest = Math.max(...pairs.filter((p) => p.offset === offset).map((p) => p.played));
   const zone = fittingZone(pairs, offset, [guessZone, ...tryZones]);
   if (zone) return { timeZone: zone, offsetMinutes: null };
   if (guessZone && zoneOffset(guessZone, latest) === offset) return guess;

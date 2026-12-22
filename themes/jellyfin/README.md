@@ -98,6 +98,18 @@ One person only: the same line under **Settings → Display → Custom CSS** app
 account in that browser. People who prefer Jellyfin's own look can turn on **Disable server-provided
 custom CSS** there.
 
+### When you see plain Jellyfin
+
+- **For a moment, when the page loads.** Jellyfin adds custom CSS only after its web client has
+  started, so its own look can show briefly when you open or reload it, or come back from the
+  dashboard. CSS cannot change that, and it is the same for every theme. After the first visit the
+  theme mostly comes from the browser's cache, and a pinned version stays there longest.
+- **Until you reload.** If GitHub Pages (or jsDelivr, for a pinned version) cannot be reached and
+  the browser has no copy, Jellyfin works as usual in its own look. Reload once it is back, or
+  [host the files yourself](#without-a-cdn) so that you do not depend on either.
+- **After a Jellyfin update.** The newest line always gives the newest theme, but a new Jellyfin
+  can change its pages before the theme follows. See [the tested versions](#versions).
+
 ### Without a CDN
 
 The lines above load the theme and its fonts from GitHub Pages or jsDelivr, which see the address
