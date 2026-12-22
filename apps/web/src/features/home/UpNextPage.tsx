@@ -241,6 +241,8 @@ const leaveUp = (p: Phase | "gone" | undefined) =>
 type Phase = "filled" | "leaving";
 const LEAVE_AFTER_MS = 100;
 const GONE_AFTER_MS = 250;
+/** Offline the next episode is not known, so the marked card would stay empty: it returns, done. */
+const BACK_AFTER_MS = 1500;
 const LONG_PRESS_MS = 500;
 
 /** What marking this next episode completes, when it is the last one of its kind. */
@@ -337,6 +339,14 @@ export function UpNextPage() {
     setTimeout(
       () => setMarked((cur) => (cur.has(id) ? new Map(cur).set(id, "gone") : cur)),
       GONE_AFTER_MS + LEAVE_AFTER_MS,
+    );
+    setTimeout(
+      () =>
+        setMarked((cur) => {
+          const stillThere = [...shownEpisode.current.values()].includes(id);
+          return cur.get(id) === "gone" && stillThere ? new Map(cur).set(id, "filled") : cur;
+        }),
+      GONE_AFTER_MS + LEAVE_AFTER_MS + BACK_AFTER_MS,
     );
     mark({
       ...(withIds.length ? { with: withIds } : {}),

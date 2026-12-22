@@ -882,6 +882,11 @@ describe("review fixes", () => {
     expect(screen.getByText("S1E2")).toBeInTheDocument();
     expect(button).not.toBeDisabled();
     expect(button).toHaveFocus();
+    // Its words left with the mark; with no next episode in sight they come back, done.
+    expect(screen.getByText("S1E2").closest(".opacity-0")).not.toBeNull();
+    await waitFor(() => expect(screen.getByText("S1E2").closest(".opacity-0")).toBeNull(), {
+      timeout: 2500,
+    });
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(sent.at(-1)?.path).toBe("delete"));
   });

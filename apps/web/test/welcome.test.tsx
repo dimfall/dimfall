@@ -240,4 +240,22 @@ describe("picking what you watch", () => {
     expect(statuses).toEqual([]);
     expect(prefs[0]).toEqual({ onboarded: true });
   });
+
+  test("after skipping, Back returns to the picks, and picking then still saves", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("button", { name: "The Lantern Keepers: tap to pick" });
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    await user.click(screen.getAllByRole("button", { name: "Skip for now" })[0] as HTMLElement);
+    await screen.findByRole("heading", { name: "Where do you watch?" });
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+    await screen.findByRole("heading", { name: "Hear when it airs" });
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByRole("heading", { name: "Where do you watch?" });
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(
+      await screen.findByRole("button", { name: "The Lantern Keepers: tap to pick" }),
+    );
+    expect(statuses).toEqual([]);
+  });
 });

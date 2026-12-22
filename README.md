@@ -89,7 +89,7 @@ posters and air dates. For HTTPS, put your reverse proxy or a tunnel in front of
 On Proxmox VE, one command on the host creates a container and installs the latest release:
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.7/proxmox.sh)"
+bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.8/proxmox.sh)"
 ```
 
 The installer comes from the release itself, listed in its `SHA256SUMS` and signed with a build
