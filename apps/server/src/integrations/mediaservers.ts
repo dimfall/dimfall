@@ -142,6 +142,12 @@ const USERS_MAX_BYTES = 2 * 1024 * 1024;
  * server's, so this covers a server whose clock is behind; `known` keeps it from counting twice.
  */
 const OVERLAP_MS = 60 * 60_000;
+/**
+ * Jellyfin up to 10.11 dates a viewing by when it started, and shows it only once it is nearly over.
+ * So the poll looks back over a day: a long film, or one paused for the night, started before the
+ * last look. What it already knew is remembered per item and does not count again.
+ */
+const START_DATED_OVERLAP_MS = 24 * 60 * 60_000;
 /** The Playback Reporting plugin's own ID (Plugin.cs in jellyfin-plugin-playbackreporting). */
 export const PLAYBACK_PLUGIN_ID = "5c53438191a343cb907a35aa02eb9d2c";
 /** Rows per question to the plugin; it may answer fewer, so the end is an empty answer. */
@@ -2285,8 +2291,8 @@ export function createMediaServers(o: {
   /** What one linked user played since the last look. */
   async function pollLink(s: typeof mediaServers.$inferSelect, l: typeof mediaLinks.$inferSelect) {
     const started = o.now();
-    const since = l.cursor === null ? null : l.cursor - OVERLAP_MS;
-    const fetched = await fetchPlayed(s, l, since ?? started - OVERLAP_MS);
+    const overlap = s.kind === "plex" ? OVERLAP_MS : START_DATED_OVERLAP_MS;
+    const fetched = await fetchPlayed(s, l, (l.cursor ?? started) - overlap);
     const { series } = fetched;
     const known = knownStates(l.serverId, l.userId, fetched.items);
     // The server's history gives the viewings since, not the whole play count: add the new ones.

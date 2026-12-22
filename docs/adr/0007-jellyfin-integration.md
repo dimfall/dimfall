@@ -50,7 +50,8 @@ API is largely the same.
     instance.
 - **Live tracking, default:** **no configuration in Jellyfin**. Every 5 minutes, per linked user,
   fetch the played items newest first by play date (`sortBy=DatePlayed`), page by page until an
-  item was last played before the last cursor (with an hour of overlap), so the cost follows what
+  item was last played before the last cursor (with a day of overlap, see the
+  addendum of 2026-12-22), so the cost follows what
   changed and not the size of the library. An item whose last played moment is newer than the one
   remembered becomes a `PlaybackEvent` at that moment. Not `minDateLastSavedForUser`, which the
   first version used: from Jellyfin 10.11 it filters on the item's own save date, which a library
@@ -255,3 +256,15 @@ long before Playback Reporting. It is read like Tautulli on Plex (ADR 0008).
   date or with only the server's day gets the session's moment written onto it (a watch event's date
   may be filled in, never moved off an exact one). Nothing about a person's sessions is shown to the
   admin (ADR 0009).
+
+## Addendum 2026-12-22: when the last played date is set, and the plugin
+
+- **The date is the start of playback up to 10.11, and moves along in 12.** Read in `SessionManager.cs` of
+  10.10.7, 10.11.11 and 12.4, and seen on 10.11.11 and 12.4. "Saved when playback stops" above is
+  therefore true for 12 only; the tests played files too short to show it. Two things rested on it. The
+  poll looked back one hour, so on 10.10 and 10.11 a film longer than that never arrived; it now looks
+  back a day (Plex keeps the hour, its date is the end). And the clock derived for the Playback Reporting log was
+  off by the length of what was played; `serverClock` now reads each date as a start or an end,
+  whichever most items agree on.
+- **A paired plugin is the one exception to "what is posted is never read"**
+  ([ADR 0024](0024-jellyfin-plugin-pairing-and-events.md), proposed). For the webhook it stays true.

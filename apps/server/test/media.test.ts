@@ -548,6 +548,33 @@ describe("Jellyfin", () => {
     await t.core.stop();
   });
 
+  test("a long film still arrives when the server dates it by its start (Jellyfin 10.10, 10.11)", async () => {
+    const { t, rowan, viewings, items, media } = await setup();
+    const id = (
+      await t.me.post("/media-servers", { kind: "jellyfin", url: "https://jf.lan", apiKey: KEY })
+    ).body.servers[0].id;
+    await t.me.put(`/media-servers/${id}/links/${rowan}`, { remoteUserId: "u1" });
+    await imported(t);
+    const before = viewings().length;
+
+    // The film starts, the polls go on, and it only becomes played near the end.
+    const started = t.now();
+    for (let i = 0; i < 22; i++) {
+      t.tick(5 * 60_000);
+      await media().poll();
+    }
+    const f1 = items.find((i) => i.Id === "f1") as Item;
+    f1.UserData = played(4, new Date(started).toISOString());
+    await media().poll();
+    expect(viewings()).toHaveLength(before + 1);
+    expect(viewings()).toContainEqual({ k: "movie:7001", e: null, at: started, p: "exact" });
+
+    t.tick(5 * 60_000);
+    await media().poll();
+    expect(viewings()).toHaveLength(before + 1);
+    await t.core.stop();
+  });
+
   test("a queued viewing can be left out; unlinking and disconnecting keep the viewings", async () => {
     const { t, rowan, viewings } = await setup();
     const id = (

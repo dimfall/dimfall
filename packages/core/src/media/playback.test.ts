@@ -256,6 +256,46 @@ describe("the clock of the Jellyfin server", () => {
     expect(clock).toEqual({ timeZone: null, offsetMinutes: 0 });
   });
 
+  // Up to 10.11 the played date is the start of playback, so the session's length is no part of it.
+  test("played dates that are the start of playback give the same clock", () => {
+    // Episodes of about 45 minutes: read as a stop, they would put the clock 45 minutes off.
+    const lengths = [2701, 2650, 2745, 2690, 2700];
+    const rows = lengths.map((s, i) => row(`2026-09-0${i + 1} 22:00:01`, s, `i${i}`));
+    const starts = Object.fromEntries(
+      lengths.map((_, i) => [`i${i}`, Date.UTC(2026, 8, i + 1, 20)]),
+    );
+    expect(serverClock(rows, last(starts), "Europe/Brussels")).toEqual({
+      timeZone: "Europe/Brussels",
+      offsetMinutes: null,
+    });
+    const utc = rows.map((r) => ({ ...r, stamp: r.stamp.replace(" 22:", " 20:") }));
+    expect(serverClock(utc, last(starts), "Europe/Brussels")).toEqual({
+      timeZone: null,
+      offsetMinutes: 0,
+    });
+  });
+
+  test("a server upgraded to 12 has both kinds of dates, and one clock", () => {
+    const rows = [
+      row("2026-09-01 20:00:00", 6000, "a"),
+      row("2026-09-02 20:00:00", 2700, "b"),
+      row("2026-09-03 20:00:00", 7300, "c"),
+      row("2026-11-04 20:00:00", 6100, "d"),
+      row("2026-11-05 20:00:00", 2650, "e"),
+    ];
+    const dates = {
+      a: Date.UTC(2026, 8, 1, 20),
+      b: Date.UTC(2026, 8, 2, 20),
+      c: Date.UTC(2026, 8, 3, 20),
+      d: Date.UTC(2026, 10, 4, 20) + 6100_000,
+      e: Date.UTC(2026, 10, 5, 20) + 2650_000,
+    };
+    expect(serverClock(rows, last(dates), "Europe/Brussels")).toEqual({
+      timeZone: null,
+      offsetMinutes: 0,
+    });
+  });
+
   test("nothing to pair, or stamps that carry their own offset, leave the guess", () => {
     const guess = { timeZone: "Europe/Brussels", offsetMinutes: null };
     expect(serverClock([], last({}), "Europe/Brussels")).toEqual(guess);

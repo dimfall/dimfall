@@ -661,7 +661,7 @@ export const mediaServers = sqliteTable("media_servers", {
 
 /**
  * An app user linked to a user on a media server. `cursor` is when the last poll started, by our
- * clock (the poll looks back an hour before it); `importedAt` when the history was brought in.
+ * clock (the poll looks back some time before it); `importedAt` when the history was brought in.
  */
 export const mediaLinks = sqliteTable(
   "media_links",

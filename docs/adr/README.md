@@ -31,3 +31,4 @@ Number 0013 is not used.
 | [0021](0021-episode-comments-layers-and-erasure.md) | Episode comments in three layers (friends, public instance, across instances later), erased rather than anonymised | accepted |
 | [0022](0022-public-episode-threads.md) | Public episode threads: watched first, reports, an operator queue, abuse limits, legal notes | accepted |
 | [0023](0023-simkl-serializd-justwatch-imports.md) | Simkl JSON backup importer; Serializd and JustWatch wait for an export a person can obtain | accepted |
+| [0024](0024-jellyfin-plugin-pairing-and-events.md) | The Jellyfin plugin: pairing with a code, a key per server, sessions as evidence next to the poll | proposed |
