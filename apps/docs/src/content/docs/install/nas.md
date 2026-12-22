@@ -34,6 +34,13 @@ The setup code is in the container's log (the log icon next to it on the Docker 
    `sudo chown 1000:1000 /volume1/docker/dimfall`.
 4. Build and start the project; the setup code is in the container's log.
 
+Behind a reverse proxy, note what we measured on a Synology with Container Manager: a visitor on
+the local network reached a published container port as the Docker network's gateway address, not
+as their own. A proxy that runs in a container then sees every visitor as that gateway, so
+Dimfall's per-address limits cannot tell people apart. A proxy that runs on the NAS itself, outside
+Docker, receives the connection directly and sees the real address. Either way, trust the
+project's own network range as described in [Reverse proxy](/reverse-proxy/overview/).
+
 ## TrueNAS SCALE
 
 Use **Apps → Discover Apps → Custom App** (or install the compose file with **Install via YAML**):

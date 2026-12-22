@@ -288,6 +288,19 @@ export function createAuth({
     appName: PRODUCT_NAME,
     secret: authSecret(secretKey),
     baseURL: publicUrl,
+    // Before the wizard has stored a public address, Better Auth warns on every start that it has
+    // none and uses the request's. That is how it is meant to work here, so only that line is dropped.
+    logger: {
+      log: (level, message, ...args) => {
+        if (level === "warn" && message.includes("Base URL is not set")) return;
+        const out =
+          level === "error" ? console.error : level === "warn" ? console.warn : console.log;
+        out(
+          `${new Date().toISOString()} ${level.toUpperCase()} [Better Auth]: ${message}`,
+          ...args,
+        );
+      },
+    },
     // The public address, and the address a request came in on, as checkOrigin does for the API:
     // someone who set a public address can still sign in on the local one (http://192.168.x.y).
     // Another site's Origin never equals our own host, so cross-site requests stay refused.

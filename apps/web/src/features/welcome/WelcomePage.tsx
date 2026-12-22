@@ -1,7 +1,7 @@
 import { uuidv7 } from "@dimfall/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bookmark, Check, Film, Play } from "lucide-react";
+import { Bookmark, Check, ChevronLeft, Film, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { mutationKeys } from "../../app/query.ts";
@@ -276,11 +276,17 @@ function Welcome() {
           .map((p) => p.item)
       : [];
     setWatching(series);
+    // Applied picks are in the library now; clear them so going back and on does not add them twice.
+    if (apply) setPicks(new Map());
     setStep(series.length ? "progress" : "where");
     window.scrollTo(0, 0);
   }
 
   const home = () => void navigate({ to: "/", replace: true });
+  // Back to the step before. From "where" it goes to the picks, not to the progress step: that one
+  // already added its episodes.
+  const back =
+    step === "notify" ? "where" : step === "where" || step === "progress" ? "pick" : null;
 
   /** Straight to the import: this step is done, the history fills Up Next instead. */
   async function toImport() {
@@ -317,6 +323,19 @@ function Welcome() {
           <span className="flex-1">
             <Wordmark className="t-section-title" />
           </span>
+          {back && shown !== "linked" && (
+            <Button
+              variant="quiet"
+              isDisabled={saving}
+              onPress={() => {
+                setStep(back);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+              {m.nav_back()}
+            </Button>
+          )}
           <Button
             variant="quiet"
             isDisabled={saving}

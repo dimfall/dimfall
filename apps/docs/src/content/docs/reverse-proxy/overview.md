@@ -46,7 +46,7 @@ limits and sessions count per address, so:
 - Proxy and Dimfall on the same machine, both outside Docker (Proxmox): `127.0.0.1`.
 - Proxy on the host, Dimfall in Docker: Dimfall sees the Docker network's gateway, not
   `127.0.0.1`, so trust that network's range, shown by `docker network inspect <network>` (often
-  `172.17.0.0/16` or `172.18.0.0/16`).
+  `172.17.0.0/16` or `172.18.0.0/16`, but every Compose project gets its own range, so read yours).
 - Proxy in Docker on the same Compose network: that network's range, shown by
   `docker network inspect <network>` (often `172.18.0.0/16`).
 - Proxy on another machine: that machine's LAN address.
