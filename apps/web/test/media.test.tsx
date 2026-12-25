@@ -53,10 +53,12 @@ const home = () => ({
   links,
   unmatched: queue.length,
   webhook: hookOn,
+  writeBackDefault: false,
 });
 
 const server = setupServer(
   http.get("*/api/v1/media-servers", () => HttpResponse.json({ servers })),
+  http.get("*/api/v1/media-servers/jellyfin-plugin", () => HttpResponse.json({ plugins: [] })),
   http.post("*/api/v1/media-servers", async ({ request }) => {
     sent.push(await request.json());
     servers = [home()];
@@ -177,9 +179,13 @@ describe("Jellyfin and Emby", () => {
     expect(screen.getByText("Working")).toBeInTheDocument();
     // A system state is a semantic colour with an icon, not the amber brand colour.
     expect(screen.getByText("Working").closest("span")).toHaveClass("text-success");
-    expect(screen.getByRole("button", { name: "Disconnect" })).toHaveClass("text-danger!");
+    // Red waits for the question.
+    expect(screen.getByRole("button", { name: "Disconnect" })).not.toHaveClass("text-danger!");
 
-    await user.click(await screen.findByRole("button", { name: /Robin/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Choose who Robin is on this server" }),
+    );
+    await user.click(await screen.findByRole("button", { name: /Robin on Home/ }));
     await user.click(await screen.findByRole("option", { name: "robin" }));
     expect(await screen.findByText("Bringing the history in…")).toBeInTheDocument();
 
@@ -238,7 +244,8 @@ describe("Jellyfin and Emby", () => {
     const user = userEvent.setup();
     renderIt();
     // The switch is named by words on the screen too, not only for screen readers.
-    expect(await screen.findByText("Webhook")).toBeVisible();
+    expect(await screen.findByText(/Webhook off/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show more sources" }));
     await user.click(await screen.findByRole("switch", { name: "Webhook" }));
     expect(sent).toContainEqual({ webhook: true });
     expect(
@@ -295,7 +302,10 @@ describe("Jellyfin and Emby", () => {
     const user = userEvent.setup();
     renderIt();
     expect(await screen.findByText(/such as a managed Home user/)).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: /Robin/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Choose who Robin is on this server" }),
+    );
+    await user.click(await screen.findByRole("button", { name: /Robin on Home Plex/ }));
     await user.click(await screen.findByRole("option", { name: "Kid" }));
     expect(sent).toEqual([{ remoteUserId: "account:5001" }]);
     expect(
@@ -330,6 +340,7 @@ describe("Jellyfin and Emby", () => {
     );
     const user = userEvent.setup();
     renderIt();
+    await user.click(await screen.findByRole("button", { name: "Change Robin" }));
     await user.click(await screen.findByRole("button", { name: "Import again" }));
     expect(sent).toEqual([]);
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -340,6 +351,40 @@ describe("Jellyfin and Emby", () => {
     );
     expect(await screen.findByText("Bringing the history in…")).toBeInTheDocument();
     expect(sent).toEqual([{ reimport: "me" }]);
+  });
+
+  test("unlinking asks with the focus on Cancel, then goes back to the button", async () => {
+    queue = [];
+    links = [
+      {
+        userId: "me",
+        userName: "Robin",
+        remoteUserId: "u1",
+        remoteName: "robin",
+        importedAt: "2026-11-21T10:00:00.000Z",
+        polledAt: "2026-11-21T10:05:00.000Z",
+        canWriteBack: true,
+      },
+    ];
+    servers = [home()];
+    const user = userEvent.setup();
+    renderIt();
+    await user.click(await screen.findByRole("button", { name: "Change Robin" }));
+    await user.click(await screen.findByRole("button", { name: /Robin on Home/ }));
+    await user.click(await screen.findByRole("option", { name: "Not linked" }));
+    const ask = await screen.findByRole("alert");
+    const cancel = within(ask).getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    await user.click(cancel);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Done with Robin" })).toHaveFocus(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Import again" }));
+    const again = within(screen.getByRole("alert")).getByRole("button", { name: "Cancel" });
+    expect(again).toHaveFocus();
+    await user.click(again);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Import again" })).toHaveFocus());
   });
 
   test("leaving out a viewing that fails says so", async () => {

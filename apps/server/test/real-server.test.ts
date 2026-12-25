@@ -179,6 +179,26 @@ describe.runIf(Boolean(file))("a real media server", { timeout: 60_000 }, () => 
     expect(queue.map((q) => q.label).join(" ")).toContain("S1E9");
   });
 
+  test("the listing: the films and series robin can see, with seasons and dates", async () => {
+    await media().lookNow(id, rowan);
+    expect(media().library.status(rowan)).toEqual([
+      expect.objectContaining({ supported: true, completeAt: expect.any(Number), error: null }),
+    ]);
+    const titles = media()
+      .library.titles(rowan)
+      .sort((a, b) => a.titleKey.localeCompare(b.titleKey));
+    expect(titles.map((x) => [x.titleKey, x.seasons])).toEqual([
+      ["movie:7001", []],
+      ["tv:9001", [1, 2]],
+    ]);
+    for (const x of titles) expect(x.addedAt).toBeGreaterThan(0);
+    // The short look asks for what was added since, and takes nothing away.
+    t.tick(31 * 60_000);
+    await media().look();
+    expect(media().library.status(rowan)[0]?.error).toBeNull();
+    expect(media().library.titles(rowan)).toHaveLength(2);
+  });
+
   test("Up Next: the episode stopped part-way to pick up, and what plays now", async () => {
     const before = (await t.me.get("/me/now-watching")).body.items;
     expect(before).toEqual([
@@ -277,6 +297,16 @@ describe.runIf(Boolean(file))("a real media server", { timeout: 60_000 }, () => 
     expect(viewings().filter((v) => v.u === samId)).toEqual([
       expect.objectContaining({ k: "tv:9001", e: 900_101 }),
     ]);
+    // Sam may open the shows only (setup-server.ts): the film is in neither list nor label.
+    await media().lookNow(id, samId);
+    expect(media().library.status(samId)[0]?.error).toBeNull();
+    expect(
+      media()
+        .library.titles(samId)
+        .map((x) => x.titleKey),
+    ).toEqual(["tv:9001"]);
+    const labels = await sam.get("/server/labels?keys=movie:7001,tv:9001");
+    expect(labels.body.labels).toEqual({ "tv:9001": "available" });
     // Dimfall's sign-in left no session behind (ADR 0007).
     const sessions = await robin.client.api<{ Client?: string; DeviceName?: string }[]>(
       "GET",

@@ -8,6 +8,7 @@ import { Button } from "../../ui/Button.tsx";
 import { ConfirmButton } from "../../ui/ConfirmButton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 
 /**
  * Tautulli on a Plex server (ADR 0008): its complete, dated history is where people's history
@@ -32,6 +33,12 @@ export function MediaTautulli({
   const [url, setUrl] = useState(t?.url ?? "");
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
+  useDirty(url !== (t?.url ?? "") || apiKey !== "", {
+    reset: () => {
+      setUrl(t?.url ?? "");
+      setApiKey("");
+    },
+  });
   const path = { params: { path: { id: server.id } } };
 
   async function run(
@@ -105,7 +112,11 @@ export function MediaTautulli({
         autoComplete="off"
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary" isDisabled={busy || !url || apiKey.length < 8}>
+        <Button
+          type="submit"
+          className="ring-1 ring-inset ring-field-edge"
+          isDisabled={busy || !url || apiKey.length < 8}
+        >
           {t ? m.integration_update() : m.integration_connect()}
         </Button>
         {t && (
@@ -138,6 +149,7 @@ export function MediaTautulli({
           <div>
             <Button
               variant="secondary"
+              className="ring-1 ring-inset ring-field-edge"
               isDisabled={busy}
               onPress={() =>
                 void run(

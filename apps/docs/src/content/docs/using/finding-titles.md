@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Search and Discover need a TMDB key on the server. If there is none, both say so; on a server you
-run, the message points you to **Manage**, otherwise ask whoever runs it
+run, the message points you to **Settings**, otherwise ask whoever runs it
 ([the TMDB key](/first-steps/setup-wizard/#the-tmdb-key)).
 
 ## Search
@@ -28,7 +28,9 @@ is there, the same place takes it off again. The title page has the rest.
 
 ## Discover
 
-Discover is the front page for browsing. From the top:
+Discover is the front page for browsing. Next to **Everything** (this page) it can have
+two more tabs: [**On my server**](/using/on-my-server/) once you linked your account on a media server,
+and [**Requests**](/integrations/seerr-sonarr-radarr/#what-people-see) when Seerr is connected. From the top:
 
 - A **Trending now** banner.
 - **On my services**, when you chose your country and your streaming services in

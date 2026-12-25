@@ -17,7 +17,7 @@ sidebar:
    Support**. Turn on **HSTS** once everything works.
 4. Save.
 
-In Dimfall (wizard, or **Settings → Manage → Server**):
+In Dimfall (wizard, or **Settings → Address and proxies**):
 
 - Public address: `https://tv.example.com`
 - Trusted proxies: the address Nginx Proxy Manager connects from. On another machine, that

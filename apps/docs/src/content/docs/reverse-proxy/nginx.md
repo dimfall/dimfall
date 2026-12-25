@@ -34,7 +34,7 @@ server {
 Get the certificate with certbot (`certbot --nginx -d tv.example.com`) or your usual tool, then
 `nginx -t && systemctl reload nginx`.
 
-In Dimfall (wizard, or **Settings → Manage → Server**):
+In Dimfall (wizard, or **Settings → Address and proxies**):
 
 - Public address: `https://tv.example.com`
 - Trusted proxies: `127.0.0.1` when nginx and Dimfall run on the same machine outside Docker; with

@@ -95,7 +95,7 @@ const num = (s: string | undefined) => {
   return Number.isInteger(n) && n > 0 ? n : undefined;
 };
 
-function lookupFor(
+export function lookupFor(
   ref: string,
   kind: "movie" | "tv",
   x: { name: string; year: number | null; providerIds: Record<string, string> },

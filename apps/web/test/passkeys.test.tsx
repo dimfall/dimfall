@@ -172,8 +172,8 @@ describe("passkeys in Account", () => {
       ),
     );
     renderPage(<PasskeySettings />);
-    const link = await screen.findByRole("link", { name: "Set the public address in Manage" });
-    expect(link).toHaveAttribute("href", "/manage");
+    const link = await screen.findByRole("link", { name: "Set the public address in Settings" });
+    expect(link).toHaveAttribute("href", "/settings/address");
   });
 
   test("an old session is asked to sign in again; closing the device dialog says nothing", async () => {

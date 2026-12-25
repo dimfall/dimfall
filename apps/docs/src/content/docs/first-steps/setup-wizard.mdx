@@ -1,6 +1,6 @@
 ---
 title: The setup wizard
-description: The first start of a new Dimfall server, the TMDB key and the settings an admin finds in Manage.
+description: The first start of a new Dimfall server, the TMDB key and the settings an admin finds in Settings.
 sidebar:
   order: 1
 ---
@@ -49,7 +49,7 @@ locked out anyway, `reset-admin` on the server makes a reset link
 
 Paste a TMDB key (below), or leave the field empty and add it later. The wizard tries the key at
 the end, right after it creates your account and signs you in (step 5). A key TMDB does not accept
-is not kept: the wizard says so, and **Continue** takes you on; add a working key in Manage.
+is not kept: the wizard says so, and **Continue** takes you on; add a working key in Settings.
 
 ## 5. Ready
 
@@ -66,26 +66,25 @@ everyone's behalf; TMDB never sees who asks.
    **Settings → API** and request a key for personal use.
 2. Copy the **API Read Access Token** (the long one starting with `eyJ`); the short API key works
    too.
-3. Paste it in the wizard's Titles step, or later in **Settings → Manage → Titles (TMDB)**. The app
+3. Paste it in the wizard's Titles step, or later in **Settings → Titles (TMDB)**. The app
    tries the key before it keeps it.
 
 The key is stored encrypted. You can also set it as `TMDB_API_KEY` in the environment; a key
-entered in Manage wins over that one.
+entered in Settings wins over that one.
 
-## What else is in Manage
+## What an admin finds in Settings
 
-**Settings → Manage** is only shown to admins. On your own server it holds:
+The group **This server** in **Settings** is only shown to admins:
 
-| Section | What you do there |
+| Page | What you do there |
 | --- | --- |
-| Friends | Whether everyone on this server is connected ([Friends](/first-steps/friends/)) |
 | Media servers | Jellyfin, Emby and Plex ([Integrations](/integrations/overview/)) |
 | Seerr, Sonarr and Radarr | Requests and what is on the server ([Seerr, Sonarr and Radarr](/integrations/seerr-sonarr-radarr/)) |
-| Accounts | Everyone with an account: make admin or remove admin, block, delete, send a password reset mail or make a reset link |
-| Server | The public address and the trusted proxies |
+| Accounts and invitations | Everyone with an account: make admin or remove admin, block, delete, send a password reset mail or make a reset link; invitation links ([Inviting people](/first-steps/inviting-people/)); whether everyone here is connected ([Friends](/first-steps/friends/)) |
+| Ways to sign in | Sign in with Jellyfin, and other providers ([Jellyfin or OIDC](/first-steps/sign-in-with-jellyfin-or-oidc/)) |
+| Address and proxies | The public address, the trusted proxies, and whether members may use local addresses |
 | Titles (TMDB) | The TMDB key |
 | Updates | The update check |
-| Invitations | Invitation links for new accounts ([Inviting people](/first-steps/inviting-people/)) |
 | System | The version, health, background jobs and failing jobs ([Troubleshooting](/help/troubleshooting/)) |
 | Backups | The backup list, Run backup now, the backup hour and how many to keep ([Backups](/backup/backups/)) |
 

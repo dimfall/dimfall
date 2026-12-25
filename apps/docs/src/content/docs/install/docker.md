@@ -70,7 +70,7 @@ The image runs as the unprivileged `node` user and has a health check on
 
 ## Settings in the compose file
 
-Most settings live in the app: the wizard and **Settings → Manage**. Environment variables are for
+Most settings live in the app: the wizard and **Settings**, under **This server**. Environment variables are for
 what must be known at start-up, or to pin a value from the compose file. Uncomment the lines you
 need, or add others from the [configuration reference](/reference/configuration/), then run
 `docker compose up -d` again.

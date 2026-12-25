@@ -12,7 +12,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { Comments } from "../src/features/comments/Comments.tsx";
-import { BlockedPeople } from "../src/features/shell/SettingsPage.tsx";
+import { BlockedPeople } from "../src/features/settings/BlockedPeople.tsx";
 import { ToastProvider } from "../src/ui/Toast.tsx";
 
 const sam = { id: "u-sam", name: "Sam", username: "sam", image: null };

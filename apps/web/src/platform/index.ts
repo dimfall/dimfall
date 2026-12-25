@@ -344,3 +344,46 @@ export function onPageShown(fn: () => void): () => void {
     window.removeEventListener("focus", shown);
   };
 }
+
+/**
+ * Calls back when the element or the window changes size, and on every scroll when asked. Returns a
+ * way to stop.
+ */
+export function watchLayout(el: Element, onChange: () => void, scroll = false): () => void {
+  const size = typeof ResizeObserver === "function" ? new ResizeObserver(onChange) : null;
+  size?.observe(el);
+  window.addEventListener("resize", onChange);
+  if (scroll) window.addEventListener("scroll", onChange, { passive: true });
+  return () => {
+    size?.disconnect();
+    window.removeEventListener("resize", onChange);
+    window.removeEventListener("scroll", onChange);
+  };
+}
+
+/** Calls back when the element comes near the screen. Returns a way to stop. */
+export function whenNear(el: Element, onNear: () => void): () => void {
+  if (typeof IntersectionObserver !== "function") return () => {};
+  const io = new IntersectionObserver(
+    (entries) => entries.some((e) => e.isIntersecting) && onNear(),
+    {
+      rootMargin: "600px",
+    },
+  );
+  io.observe(el);
+  return () => io.disconnect();
+}
+
+/**
+ * The height left in the window under where an element starts when the page is at its top, for a
+ * list that should scroll on its own inside the window.
+ */
+export function roomBelow(el: Element, gap = 16): number {
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  return Math.max(240, window.innerHeight - top - gap);
+}
+
+/** Back to the top of the page at once. */
+export function scrollToTop(): void {
+  if (window.scrollY > 0) window.scrollTo(0, 0);
+}

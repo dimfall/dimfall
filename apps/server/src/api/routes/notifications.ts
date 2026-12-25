@@ -29,6 +29,13 @@ const ruleSchema = z.object({
     .nullable(),
 });
 
+/** What I hear about my own media server. */
+const serverNews = z.object({
+  /** A title from my watchlist arrived there. */
+  watchlist: z.boolean(),
+  /** One overview of what is new there, on Fridays. */
+  weekly: z.boolean(),
+});
 const channelKind = z.object({ kind: z.enum(["ntfy", "email", "webhook"]) });
 const channelStatus = { lastSentAt: z.string().nullable(), lastError: z.string().nullable() };
 const channelsSchema = z.object({
@@ -213,7 +220,7 @@ const routes = {
             items: z.array(
               z.object({
                 id: z.string(),
-                /** new_episode, new_season, returning; friend_request, friend_accepted, together_request, list_shared; on_server; person_new; year_review; update_available; comment_moderated */
+                /** new_episode, new_season, returning; friend_request, friend_accepted, together_request, list_shared; on_server; on_server_many; server_week; person_new; year_review; update_available; comment_moderated */
                 kind: z.string(),
                 titleKey: z.string().nullable(),
                 title: z.string().nullable(),
@@ -246,10 +253,22 @@ const routes = {
                 period: z.string().nullable(),
                 /** A newer release of the app, for the admins (`1.4.0`). */
                 update: z.object({ version: z.string() }).nullable(),
+                /** Several titles on my server in one notice: how many, and the first by name. */
+                server: z
+                  .object({
+                    films: z.number(),
+                    series: z.number(),
+                    titles: z.array(z.string()),
+                  })
+                  .nullable(),
+                /** `on_server`: it was on my watchlist, rather than requested. */
+                fromWatchlist: z.boolean(),
                 /** A moderator hid, removed or warned about my comment (hide, remove, warn). */
                 moderation: z
                   .object({ action: z.string(), reason: z.string(), days: z.number().nullable() })
                   .nullable(),
+                /** The episode it is about has been watched, wherever that was marked. */
+                watched: z.boolean(),
                 createdAt: z.string(),
                 readAt: z.string().nullable(),
               }),
@@ -261,6 +280,21 @@ const routes = {
       ...auth,
       422: problemResponse("Bad cursor"),
     },
+  }),
+  server: createRoute({
+    method: "get",
+    path: "/notifications/server",
+    tags: ["notifications"],
+    summary: "What I hear about my own media server",
+    responses: { 200: { description: "Settings", ...json(serverNews) }, ...auth },
+  }),
+  setServer: createRoute({
+    method: "put",
+    path: "/notifications/server",
+    tags: ["notifications"],
+    summary: "Change what I hear about my own media server",
+    request: body(serverNews),
+    responses: { 200: { description: "Settings", ...json(serverNews) }, ...auth },
   }),
   read: createRoute({
     method: "post",
@@ -283,6 +317,15 @@ const routes = {
 const cursorSchema = z.object({ at: z.number().int(), id: z.string().max(64) });
 
 export function notificationRoutes(r: Router, deps: Deps) {
+  const news = () => {
+    if (!deps.serverNews) throw new ApiError(404, "not_found", "Not found");
+    return deps.serverNews;
+  };
+  r.openapi(routes.server, (c) => c.json(news().settings(requireUser(c).user.id), 200));
+  r.openapi(routes.setServer, (c) =>
+    c.json(news().setSettings(requireUser(c).user.id, c.req.valid("json")), 200),
+  );
+
   const need = () => {
     if (!deps.notifications)
       throw new ApiError(503, "notifications_unavailable", "Notifications are not available");

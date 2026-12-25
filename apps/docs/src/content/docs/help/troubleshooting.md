@@ -36,11 +36,11 @@ on the `https://` address.
 
 Everybody looks like the same visitor, which happens when the reverse proxy is not a
 [trusted proxy](/reverse-proxy/overview/#the-two-settings). Add its address in
-**Settings → Manage → Server** or with `TRUSTED_PROXIES`.
+**Settings → Address and proxies** or with `TRUSTED_PROXIES`.
 
 ## Links in e-mails or invitations point to the wrong address
 
-Set the public address in **Settings → Manage → Server** (or `PUBLIC_URL`) to the address people
+Set the public address in **Settings → Address and proxies** (or `PUBLIC_URL`) to the address people
 use, with `https://`.
 
 ## Passkeys do not work
@@ -51,7 +51,7 @@ sign in with their password and add their passkey again.
 ## Search and Discover say they need a TMDB key
 
 Search, Discover and the welcome step say so as soon as the server has no working TMDB key (an admin
-gets a link straight to the key in Manage). Check **Settings → Manage → Titles (TMDB)**: it says where the
+gets a link straight to the key in Settings). Check **Settings → Titles (TMDB)**: it says where the
 key comes from and whether TMDB accepted it. When it says the stored key cannot be read, the secret
 key changed: enter the TMDB key again.
 
@@ -63,13 +63,13 @@ key changed: enter the TMDB key again.
 - An address of the machine itself (`127.0.0.1`, `localhost`) is refused unless you set
   [`ALLOW_LOOPBACK_URLS=true`](/reference/configuration/).
 - Check the API key, and for Tautulli that it watches the same Plex server.
-- **Settings → Manage → Media servers** shows the last error of each server.
+- **Settings → Media servers** shows the last error of each server.
 
 ## Viewings from my media server do not show up
 
-- Is the person **linked**? Manage → Media servers shows "Not linked" otherwise.
+- Is the person **linked**? Settings → Media servers shows "Not linked" otherwise.
 - New viewings arrive within five minutes, or seconds with a [webhook](/integrations/webhooks/).
-- Look in the **unmatched queue** in Manage → Media servers: titles TMDB did not recognise wait there
+- Look in the **unmatched queue** in Settings → Media servers: titles TMDB did not recognise wait there
   until an admin chooses the right one.
 - Only viewings watched to the end count; a half-watched episode shows under **Pick up where you
   left off**.
@@ -82,7 +82,7 @@ differently from the source: mark them by hand on the title page.
 
 ## Backups, refreshes or notifications stop happening
 
-They are background jobs. **Settings → Manage → System** shows whether the jobs run and lists each
+They are background jobs. **Settings → System** shows whether the jobs run and lists each
 failing job with its error and **Retry now**.
 
 - "Paused": the server was started with [`WORKER=off`](/reference/configuration/). Remove it and
@@ -102,5 +102,5 @@ failing job with its error and **Retry now**.
 ## Still stuck
 
 Ask in [Discussions](https://github.com/dimfall/dimfall/discussions) or open an
-[issue](https://github.com/dimfall/dimfall/issues) with the version (Manage → System shows it), how you
+[issue](https://github.com/dimfall/dimfall/issues) with the version (Settings → System shows it), how you
 installed it, and the log lines around the problem.

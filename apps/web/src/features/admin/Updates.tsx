@@ -1,4 +1,4 @@
-// Manage: the update check and how to update (ADR 0011).
+// Settings: the update check and how to update (ADR 0011).
 import { REPOSITORY, repositoryKnown } from "@dimfall/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -8,9 +8,9 @@ import { m } from "../../i18n.ts";
 import { agoLabel, formatDate } from "../../lib.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ErrorState } from "../../ui/ErrorState.tsx";
-import { Segmented } from "../../ui/Segmented.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
+import { MenuRow, useInstantSave } from "../settings/blocks.tsx";
 import { linkClass } from "../setup/AuthPage.tsx";
 
 type Status = Awaited<ReturnType<typeof load>>;
@@ -161,6 +161,8 @@ export function Updates() {
     onSuccess: (data) => client.setQueryData(KEY, data),
   });
 
+  const instant = useInstantSave();
+
   if (q.isPending) return <Skeleton className="h-24 w-full" />;
   if (q.isError || !q.data) {
     return <ErrorState body={m.link_error()} onRetry={() => void q.refetch()} />;
@@ -179,25 +181,23 @@ export function Updates() {
           label={m.updates_toggle()}
           isSelected={s.enabled}
           isDisabled={set.isPending}
-          onChange={(enabled) => set.mutate({ enabled })}
+          onChange={(enabled) =>
+            void instant(enabled, s.enabled, (v) => set.mutateAsync({ enabled: v }))
+          }
         />
       </div>
       {s.enabled && (
-        <div className="flex flex-col gap-2">
-          <span className="t-label">{m.updates_channel()}</span>
-          <Segmented
-            label={m.updates_channel()}
-            value={s.channel}
-            onChange={(channel) => set.mutate({ channel })}
-            options={[
-              { value: "stable", label: m.updates_stable() },
-              { value: "beta", label: m.updates_beta() },
-            ]}
-          />
-          {s.channel === "beta" && (
-            <span className="t-meta text-ink-muted">{m.updates_beta_hint()}</span>
-          )}
-        </div>
+        <MenuRow
+          title={m.updates_channel()}
+          {...(s.channel === "beta" ? { hint: m.updates_beta_hint() } : {})}
+          value={s.channel}
+          onChange={(v) =>
+            void instant(v as "stable" | "beta", s.channel, (c) => set.mutateAsync({ channel: c }))
+          }
+        >
+          <option value="stable">{m.updates_stable()}</option>
+          <option value="beta">{m.updates_beta()}</option>
+        </MenuRow>
       )}
       {set.isError && (
         <p role="alert" className="t-secondary text-danger">

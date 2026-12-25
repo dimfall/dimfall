@@ -328,7 +328,7 @@ export function PersonPage({ id }: { id: number }) {
         {credits.length === 0 ? (
           <p className="t-body text-ink-muted">{m.discover_empty()}</p>
         ) : (
-          <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 xl:grid-cols-7 2xl:grid-cols-9">
+          <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-5 min-[72rem]:grid-cols-6 lg:gap-x-6 xl:grid-cols-7 2xl:grid-cols-9">
             {credits.map((c) => (
               <CreditCard key={c.key} c={c} seen={seenKeys.has(c.key)} quick={quick} />
             ))}

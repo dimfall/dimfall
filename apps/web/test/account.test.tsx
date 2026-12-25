@@ -92,7 +92,8 @@ describe("password", () => {
   test("a wrong current password is said so on the field", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.type(await screen.findByLabelText("Current password"), "not it at all");
+    await user.click(await screen.findByRole("button", { name: "Password" }));
+    await user.type(screen.getByLabelText("Current password"), "not it at all");
     await user.type(screen.getByLabelText("New password"), "a brand new one");
     await user.click(screen.getByRole("button", { name: "Change password" }));
     expect(await screen.findByText("That is not your password.")).toBeInTheDocument();
@@ -101,10 +102,13 @@ describe("password", () => {
   test("a changed password is confirmed and the other devices are signed out", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.type(await screen.findByLabelText("Current password"), "right one now");
+    await user.click(await screen.findByRole("button", { name: "Password" }));
+    await user.type(screen.getByLabelText("Current password"), "right one now");
     await user.type(screen.getByLabelText("New password"), "a brand new one");
     await user.click(screen.getByRole("button", { name: "Change password" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/changed/i);
+    expect(await screen.findByText(/password.*changed|changed.*password/i)).toBeInTheDocument();
+    // The form closes and the row has the focus again.
+    expect(screen.getByRole("button", { name: "Password" })).toHaveFocus();
     expect(calls[0]?.body).toMatchObject({ revokeOtherSessions: true });
   });
 });

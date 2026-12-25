@@ -1,6 +1,6 @@
 # 24. The Jellyfin plugin: pairing with a code, a key per server, sessions as evidence
 
-- Status: proposed (2026-12-22)
+- Status: accepted (2026-12-22)
 - Date: 2026-12-22
 
 ## Context
@@ -52,8 +52,14 @@ What was seen on real Jellyfin 10.11.11 and 12.4 servers (2026-12-22):
    hash, the plugin keeps the key in a file of its own, outside the settings Jellyfin shows to admins.
 
 A server that is already connected keeps its links, its history and its API key when that key still
-works; the plugin then deletes the one it just made. To recognise it, Dimfall has to store the server's
-ID, which it does not do for Jellyfin today: it asks the connected servers for theirs first. Pairing
+works; the plugin then deletes the one it just made. Dimfall keeps a server's ID
+from connecting or the first poll, and asks the servers that have none yet for theirs.
+
+Anyone can read a server's ID, so it proves nothing by itself. When a known server is paired from
+**another address**, the address Dimfall knows has to accept the new API key too; otherwise the answer
+is `server_moved`. The stored API key only ever goes to the address it was stored for. When a server
+really moved and its old address is gone, the admin asks for the code at that server in Dimfall: that
+code allows the new address, and the old API key is replaced. Pairing
 again replaces the plugin's key, and the old one stops at once. Wrong codes count per address and in
 total, as for the setup code.
 
@@ -89,7 +95,9 @@ There are two kinds:
   most 24 hours long.
 - **`marked`** and **`unmarked`:** someone set it by hand.
 
-The plugin writes an event to disk before sending it, and removes it when Dimfall has answered. It
+The plugin queues an event and writes it to disk in the background within a fraction of a second,
+so that a slow disk never holds up Jellyfin, and removes it when Dimfall has answered. A crash in
+that moment can lose an event; the poll then finds the viewing. It
 tries again with growing pauses, up to five minutes apart. It keeps at most 30 days or 10,000 events;
 what is dropped is left to the poll. On `401` it stops and shows that it is no longer connected.
 
@@ -152,15 +160,16 @@ stays.
 
 ### What a stolen key can do
 
-- Add false viewings for people linked on that one server, dated in the last 30 days and never in the
-  future. They show as viewings from Jellyfin and can be removed.
+- Add false viewings for people linked on that one server, dated in the last 30 days, or up to a
+  day ahead by lying about its clock (a clock that is off is corrected, by at most a day). They show as viewings from Jellyfin and can be removed.
 - Hide viewings that were real: a false session that did not count makes the poll skip dates inside it.
 - Learn which Jellyfin user IDs are linked. No names, no history, no settings.
 - Wake the poll, make it look at an item again, or disconnect the plugin.
 - Not remove a viewing without Jellyfin confirming that the item is unplayed, and not reach any other
   call, person or server.
 
-Limits: 100 events and 256 kB per call, and a rate limit per key. Every field is checked with a zod
+Limits: 100 events and 256 kB per call, 120 calls a minute and 20,000 events a day per server; handled
+marks are deleted after a month. Every field is checked with a zod
 schema; text from an event is shown as text only. Both keys travel in the calls, so the plugin warns
 when Dimfall's address is plain `http` outside the local network; it does not block
 ([ADR 0012](0012-https-through-the-users-proxy.md)).

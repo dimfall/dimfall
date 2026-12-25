@@ -620,12 +620,18 @@ export function trackingRoutes(r: Router, deps: Deps) {
 
   r.openapi(deleteRoute, (c) => {
     const { user } = requireUser(c);
-    return c.json(need().deleteEvents(user.id, c.req.valid("json").ids), 200);
+    const { ids } = c.req.valid("json");
+    const result = need().deleteEvents(user.id, ids);
+    // Nobody is left with a request for a viewing that is gone.
+    deps.social?.afterUnmark(user.id, ids);
+    return c.json(result, 200);
   });
 
   r.openapi(restoreRoute, (c) => {
     const { user } = requireUser(c);
-    return c.json(need().restoreEvents(user.id, c.req.valid("json").ids), 200);
+    const result = need().restoreEvents(user.id, c.req.valid("json").ids);
+    deps.social?.afterRestore(user.id, need().storedEvents(user.id, result.restored));
+    return c.json(result, 200);
   });
 
   r.openapi(stateRoute, (c) => {

@@ -343,6 +343,7 @@ describe("Seerr, Sonarr and Radarr", () => {
     expect((await sam.get("/server/requests")).body).toEqual({
       connected: true,
       source: "local",
+      seerrDown: false,
       items: [],
     });
     await t.core.stop();
@@ -357,6 +358,7 @@ describe("Seerr, Sonarr and Radarr", () => {
     expect((await t.me.get("/server/requests")).body).toEqual({
       connected: true,
       source: "local",
+      seerrDown: false,
       items: [],
     });
     await t.me.post("/titles/movie:7001/request", {});
@@ -382,6 +384,53 @@ describe("Seerr, Sonarr and Radarr", () => {
     expect(down.body.items.map((i: { titleKey: string }) => i.titleKey)).toEqual(["movie:7001"]);
     expect((await t.me.get("/titles/tv:9001/server")).body.seerr).toBeNull();
     expect((await t.me.get("/server/requests/pending")).status).toBe(502);
+    await t.core.stop();
+  });
+
+  test("answers over 64 KB are read whole: a long list of requests, and a title with a large cast", async () => {
+    const small = fakeServers([]);
+    const padding = "x".repeat(200 * 1024);
+    // Cuts an answer off at the cap it was asked with, as the real request does.
+    const send = async (
+      url: string,
+      init: {
+        method?: string;
+        headers?: Record<string, string>;
+        body?: string;
+        maxBytes?: number;
+      },
+    ) => {
+      const r = await small(url, init);
+      if (r.status !== 200) return r;
+      const text = JSON.stringify({ padding, ...JSON.parse(r.text) });
+      const cap = init.maxBytes ?? 64 * 1024;
+      return { status: 200, text: text.slice(0, cap), truncated: text.length > cap };
+    };
+    const t = await boot(undefined, { channelSend: send });
+    verify(t);
+    await t.me.put("/integrations/seerr", seerr);
+    const r = (await t.me.get("/server/requests")).body;
+    expect(r).toMatchObject({ source: "seerr", seerrDown: false });
+    expect(r.items).toHaveLength(4);
+    expect((await t.me.get("/server/requests/pending")).status).toBe(200);
+    expect((await t.me.get("/titles/tv:9001/server")).body.seerr).not.toBeNull();
+    await t.core.stop();
+  });
+
+  test("when Seerr does not answer, my requests say so", async () => {
+    const calls: Call[] = [];
+    const library = { seerr7001: 3, down: false };
+    const t = await boot(undefined, { channelSend: fakeServers(calls, library) });
+    verify(t);
+    await t.me.put("/integrations/seerr", seerr);
+    expect((await t.me.get("/server/requests")).body.seerrDown).toBe(false);
+    library.down = true;
+    expect((await t.me.get("/server/requests")).body).toEqual({
+      connected: true,
+      source: "local",
+      seerrDown: true,
+      items: [],
+    });
     await t.core.stop();
   });
 
@@ -455,6 +504,7 @@ describe("Seerr, Sonarr and Radarr", () => {
     expect((await t.me.get("/server/requests")).body).toEqual({
       connected: false,
       source: null,
+      seerrDown: false,
       items: [],
     });
     expect((await t.me.get("/server/requests/pending")).status).toBe(404);
@@ -624,7 +674,9 @@ describe("Seerr, Sonarr and Radarr", () => {
 
     library.seerr7001 = 5;
     const ready = await t.core.arr.newlyAvailable();
-    expect(ready).toEqual([{ userId: expect.any(String), titleKey: "movie:7001" }]);
+    expect(ready).toEqual([
+      { userId: expect.any(String), titleKey: "movie:7001", requestedAt: expect.any(Number) },
+    ]);
     for (const r of ready) await t.core.notifications.announceOnServer(r.userId, r.titleKey);
     expect(await t.core.arr.newlyAvailable()).toEqual([]);
 

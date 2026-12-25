@@ -23,6 +23,11 @@ const USERS_TTL_MS = 10 * 60_000;
 const INDEX_TTL_MS = 5 * 60_000;
 /** A library list is large: a few kB per title on Radarr. */
 const LIST_MAX_BYTES = 32 * 1024 * 1024;
+/**
+ * Any other answer. A hundred requests on Seerr are about 200 kB, and a title comes with its whole
+ * cast, so the usual 64 KB is too little.
+ */
+const ANSWER_MAX_BYTES = 8 * 1024 * 1024;
 const SEERR_PAGE = 100;
 const SEERR_MAX_PAGES = 100;
 
@@ -293,7 +298,7 @@ export function createArr(o: {
           },
           ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
           timeoutMs: init.list ? 30_000 : 8000,
-          ...(init.list ? { maxBytes: LIST_MAX_BYTES } : {}),
+          maxBytes: init.list ? LIST_MAX_BYTES : ANSWER_MAX_BYTES,
         },
         policy,
       );
@@ -569,19 +574,26 @@ export function createArr(o: {
   /**
    * The person's own requests: from Seerr, filtered to their own Seerr account, when they have
    * one; otherwise (or when Seerr does not answer) the ones they made here, with what the poster
-   * labels know of them.
+   * labels know of them. `seerrDown` says it did not answer, so the list may miss some.
    */
   async function myRequests(
     userId: string,
-  ): Promise<{ source: "seerr" | "local"; items: RequestItem[] }> {
+  ): Promise<{ source: "seerr" | "local"; seerrDown: boolean; items: RequestItem[] }> {
     if (!conn("seerr")) throw new ArrFail("not_connected", "seerr is not connected");
-    const seerrUser = await seerrUserFor(userId).catch(() => undefined);
     let seerrDown = false;
+    const seerrUser = await seerrUserFor(userId).catch(() => {
+      seerrDown = true;
+      return undefined;
+    });
     if (seerrUser !== undefined) {
       try {
         const items = await seerrRequestList(`filter=all&requestedBy=${seerrUser}`);
         // Only the person's own: who asked is not repeated back to them.
-        return { source: "seerr", items: items.map((i) => ({ ...i, requestedBy: null })) };
+        return {
+          source: "seerr",
+          seerrDown,
+          items: items.map((i) => ({ ...i, requestedBy: null })),
+        };
       } catch {
         // Seerr not answering: what is known here, without asking it again per request.
         seerrDown = true;
@@ -614,6 +626,7 @@ export function createArr(o: {
     }
     return {
       source: "local",
+      seerrDown,
       items: rows.map((r): RequestItem => {
         const q = onSeerr.get(r.titleKey);
         if (q)
@@ -831,10 +844,14 @@ export function createArr(o: {
    * announcement went through, so a failure leaves the rest to the next run.
    */
   async function newlyAvailable(
-    announce?: (r: { userId: string; titleKey: string }) => Promise<void>,
-  ): Promise<{ userId: string; titleKey: string }[]> {
+    announce?: (r: { userId: string; titleKey: string; requestedAt: number }) => Promise<void>,
+  ): Promise<{ userId: string; titleKey: string; requestedAt: number }[]> {
     const waiting = app
-      .select({ userId: serverRequests.userId, titleKey: serverRequests.titleKey })
+      .select({
+        userId: serverRequests.userId,
+        titleKey: serverRequests.titleKey,
+        requestedAt: serverRequests.requestedAt,
+      })
       .from(serverRequests)
       .where(isNull(serverRequests.notifiedAt))
       .all();

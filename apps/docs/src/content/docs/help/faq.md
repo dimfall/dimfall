@@ -46,7 +46,7 @@ may leave a few episodes out; the result lists them.
 
 ## How do I make someone else an admin?
 
-On your own server: the person needs an account first. Then, as an admin, open **Settings → Manage → Accounts**, find
+On your own server: the person needs an account first. Then, as an admin, open **Settings → Accounts and invitations**, find
 them and choose **Make admin**. **Remove admin** makes an admin a member again; their account and
 everything in it stays. You cannot change your own role there, and the last admin can never be
 removed, blocked or demoted.
@@ -56,7 +56,7 @@ removed, blocked or demoted.
 - **E-mail is set up** and the admin account has an e-mail address: use **Forgot password** on the
   sign-in page.
 - **There is another admin:** they choose **Make reset link** for you in
-  **Settings → Manage → Accounts**.
+  **Settings → Accounts and invitations**.
 - **Neither:** run `reset-admin` on the server
   ([Command line](/reference/command-line/#the-server)). It prints a link that sets a new password;
   it works once, for 24 hours. With more than one admin, add the username:

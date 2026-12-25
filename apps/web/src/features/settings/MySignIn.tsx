@@ -3,10 +3,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Form } from "react-aria-components";
 import { api, problemCode, unwrap } from "../../app/api.ts";
+import { useOnline } from "../../app/online.ts";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
+import { dropServerLabels } from "../browse/serverLabels.ts";
+import { ActionRow } from "./blocks.tsx";
+import { useDirty } from "./unsaved.tsx";
 
 const KEY = ["me", "media-servers"] as const;
 
@@ -46,6 +50,7 @@ export function SignInServer({
 }) {
   const client = useQueryClient();
   const toast = useToast();
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState(false);
   const [username, setUsername] = useState("");
@@ -62,6 +67,14 @@ export function SignInServer({
     setPassword("");
   };
 
+  useDirty(open && (username !== "" || password !== ""), {
+    reset: () => {
+      setOpen(false);
+      setError(null);
+      setUsername("");
+      setPassword("");
+    },
+  });
   const signIn = useMutation({
     mutationFn: async (v: { username: string; password: string }) =>
       unwrap(
@@ -72,6 +85,7 @@ export function SignInServer({
       ),
     onSuccess: (data) => {
       client.setQueryData(KEY, data);
+      dropServerLabels(client);
       setOpen(false);
       setError(null);
       setUsername("");
@@ -85,8 +99,8 @@ export function SignInServer({
   });
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
+    <>
+      <div className="flex min-h-16 flex-col justify-center gap-1 py-3">
         <span className="t-label">{s.name}</span>
         <span className="t-meta text-ink-muted">
           {s.link
@@ -99,7 +113,7 @@ export function SignInServer({
       {s.link && children}
       {s.link ? (
         sure ? (
-          <div role="alert" className="flex flex-col gap-2 rounded-lg bg-raised p-3">
+          <div role="alert" className="my-3 flex flex-col gap-2 rounded-lg bg-raised p-3">
             <p className="t-secondary">{m.media_sign_in_unlink_confirm({ name: s.name })}</p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -109,8 +123,10 @@ export function SignInServer({
                   const r = await api
                     .DELETE("/me/media-servers/{id}/link", { params: { path: { id: s.id } } })
                     .catch(() => null);
-                  if (r?.data) client.setQueryData(KEY, r.data);
-                  else toast.show({ message: m.media_sign_in_failed() });
+                  if (r?.data) {
+                    client.setQueryData(KEY, r.data);
+                    dropServerLabels(client);
+                  } else toast.show({ message: m.media_sign_in_failed() });
                 }}
               >
                 {m.media_unlink()}
@@ -121,15 +137,11 @@ export function SignInServer({
             </div>
           </div>
         ) : (
-          <div>
-            <Button variant="quiet" onPress={() => setSure(true)}>
-              {m.media_unlink()}
-            </Button>
-          </div>
+          <ActionRow title={m.media_unlink()} action="" onPress={() => setSure(true)} />
         )
       ) : open ? (
         <Form
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-3 py-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (signIn.isPending || !username.trim()) return;
@@ -162,12 +174,13 @@ export function SignInServer({
               {error}
             </p>
           )}
+          {!online && (
+            <p role="status" className="t-meta text-ink-muted">
+              {m.settings_offline()}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              variant="secondary"
-              isDisabled={signIn.isPending || !username.trim()}
-            >
+            <Button type="submit" isDisabled={signIn.isPending || !username.trim() || !online}>
               {signIn.isPending ? m.media_sign_in_busy() : m.media_sign_in_submit()}
             </Button>
             <Button variant="quiet" onPress={close}>
@@ -176,12 +189,12 @@ export function SignInServer({
           </div>
         </Form>
       ) : (
-        <div>
+        <div className="py-3">
           <Button variant="secondary" autoFocus={back} onPress={() => setOpen(true)}>
             {m.media_sign_in_link()}
           </Button>
         </div>
       )}
-    </div>
+    </>
   );
 }

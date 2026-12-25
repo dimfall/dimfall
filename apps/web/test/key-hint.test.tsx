@@ -37,9 +37,9 @@ function renderHint(role: string, error: unknown) {
 describe("the way to the TMDB key", () => {
   test("an admin facing a missing key gets a link to Manage", async () => {
     renderHint("admin", { code: "tmdb_key_unusable" });
-    expect(await screen.findByRole("link", { name: "Add a TMDB key in Manage" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Add a TMDB key in Settings" })).toHaveAttribute(
       "href",
-      "/manage#tmdb",
+      "/settings/titles",
     );
   });
 

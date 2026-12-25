@@ -181,6 +181,10 @@ describe("sending", () => {
     expect(await sendPush({ ...base, fetch: answer(404) })).toBe("gone");
     expect(await sendPush({ ...base, fetch: answer(500) })).toBe("failed");
     expect(await sendPush({ ...base, fetch: answer(302) })).toBe("failed");
+    // The log gets the host and the answer, never the address with its secret part.
+    const why: string[] = [];
+    await sendPush({ ...base, fetch: answer(503), onFailure: (w) => why.push(w) });
+    expect(why).toEqual([`${new URL(sub.endpoint).host} answered 503`]);
   });
 
   test("an endpoint outside the push services is never called", async () => {

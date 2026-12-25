@@ -2,7 +2,7 @@
 title: The app on your phone
 description: Install Dimfall on a phone or computer, use it offline, and get push notifications.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 Dimfall is a web app you can install. It then opens like any other app, works without a
@@ -49,7 +49,7 @@ and **Later**; it never reloads by itself.
 
 1. Be on [HTTPS](/reverse-proxy/overview/). On an iPhone or iPad, install Dimfall first and open it
    from the home screen.
-2. **Settings → Notifications → Turn on push on this device.** The browser asks for permission only
+2. **Settings → Notifications → Push on this device.** The browser asks for permission only
    now. If you blocked notifications for the site before, allow them in the browser's site settings,
    then try again.
 3. **Send a test** to check. It can be sent once a minute.

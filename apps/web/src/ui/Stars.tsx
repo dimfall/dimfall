@@ -26,15 +26,20 @@ export interface StarsProps {
 /**
  * Five stars with half steps. Touch and mouse: tap a star, or drag along them and the
  * stars fill as the finger moves, with a light tick for every half step; tapping the stars you
- * already gave clears them. Keyboard: arrows move by half a star, End is five, Delete clears.
+ * already gave clears them. A mouse over them shows what a click would give, softer than a real
+ * rating. Keyboard: arrows move by half a star, End is five, Delete clears.
  * The fill is set directly while dragging (direct manipulation); the star under the finger
  * gives a small spring pop (spring.snappy) at each half step, next to the haptic tick.
  */
 export function Stars({ label, value, onChange, size = 28 }: StarsProps) {
   const [drag, setDrag] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  // The half star just clicked: no preview there until the mouse moves on, so the result shows.
+  const clicked = useRef<number | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const start = useRef<{ at: number; value: number; moved: boolean } | null>(null);
-  const shown = drag ?? value ?? 0;
+  const preview = drag === null && hover !== null;
+  const shown = drag ?? hover ?? value ?? 0;
   const width = size * 5 + 4 * 4;
 
   // A push from the finger: the star swells a little and springs back (both rows at once).
@@ -65,7 +70,7 @@ export function Stars({ label, value, onChange, size = 28 }: StarsProps) {
     <>
       {row(false)}
       <span
-        className="absolute inset-y-0 left-0 overflow-hidden"
+        className={`absolute inset-y-0 left-0 overflow-hidden ${preview ? "opacity-60" : ""}`}
         style={{ width: `${(shown / 5) * 100}%` }}
       >
         <span className="block" style={{ width }}>
@@ -136,7 +141,14 @@ export function Stars({ label, value, onChange, size = 28 }: StarsProps) {
       }}
       onPointerMove={(e) => {
         const s = start.current;
-        if (!s) return;
+        if (!s) {
+          if (e.pointerType !== "mouse") return;
+          const over = at(e);
+          if (over === clicked.current) return;
+          clicked.current = null;
+          setHover(over);
+          return;
+        }
         const v = at(e);
         if (v !== s.value) {
           s.value = v;
@@ -152,13 +164,20 @@ export function Stars({ label, value, onChange, size = 28 }: StarsProps) {
         setDrag(null);
         if (!s) return;
         const v = s.moved ? s.value : at(e);
+        clicked.current = v;
+        setHover(null);
         onChange(!s.moved && v === value ? null : v);
+      }}
+      onPointerLeave={() => {
+        clicked.current = null;
+        setHover(null);
       }}
       onPointerCancel={() => {
         start.current = null;
         setDrag(null);
+        setHover(null);
       }}
-      className="relative inline-flex touch-none select-none rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+      className="relative inline-flex cursor-pointer touch-none select-none rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
       style={{ width, minHeight: Math.max(size, 44) }}
     >
       {body}

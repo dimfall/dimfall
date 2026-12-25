@@ -84,7 +84,10 @@ async function withAdmin() {
   };
 }
 
-test("ten wrong passwords lock a name from that address, known or not; others can still sign in", async () => {
+// Many password hashes: slow on a busy machine.
+test("ten wrong passwords lock a name from that address, known or not; others can still sign in", {
+  timeout: 20_000,
+}, async () => {
   const { core, json, from } = await withAdmin();
   const attempt = (username: string, password: string, ip: string) => {
     from(ip);

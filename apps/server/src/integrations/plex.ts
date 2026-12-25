@@ -1,5 +1,6 @@
 import type { MediaItem, MediaSeries } from "@dimfall/core";
 import { z } from "zod";
+import type { ListedEntry } from "./media-index.ts";
 
 /**
  * Plex (phase 5, ADR 0008): the server's API and plex.tv's, as far as a tracker needs them. Every
@@ -65,8 +66,11 @@ const metadata = z.object({
   Guid: z.array(z.object({ id: z.string() })).nullish(),
   grandparentRatingKey: z.string().nullish(),
   grandparentTitle: z.string().nullish(),
+  parentRatingKey: z.string().nullish(),
   parentIndex: z.number().nullish(),
   index: z.number().nullish(),
+  /** Seconds. */
+  addedAt: z.number().nullish(),
   /** Milliseconds: where playback stands, and how long the item is. */
   viewOffset: z.number().nullish(),
   duration: z.number().nullish(),
@@ -215,6 +219,81 @@ export async function plexPlayed(
   }
   const items = raw.flatMap((m) => plexItem(m) ?? []);
   return { items, series: await plexSeries(request, url, token, clientId, items) };
+}
+
+/**
+ * The films, shows and seasons the token's account can see, newest first, page by page, until
+ * `onPage` says stop. With `since` (seconds), only what was added after it. `libraries` is how
+ * many film and show sections the account has.
+ */
+export async function plexLibrary(
+  request: PlexRequest,
+  o: { url: string; token: string; clientId: string; since: number | null },
+  onPage: (entries: ListedEntry[]) => boolean,
+): Promise<{ complete: boolean; libraries: number }> {
+  const { token, clientId } = o;
+  const dirs = await request(`${o.url}/library/sections`, { token, clientId, schema: sections });
+  const mine = dirs.MediaContainer.Directory.filter((d) => d.type === "movie" || d.type === "show");
+  let complete = true;
+  for (const d of mine) {
+    // Plex's item types: 1 films, 2 shows, 3 seasons.
+    for (const type of d.type === "movie" ? ["1"] : ["2", "3"]) {
+      // Fewer different items than the total says is not the whole list.
+      const different = new Set<string>();
+      for (let start = 0, pages = 0; ; pages++) {
+        if (pages >= MAX_PAGES) {
+          complete = false;
+          break;
+        }
+        const q = new URLSearchParams({
+          type,
+          ...(type === "3" ? {} : { includeGuids: "1" }),
+          sort: "addedAt:desc",
+          "X-Plex-Container-Start": String(start),
+          "X-Plex-Container-Size": String(PAGE),
+        });
+        const filter = o.since === null ? "" : `&addedAt%3E%3E=${o.since}`;
+        const page = await request(
+          `${o.url}/library/sections/${encodeURIComponent(d.key)}/all?${q}${filter}`,
+          { token, clientId, schema: metadataPage, list: true },
+        );
+        const got = page.MediaContainer.Metadata;
+        if (!onPage(got.flatMap(plexEntry))) return { complete: false, libraries: mine.length };
+        for (const m of got) different.add(m.ratingKey);
+        start += got.length;
+        const total = page.MediaContainer.totalSize ?? null;
+        if (total !== null ? start >= total : got.length < PAGE) {
+          if (o.since === null && total !== null && different.size < total) complete = false;
+          break;
+        }
+        if (got.length === 0) {
+          complete = false;
+          break;
+        }
+      }
+    }
+  }
+  return { complete, libraries: mine.length };
+}
+
+function plexEntry(m: Metadata): ListedEntry[] {
+  const addedAt = m.addedAt ? m.addedAt * 1000 : null;
+  if (m.type === "season") {
+    return m.parentRatingKey && m.index != null
+      ? [{ kind: "season", seriesId: m.parentRatingKey, season: m.index, addedAt }]
+      : [];
+  }
+  if (m.type !== "movie" && m.type !== "show") return [];
+  return [
+    {
+      id: m.ratingKey,
+      kind: m.type === "movie" ? "movie" : "tv",
+      name: m.title,
+      year: m.year ?? null,
+      providerIds: plexIds(m.Guid),
+      addedAt,
+    },
+  ];
 }
 
 /**

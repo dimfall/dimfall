@@ -12,8 +12,8 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { queryClient } from "../src/app/query.ts";
-import { Manage } from "../src/features/admin/Manage.tsx";
 import { Privacy, Rules, Terms } from "../src/features/legal/LegalPages.tsx";
+import { LegalPage } from "../src/features/settings/screens/Operator.tsx";
 import { SignUp } from "../src/features/setup/SignUp.tsx";
 import { ToastProvider } from "../src/ui/Toast.tsx";
 
@@ -187,13 +187,14 @@ describe("signing up asks for agreement", () => {
 describe("the operator fills in the details", () => {
   test("they are saved, and the page says when they are not complete", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="me" />);
+    renderPage(<LegalPage />);
     expect(await screen.findByText(/Not complete yet/)).toBeInTheDocument();
-    await user.type(await screen.findByLabelText("Operator name"), "Rowan Example");
+    await user.click(screen.getByRole("button", { name: "Legal details" }));
+    await user.type(screen.getByLabelText("Operator name"), "Rowan Example");
     await user.click(screen.getByRole("button", { name: "Save the details" }));
     await waitFor(() =>
       expect(calls).toContainEqual({ path: "legal", body: { operatorName: "Rowan Example" } }),
     );
-    expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
   });
 });

@@ -24,9 +24,11 @@ import { clientIp, isTrusted } from "../http/client-ip.ts";
 import { createProxyWatch } from "../http/proxy-watch.ts";
 import { serveWeb } from "../http/web.ts";
 import type { Arr } from "../integrations/arr.ts";
+import type { JellyfinPlugin } from "../integrations/jellyfin-plugin.ts";
 import type { MediaServers } from "../integrations/mediaservers.ts";
 import type { Channels } from "../notifications/channels.ts";
 import type { Notifications } from "../notifications/notifications.ts";
+import type { ServerNews } from "../notifications/server-news.ts";
 import { publicUrl, trustedProxies } from "../settings.ts";
 import type { Comments } from "../social/comments.ts";
 import type { Links } from "../social/links.ts";
@@ -36,6 +38,7 @@ import type { Diary } from "../tracking/diary.ts";
 import type { Follows } from "../tracking/follows.ts";
 import type { ForYou } from "../tracking/foryou.ts";
 import type { Lists } from "../tracking/lists.ts";
+import type { MyServer } from "../tracking/my-server.ts";
 import type { StatsService } from "../tracking/stats.ts";
 import type { Tracking } from "../tracking/tracking.ts";
 import { type Deps, type Router, router } from "./env.ts";
@@ -51,10 +54,12 @@ import { followRoutes } from "./routes/follows.ts";
 import { instanceRoutes } from "./routes/instance.ts";
 import { integrationRoutes } from "./routes/integrations.ts";
 import { inviteRoutes } from "./routes/invites.ts";
+import { jellyfinPluginRoutes } from "./routes/jellyfin-plugin.ts";
 import { legalRoutes } from "./routes/legal.ts";
 import { linkRoutes } from "./routes/links.ts";
 import { listRoutes } from "./routes/lists.ts";
 import { mediaRoutes } from "./routes/media.ts";
+import { myServerRoutes } from "./routes/my-server.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { setupRoutes } from "./routes/setup.ts";
 import { signInRoutes } from "./routes/sign-in.ts";
@@ -84,6 +89,7 @@ export interface ApiDeps {
   calendar?: Calendar;
   diary?: Diary;
   notifications?: Notifications;
+  serverNews?: ServerNews | undefined;
   accounts?: Accounts;
   admin?: Admin;
   ratings?: Ratings;
@@ -101,11 +107,14 @@ export interface ApiDeps {
   follows?: Follows;
   /** Jellyfin and Emby (phase 5). */
   media?: MediaServers;
+  /** The Jellyfin plugin (ADR 0024). */
+  jellyfinPlugin?: JellyfinPlugin;
   /** Quick switching with an optional PIN. */
   switching?: Switching;
   /** Profile photos behind /api/avatars and /api/v1/me/avatar. */
   avatars?: Avatars;
   forYou?: ForYou;
+  myServer?: MyServer;
   /** The opt-in update check (self-hosted only, ADR 0011). */
   updates?: UpdateCheck;
   /** Server health (System page, operator page). */
@@ -232,12 +241,14 @@ function v1Routes(deps: Deps, extend?: (v1: Router) => void) {
   legalRoutes(v1, deps);
   statsRoutes(v1, deps);
   listRoutes(v1, deps);
+  myServerRoutes(v1, deps);
   socialRoutes(v1, deps);
   commentRoutes(v1, deps);
   linkRoutes(v1, deps);
   integrationRoutes(v1, deps);
   followRoutes(v1, deps);
   mediaRoutes(v1, deps);
+  jellyfinPluginRoutes(v1, deps);
   systemRoutes(v1, deps);
   extend?.(v1);
   return v1;

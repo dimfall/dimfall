@@ -2,7 +2,7 @@
 // and refreshes them on a schedule.
 
 import { parseTitleKey, showState, type TitleKey, titleKey } from "@dimfall/core";
-import { and, asc, eq, inArray, lte, notInArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, notInArray } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import {
   availability,
@@ -34,6 +34,8 @@ const CAST_SIZE = 15;
  * What the catalog needs: the database, a TMDB client, the metadata languages and an update hook.
  */
 export interface CatalogOptions {
+  /** Titles only known from a media server, which nobody tracks. */
+  libraryOnly?: () => ReadonlySet<string>;
   db: NodeSQLiteDatabase;
   tmdb: Tmdb;
   /** Metadata languages, first one primary (e.g. ["nl-BE", "en-US"]). */
@@ -75,6 +77,9 @@ function castOf(
   }));
 }
 
+/** How often a title is refreshed that is only known from someone's media server. */
+const LIBRARY_ONLY_MS = 30 * DAY;
+
 export function createCatalog(o: CatalogOptions) {
   const { db, tmdb } = o;
   const now = o.now ?? Date.now;
@@ -100,6 +105,9 @@ export function createCatalog(o: CatalogOptions) {
     }
     if (rows.length) db.insert(availability).values(rows).onConflictDoNothing().run();
   }
+
+  const refreshAfter = (key: TitleKey, kind: "movie" | "tv", state: string, t: number) =>
+    o.libraryOnly?.().has(key) ? t + LIBRARY_ONLY_MS : nextRefresh(kind, state, t);
 
   function writeTexts(
     key: TitleKey,
@@ -159,7 +167,7 @@ export function createCatalog(o: CatalogOptions) {
           cast: castOf(m.credits),
           extras: movieExtras(m, primary),
           fetchedAt: t,
-          refreshAt: nextRefresh("movie", state, t),
+          refreshAt: refreshAfter(key, "movie", state, t),
         })
         .onConflictDoUpdate({
           target: titles.key,
@@ -178,7 +186,7 @@ export function createCatalog(o: CatalogOptions) {
             cast: castOf(m.credits),
             extras: movieExtras(m, primary),
             fetchedAt: t,
-            refreshAt: nextRefresh("movie", state, t),
+            refreshAt: refreshAfter(key, "movie", state, t),
           },
         })
         .run();
@@ -262,7 +270,7 @@ export function createCatalog(o: CatalogOptions) {
         cast: castOf(s.credits),
         extras: tvExtras(s, primary),
         fetchedAt: t,
-        refreshAt: nextRefresh("tv", state, t),
+        refreshAt: refreshAfter(key, "tv", state, t),
       };
       db.insert(titles)
         .values({ key, kind: "tv", tmdbId, collectionId: null, ...values })
@@ -363,8 +371,54 @@ export function createCatalog(o: CatalogOptions) {
     return stored(key);
   }
 
+  /** Fetches a series again when its copy is more than a day old. Says whether it did. */
+  async function renew(key: TitleKey): Promise<boolean> {
+    const row = stored(key);
+    if (!row || row.fetchedAt > now() - DAY) return false;
+    try {
+      await refresh(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Titles that were only on a media server and that someone tracks now: they come off the slow
+   * pace, and what TMDB changed in the meantime was skipped, so a stale copy is due at once.
+   */
+  function hurryTracked() {
+    if (!o.libraryOnly) return;
+    const t = now();
+    const slow = db
+      .select({
+        key: titles.key,
+        kind: titles.kind,
+        status: titles.tmdbStatus,
+        first: titles.firstDate,
+        at: titles.fetchedAt,
+      })
+      .from(titles)
+      .where(and(gt(titles.refreshAt, t), lte(titles.fetchedAt, t - DAY)))
+      .all()
+      .filter((r) => {
+        const state = showState(r.kind, r.status, r.first, isoDay(t));
+        return nextRefresh(r.kind, state, r.at) <= t;
+      });
+    if (!slow.length) return;
+    const skip = o.libraryOnly();
+    const keys = slow.filter((r) => !skip.has(r.key)).map((r) => r.key);
+    for (let i = 0; i < keys.length; i += 500) {
+      db.update(titles)
+        .set({ refreshAt: t })
+        .where(inArray(titles.key, keys.slice(i, i + 500)))
+        .run();
+    }
+  }
+
   /** Titles that are due, oldest first (the hourly refresh job). */
   async function refreshDue(limit = 200): Promise<number> {
+    hurryTracked();
     const due = db
       .select({ key: titles.key })
       .from(titles)
@@ -388,7 +442,9 @@ export function createCatalog(o: CatalogOptions) {
 
   /** Pulls titles that TMDB changed since `since` forward in the refresh queue. */
   function markChanged(kind: "movie" | "tv", tmdbIds: number[]) {
-    const keys = tmdbIds.map((id) => titleKey(kind, id));
+    // Changes do not hurry titles nobody tracks: they keep their own slow pace.
+    const skip = o.libraryOnly?.();
+    const keys = tmdbIds.map((id) => titleKey(kind, id)).filter((k) => !skip?.has(k));
     for (let i = 0; i < keys.length; i += 500) {
       db.update(titles)
         .set({ refreshAt: now() })
@@ -397,7 +453,7 @@ export function createCatalog(o: CatalogOptions) {
     }
   }
 
-  return { ensure, refresh, refreshDue, markChanged, stored, languages: o.languages };
+  return { ensure, refresh, renew, refreshDue, markChanged, stored, languages: o.languages };
 }
 
 export type Catalog = ReturnType<typeof createCatalog>;

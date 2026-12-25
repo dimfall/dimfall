@@ -52,3 +52,12 @@ export function useMarkAllRead() {
     },
   };
 }
+
+/** What I hear about my own media server. */
+export const useServerNews = (enabled: boolean) =>
+  useQuery({
+    queryKey: keys.serverNews,
+    queryFn: async () => unwrap(await api.GET("/notifications/server")),
+    enabled,
+  });
+export type ServerNews = NonNullable<ReturnType<typeof useServerNews>["data"]>;

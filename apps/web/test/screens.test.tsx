@@ -10,7 +10,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { UpNextPage } from "../src/features/home/UpNextPage.tsx";
 import { LibraryPage } from "../src/features/library/LibraryPage.tsx";
 import { TitlePage } from "../src/features/title/TitlePage.tsx";
@@ -265,9 +265,7 @@ describe("Up Next", () => {
     expect(
       await screen.findByRole("button", { name: "Show the title of S1E2" }),
     ).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: /Mark S1E2 of The Lantern Keepers as watched/ }),
-    );
+    await user.click(screen.getByRole("button", { name: /Watched S1E2 of The Lantern Keepers/ }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body.events[0]).toMatchObject({
       titleKey: "tv:9001",
@@ -708,7 +706,7 @@ describe("Up Next groups and the date sheet", () => {
     upNextItems = [{ ...item("tv:1", "Old Show", 1, 12), state: "returning", seasonLeft: 3 }];
     const user = userEvent.setup();
     renderScreen(<UpNextPage />);
-    await user.click(await screen.findByRole("button", { name: /Mark S1E2 of Old Show/ }));
+    await user.click(await screen.findByRole("button", { name: /Watched S1E2 of Old Show/ }));
     const prompt = await screen.findByRole("group", { name: "How was it?" });
     await user.click(within(prompt).getByRole("button", { name: "Shocked" }));
     await waitFor(() =>
@@ -740,7 +738,7 @@ describe("Up Next groups and the date sheet", () => {
     ];
     const user = userEvent.setup();
     renderScreen(<UpNextPage />);
-    await user.click(await screen.findByRole("button", { name: /Mark S1E3 of Old Show/ }));
+    await user.click(await screen.findByRole("button", { name: /Watched S1E3 of Old Show/ }));
     expect(await screen.findByText("Season 1 finished")).toBeInTheDocument();
     // The card says which series, and what the season took (from the title's episodes).
     const card = screen.getByText("Season 1 finished").closest("[data-finished]") as HTMLElement;
@@ -750,11 +748,30 @@ describe("Up Next groups and the date sheet", () => {
     expect(await screen.findByText("You are up to date with Other Show")).toBeInTheDocument();
   });
 
+  test("marking keeps the next episode away until the marked one has rested, and a press takes it back", async () => {
+    upNextItems = [item("tv:1", "Old Show", 1, 12), item("tv:2", "Other Show", 4, 41)];
+    const user = userEvent.setup();
+    renderScreen(<UpNextPage />);
+    await user.click(await screen.findByRole("button", { name: /Mark S1E5 of Other Show/ }));
+    // The server knows the next one already; the row does not change under the finger.
+    upNextItems = [item("tv:1", "Old Show", 1, 12), item("tv:2", "Other Show", 5, 42)];
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 600));
+    const done = screen.getByRole("button", { name: /^Watched S1E5 of Other Show/ });
+    expect(screen.queryByText("S1E6")).toBeNull();
+    await user.click(done);
+    await waitFor(() => expect(sent.map((x) => x.path)).toEqual(["add", "delete"]));
+    expect(sent[1]?.body.ids).toEqual([sent[0]?.body.events[0]?.id]);
+    expect(screen.getByRole("button", { name: /Mark S1E5 of Other Show/ })).toBeInTheDocument();
+    // Left alone, the list moves on by itself.
+    expect(await screen.findByText("S1E6", {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
   test("a right-click on the mark button opens the date sheet and marks with the chosen day", async () => {
     upNextItems = [item("tv:1", "Old Show", 1, 12)];
     const user = userEvent.setup();
     renderScreen(<UpNextPage />);
-    const button = await screen.findByRole("button", { name: /Mark S1E2 of Old Show/ });
+    const button = await screen.findByRole("button", { name: /Watched S1E2 of Old Show/ });
     await user.pointer({ keys: "[MouseRight]", target: button });
     const sheet = await screen.findByRole("dialog");
     await user.click(within(sheet).getByRole("radio", { name: /On the air date/ }));
@@ -834,7 +851,7 @@ describe("opinions from the screens", () => {
     const user = userEvent.setup();
     renderScreen(<UpNextPage />);
     await user.click(
-      await screen.findByRole("button", { name: /Mark S1E3 of The Lantern Keepers/ }),
+      await screen.findByRole("button", { name: /Watched S1E3 of The Lantern Keepers/ }),
     );
     const card = (await screen.findByText("Season 1 finished")).closest(
       "[data-finished]",
@@ -849,7 +866,7 @@ describe("opinions from the screens", () => {
 });
 
 describe("review fixes", () => {
-  test("a second tap on the same Up Next row cannot add a second viewing", async () => {
+  test("a double tap marks once; the row rests, then leaves", async () => {
     upNextItems = [
       {
         key: "tv:9001",
@@ -871,19 +888,26 @@ describe("review fixes", () => {
     ];
     const user = userEvent.setup();
     renderScreen(<UpNextPage />);
-    const button = await screen.findByRole("button", { name: /Mark S1E2 of The Lantern Keepers/ });
+    const button = await screen.findByRole("button", {
+      name: /Watched S1E2 of The Lantern Keepers/,
+    });
     await user.click(button);
     await user.click(button);
     await waitFor(() => expect(sent).toHaveLength(1));
+    expect(button).toHaveAccessibleName(/^S1E2 watched, The Lantern Keepers/);
+    // It rests first: nothing leaves right after the mark.
     await new Promise((r) => setTimeout(r, 450));
     expect(sent).toHaveLength(1);
+    expect(screen.getByText("S1E2").closest(".opacity-0")).toBeNull();
     // The series keeps its place and the marked episode stays, done, until the list knows the next
     // one (offline it waits for the queue). Its button keeps focus; Undo makes it open again.
     expect(screen.getByText("S1E2")).toBeInTheDocument();
     expect(button).not.toBeDisabled();
     expect(button).toHaveFocus();
     // Its words left with the mark; with no next episode in sight they come back, done.
-    expect(screen.getByText("S1E2").closest(".opacity-0")).not.toBeNull();
+    await waitFor(() => expect(screen.getByText("S1E2").closest(".opacity-0")).not.toBeNull(), {
+      timeout: 2500,
+    });
     await waitFor(() => expect(screen.getByText("S1E2").closest(".opacity-0")).toBeNull(), {
       timeout: 2500,
     });
@@ -975,7 +999,73 @@ describe("review fixes", () => {
     await waitFor(() => expect(calls).toEqual(["paused"]));
   });
 
-  test("removing viewings needs a second tap", async () => {
+  test("mark up to here takes two presses", async () => {
+    state = emptyState;
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    await user.click(await screen.findByRole("button", { name: "More options for S1E2" }));
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Mark up to here (2 episodes)" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    const events = sent[0]?.body.events as { episodeId: number; precision: string }[];
+    expect(events.map((e) => [e.episodeId, e.precision])).toEqual([
+      [11, "day"],
+      [12, "exact"],
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("a filled check: changing the date sends the day", async () => {
+    let changed: unknown = null;
+    server.use(
+      http.patch("*/api/v1/events", async ({ request }) => {
+        changed = await request.json();
+        return HttpResponse.json({ changed: 1 });
+      }),
+    );
+    state = {
+      ...emptyState,
+      status: "watching",
+      watchedCount: 1,
+      items: {
+        "episode:11": {
+          count: 1,
+          lastWatchedAt: "2026-10-16T20:00:00.000Z",
+          eventIds: ["abc"],
+          viewings: [{ watchedAt: "2026-10-16T20:00:00.000Z", precision: "exact" }],
+        } as never,
+      },
+    };
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    await user.click(await screen.findByRole("button", { name: /Watched S1E1\. Open options/ }));
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Change date" }));
+    fireEvent.change(sheet.querySelector("input[type=date]") as HTMLInputElement, {
+      target: { value: "2026-10-14" },
+    });
+    await user.click(within(sheet).getByRole("button", { name: "Set date" }));
+    await waitFor(() =>
+      expect(changed).toEqual({
+        ids: ["abc"],
+        watchedAt: "2026-10-14T12:00:00.000Z",
+        precision: "day",
+      }),
+    );
+    expect(await screen.findByText("Changed the date of 1 viewing.")).toBeInTheDocument();
+  });
+
+  test("the first episode has nothing before it to offer", async () => {
+    state = emptyState;
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    await user.click(await screen.findByRole("button", { name: "More options for S1E1" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).queryByRole("button", { name: /up to here/ })).toBeNull();
+    expect(within(sheet).queryByRole("switch")).toBeNull();
+  });
+
+  test("a filled check: removing is one press, with Undo", async () => {
     state = {
       ...emptyState,
       status: "watching",
@@ -992,11 +1082,10 @@ describe("review fixes", () => {
     renderScreen(<TitlePage titleKey="tv:9001" />);
     await user.click(await screen.findByRole("button", { name: /Watched S1E1\. Open options/ }));
     const sheet = await screen.findByRole("dialog");
-    await user.click(within(sheet).getByRole("button", { name: "Remove from history" }));
-    expect(sent).toHaveLength(0);
-    await user.click(
-      within(sheet).getByRole("button", { name: "Tap again to remove all viewings" }),
-    );
+    expect(sheet).toHaveAccessibleName("S1E1, watched");
+    expect(within(sheet).getByRole("button", { name: "Change date" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Watch again" })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(sent.map((x) => x.path)).toEqual(["delete"]));
     expect(sent[0]?.body.ids).toEqual(["abc"]);
   });
@@ -1047,6 +1136,7 @@ describe("Library", () => {
     const user = userEvent.setup();
     renderScreen(<LibraryPage />);
     await screen.findByRole("heading", { name: /^Watching \d+$/ });
+    await user.click(screen.getByRole("button", { name: "Filters" }));
     const pick = screen.getByRole("combobox", { name: "Show status" });
     expect(within(pick).getByRole("option", { name: "Watching (1)" })).toBeInTheDocument();
     await user.selectOptions(pick, "watching");
@@ -1056,14 +1146,216 @@ describe("Library", () => {
     expect(await screen.findByText("Northbound")).toBeInTheDocument();
   });
 
+  test("the sort is remembered on this device", async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    const first = renderScreen(<LibraryPage />);
+    await screen.findByRole("heading", { name: /^Watching/ });
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Sort and group" }), "az");
+    expect(localStorage.getItem("library-sort")).toBe("az");
+    first.unmount();
+    renderScreen(<LibraryPage />);
+    await user.click(await screen.findByRole("button", { name: "Filters" }));
+    expect(screen.getByRole("combobox", { name: "Sort and group" })).toHaveValue("az");
+    localStorage.clear();
+  });
+
   test("a wall of posters instead of rows, remembered on this device", async () => {
     localStorage.clear();
     const user = userEvent.setup();
     renderScreen(<LibraryPage />);
     await screen.findByRole("heading", { name: /^Watching/ });
+    await user.click(screen.getByRole("button", { name: "Filters" }));
     await user.click(screen.getByRole("radio", { name: "Grid" }));
+    await user.click(screen.getByRole("button", { name: /^Show \d+ titles?$/ }));
     expect(screen.getByRole("link", { name: /The Lantern Keepers/ })).toHaveClass("group");
     expect(localStorage.getItem("library-layout")).toBe("grid");
     localStorage.clear();
+  });
+});
+
+/** A window of this width: only the width queries match. */
+const windowOf = (width: number) =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: width >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Number.POSITIVE_INFINITY),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+
+const long = {
+  ...title,
+  seasons: [
+    {
+      ...title.seasons[0],
+      episodes: [1, 2, 3, 4].map((n) => episode(10 + n, n, `Part ${n}`, `2021-01-0${n}`)),
+    },
+    {
+      number: 2,
+      name: "Season 2",
+      airDate: "2022-01-01",
+      posterPath: null,
+      episodes: [episode(21, 1, "Return", "2022-01-01")],
+    },
+    {
+      number: 0,
+      name: "Specials",
+      airDate: null,
+      posterPath: null,
+      episodes: [episode(31, 1, "Making of", "2021-06-01")],
+    },
+  ],
+};
+
+const seen = (...ids: number[]) =>
+  Object.fromEntries(
+    ids.map((id) => [`episode:${id}`, { count: 1, lastWatchedAt: null, eventIds: [`e${id}`] }]),
+  );
+
+describe("Title page from a tablet up", () => {
+  beforeEach(() => {
+    windowOf(1280);
+    server.use(http.get("*/api/v1/titles/:key", () => HttpResponse.json(long)));
+    state = {
+      ...emptyState,
+      status: "watching" as never,
+      watchedCount: 2,
+      items: seen(11, 12),
+    };
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("seasons are tabs, opening on the next episode, with the watched ones folded", async () => {
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    const first = await screen.findByRole("tab", { name: "Season 1" });
+    expect(first).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Season 1",
+      "Season 2",
+      "Specials",
+      "Cast and more",
+    ]);
+    const fold = await screen.findByRole("button", { name: /Episodes 1 to 2, watched/ });
+    expect(screen.queryByRole("button", { name: "E1, details of S1E1" })).toBeNull();
+    expect(screen.getByRole("button", { name: "E3, details of S1E3" })).toBeInTheDocument();
+    await user.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "E1, details of S1E1" })).toBeInTheDocument();
+  });
+
+  test("marking keeps the season and folds nothing more under the finger", async () => {
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    await screen.findByRole("button", { name: /Episodes 1 to 2, watched/ });
+    const [fromColumn] = screen.getAllByRole("button", { name: "Mark S1E3 as watched" });
+    await user.click(fromColumn as HTMLElement);
+    await waitFor(() => expect(sent.at(-1)?.body.events[0]).toMatchObject({ episodeId: 13 }));
+    expect(screen.getByRole("button", { name: /Episodes 1 to 2, watched/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "E3, details of S1E3" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Season 1" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("More holds the list and the date; Cast and more holds the rest", async () => {
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    await screen.findByRole("tab", { name: "Season 1" });
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const sheet = await screen.findByRole("dialog", { name: "More" });
+    expect(within(sheet).getByRole("button", { name: "Add to a list" })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Mark S1E3 with a date" }));
+    const dated = await screen.findByRole("dialog", { name: "Mark as watched" });
+    expect(within(dated).getByText("S1E3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("tab", { name: "Cast and more" }));
+    expect(screen.getByRole("link", { name: "Drama" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "About" })).toBeInTheDocument();
+  });
+
+  test("the column comes before the words, and the overview opens on a tap", async () => {
+    const user = userEvent.setup();
+    renderScreen(<TitlePage titleKey="tv:9001" />);
+    const rating = await screen.findByRole("slider", { name: "My rating" });
+    const heading = screen.getByRole("heading", { level: 1, name: "The Lantern Keepers" });
+    expect(rating.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const overview = screen.getByRole("button", { name: "Keepers of a coastal light." });
+    await user.click(overview);
+    expect(overview).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("a film has the column and no tabs", async () => {
+    server.use(
+      http.get("*/api/v1/titles/:key", () =>
+        HttpResponse.json({ ...title, key: "movie:7001", kind: "movie", seasons: [] }),
+      ),
+    );
+    state = { ...emptyState, titleKey: "movie:7001" };
+    renderScreen(<TitlePage titleKey="movie:7001" />);
+    expect(await screen.findByRole("button", { name: "Mark as watched" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+});
+
+describe("Up Next on a desktop", () => {
+  // Coming up counts in the time zone of the preferences, which is UTC here.
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const entry = (titleKey: string, name: string, airDate: string) => ({
+    kind: "episode",
+    titleKey,
+    title: name,
+    posterPath: null,
+    episodeId: 51,
+    season: 2,
+    number: 1,
+    episodeName: "x",
+    airstamp: null,
+    airDate,
+    runtime: 50,
+    premiere: null,
+    finale: false,
+    watched: false,
+  });
+  const calendar = (entries: unknown[]) =>
+    server.use(http.get("*/api/v1/calendar", () => HttpResponse.json({ entries })));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("Coming up is a column by day with a way to the calendar", async () => {
+    windowOf(1280);
+    calendar([
+      entry("tv:5", "Harbour Lights", inDays(3)),
+      entry("tv:6", "Salt Meridian", inDays(3)),
+      entry("tv:7", "Neon Fathom", inDays(5)),
+    ]);
+    renderScreen(<UpNextPage />);
+    const coming = await screen.findByRole("region", { name: "Coming up" });
+    expect(
+      within(coming)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["in 3 days", "in 5 days"]);
+    expect(within(coming).getByRole("link", { name: "Open the calendar" })).toHaveAttribute(
+      "href",
+      "/calendar",
+    );
+  });
+
+  test("no column when nothing is coming", async () => {
+    windowOf(1280);
+    calendar([]);
+    renderScreen(<UpNextPage />);
+    await screen.findByRole("heading", { name: "Nothing to watch next" });
+    expect(screen.queryByRole("region", { name: "Coming up" })).toBeNull();
+  });
+
+  test("a tablet keeps it below, as posters", async () => {
+    windowOf(820);
+    calendar([entry("tv:5", "Harbour Lights", inDays(3))]);
+    renderScreen(<UpNextPage />);
+    const coming = await screen.findByRole("region", { name: "Coming up" });
+    expect(within(coming).queryByRole("link", { name: "Open the calendar" })).toBeNull();
   });
 });

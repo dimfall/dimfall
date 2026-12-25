@@ -33,7 +33,7 @@ wins over it.
 | `TMDB_API_BASE`, `TMDB_IMAGE_BASE`, `TVMAZE_API_BASE` | TMDB and TVmaze themselves | For tests and mirrors only: where the TMDB API, its images and TVmaze are fetched from. The end-to-end tests point them at `scripts/fake-tmdb.mjs` |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `IMAGE_CACHE_MAX_MB` | `2048` | LRU limit of the poster and backdrop cache ([ADR 0005](adr/0005-metadata-tmdb-tvmaze.md)) |
-| `TMDB_API_KEY` | (unset) | Metadata key. Order: a key set in the admin UI wins, then this variable, then a project key built into the release; releases ship without one for now, so without the first two metadata is unavailable until a key is entered in Manage ([ADR 0005](adr/0005-metadata-tmdb-tvmaze.md)) |
+| `TMDB_API_KEY` | (unset) | Metadata key. Order: a key set in the admin UI wins, then this variable, then a project key built into the release; releases ship without one for now, so without the first two metadata is unavailable until a key is entered in Settings ([ADR 0005](adr/0005-metadata-tmdb-tvmaze.md)) |
 
 `apps/server/src/config.ts` is the single source of these variables: each carries its description,
 and the docs site's configuration reference is generated from it (`pnpm gen:config-docs`, §12); a
@@ -61,7 +61,7 @@ Variables for the iOS push relay will be added here when it exists.
 | Safety backup before a restore (`before-restore`) | Made by the restore command of the state it replaces, same contents | Last **3** (fixed) |
 | Personal export (JSON) | On request, per user | Not kept on the server |
 
-The admin sets the schedule and the retention on the System page, which
+The admin sets the schedule and the retention in Settings, on the Backups page, which
 also shows the last backup and its result, the next scheduled one, the list of backups (date, kind,
 size) and "Run backup now". The settings are one instance setting (`backups` in `app.db`: the hour
 0–23 in the server's time zone, 1–30 nightly, 0–12 weekly, 1–10 manual); there are no environment
@@ -342,6 +342,7 @@ removed.
 | Sessions and API tokens | Theft, CSRF, XSS | HttpOnly SameSite cookies, CSRF protection, strict CSP, scoped and revocable tokens |
 | Passkeys | A look-alike site, a forged origin | Bound to the public URL's domain and origin (never a request's), counters checked by WebAuthn, user verification required; added only from a fresh session after the password again, and removed by a password reset ([ADR 0009](adr/0009-auth.md)) |
 | Media server webhook | Guessing the address, forged or flooded calls | A 192-bit secret per server in the path, sealed at rest and compared in constant time; any other address is a plain 404. The body is never read: a call only queues one poll job for that server (one pending at a time, due in ten seconds, imported links only), and the poll asks the server itself ([ADR 0007](adr/0007-jellyfin-integration.md)) |
+| Jellyfin plugin calls | A guessed pairing code, a stolen plugin key, forged or flooded events | The code has 60 bits, lasts ten minutes and one use, only its hash is stored, wrong codes count per address and in total. The key (256 bits, one per server) is stored as a hash and opens only the plugin's three calls; cookies and API tokens do not open them. 100 events and 256 kB per call, 120 calls a minute per key, every event checked on its own, events only for linked people, nothing older than 30 days or in the future. A viewing is removed only after Jellyfin confirms the item is unplayed ([ADR 0024](adr/0024-jellyfin-plugin-pairing-and-events.md)) |
 | Media server passwords (a person linking their own Jellyfin or Emby user) | Kept, logged, guessed through us, or used to lock someone out | Passed through to that server once, never stored or logged; the session it opens is logged out at once and its token not kept; per fifteen minutes, five sign-ins per person and server and two wrong passwords per username there (below the server's own lockout); one answer for an unknown user and a wrong password; self-hosted only ([ADR 0007](adr/0007-jellyfin-integration.md)) |
 | Sign-in providers (OIDC, Jellyfin) | Account takeover by a matching e-mail, a forged or replayed callback, a stolen client secret, an open door for strangers | OIDC: PKCE, `state` and `nonce`, ID tokens verified against the issuer's keys, the redirect address only from the public URL, the issuer checked at save time; an existing account is joined by e-mail only when the provider and our side both verified the address, never for `users.invalid` or an admin account; no ID-token sign-in posted by the client; linking asks for the password again and a password reset removes links; the client secret sealed with the secret key and never returned or logged. New accounts only when the admin allows it per provider, otherwise only with an invitation. Jellyfin: the password passes to the server once and is never kept, with the limits of the row above plus the sign-in rate limit and per-username lock; Jellyfin servers only. The last way in cannot be unlinked. Self-hosted only ([ADR 0009](adr/0009-auth.md)) |
 | The server and its network | SSRF through integration URLs, malicious import files | §7.2 and §7.3 |
@@ -433,20 +434,85 @@ This policy is one of the allowed mode edges.
 `SECURITY.md` in the repository root: report privately through GitHub's private vulnerability
 reporting; acknowledgement within 7 days; fixes go into the latest release.
 
+### 7.7 The Jellyfin plugin's routes
+
+Self-hosted only; on a public instance all of them are 404
+([ADR 0024](adr/0024-jellyfin-plugin-pairing-and-events.md)).
+
+| Route | Who | Does |
+| --- | --- | --- |
+| `POST /api/v1/plugins/jellyfin/pair` | A pairing code | Checks that the Jellyfin at the given address is the plugin's server and answers with the key, once |
+| `DELETE /api/v1/plugins/jellyfin/pair` | The plugin's key | The plugin's Disconnect |
+| `POST /api/v1/plugins/jellyfin/status` | The plugin's key | Versions, the clock, what plays; answers with the linked Jellyfin users |
+| `POST /api/v1/plugins/jellyfin/events` | The plugin's key | Sessions and marks, stored before the answer and handled by the job `media.plugin` |
+| `POST /api/v1/media-servers/jellyfin-plugin/code` | Admin | A new pairing code, shown once; with `serverId` it also lets that server come back at another address |
+| `GET /api/v1/media-servers/jellyfin-plugin` | Admin | Each paired plugin: last status and event, what waits, what is wrong |
+| `DELETE /api/v1/media-servers/{id}/jellyfin-plugin` | Admin | Disconnect the plugin; the server and its history stay |
+
+`apps/server/test/jellyfin-plugin.test.ts` tests the calls and the counting against a fake; the
+rules are in `packages/core/src/media/plugin.ts`.
+
+### 7.8 What is on the media servers
+
+An index of the films and series on each linked Jellyfin, Emby or Plex server, and who may see
+which. It feeds the "On your server" label, On my server, the buttons that open a title there, and the
+notices about what arrived.
+
+- **Asked, always through the person's own access.** Jellyfin and Emby: `/Items` for their user id
+  (films, series and seasons; no episodes), newest first, 500 per page, with only the provider IDs
+  and the date added. Plex: each film and show section with the person's own token (the owner's for
+  the owner). A Plex account the admin linked by its ID (a managed Home user without a sign-in of
+  their own) is **not** listed: the server cannot say what another account may see to the owner's
+  token.
+- **How often.** Everything right after linking and once a day per server, at a time that differs
+  per server; in between, what was added since the last look, with the five-minute poll but at most
+  every 30 minutes. One request at a time. For 2,000 titles and 5 people that is about 300 requests
+  a day to Jellyfin or Emby, and about 1,000 to Plex (it is asked per section and type).
+- **Kept** in `app.db`: per item the server, its ID, kind, name, year, the matcher's reference, the
+  title once known and the date added; per person which items they see, with a series' season
+  numbers; per person and server the last complete look and the last error.
+- **Removing.** Only a complete look removes anything; a list with fewer different items than its
+  total is not complete, and a page of more than 2,000 entries is not taken. An empty answer where
+  there was something is a failure, until three looks on at least a day's span have said the same
+  (one a day), unless the server says at once that the person has no film or series library at all.
+  Unlinking and removing a server remove the access, as does a person's own Plex token being
+  refused, and a Jellyfin or Emby user who is no longer in the server's user list. An item nobody
+  can see is deleted.
+- **Titles.** The admin's choices first, then the server's IDs; other items are searched for later,
+  and again once a day. They never enter the unmatched queue. Catalog facts for titles the catalog
+  does not have are fetched by the job `media.catalog`, 20 a minute, tracked titles first. A TMDB
+  outage is not counted as a try. A title only a media server has, which nobody tracks, is
+  refreshed (and gets air times) monthly, after the rest.
+- **On my server.** `GET /my-server` (a list) and `/my-server/home` (suggestions and rails) read the
+  index, the catalog and the derived tracking rows in one query; nothing waits for TMDB or the server.
+  The rules (moods, the vote-weighted score, what is left out, the day's suggestions) are pure, in
+  `packages/core`. Recommendations come from memory and are fetched after the answer. There is no
+  "not seen by a friend": friends only share what they watched lately, not their history.
+- **Opening a title.** `GET /titles/{key}/places` gives a link per server the person can see it on, to
+  the server's own web app (Plex: app.plex.tv), without any token. With `?episode=` the server is asked
+  for the episode, for at most three seconds; then the link is the series. The address is the one the
+  admin set for people, else the app's own unless its host is a bare name or this machine.
+- **What arrived.** An access row remembers when it appeared, or nothing when it was there at the
+  first complete look. The job `media.news` (every ten minutes) writes each title a person has down once
+  in `server_titles`, which outlives the file, so a replaced file is not news. New and on the
+  watchlist: one notice, however many titles; the Seerr notice for the same title is not sent as well.
+  The weekly overview goes out on Fridays from 17:00 in the person's time zone, or on
+  Saturday when the app was away, with everything since the last one. A season requested after that
+  first notice is announced when Seerr has it.
+
 ## 8. Logs, health and monitoring
 
 - **Logs:** structured JSON lines on stdout (`time`, `level`, `msg`; a small logger in `apps/server/src/log.ts`, no dependency), with the level from `LOG_LEVEL`. A module's line about something that failed is a warning. Never
   passwords, tokens, integration credentials or personal data such as e-mail addresses.
 - **Health:** `GET /api/health` (the process is up) and `GET /api/health/ready` (databases open,
   migrations done). The Docker image's `HEALTHCHECK` and the CI smoke tests use them.
-- **Admin UI, "System"** (self-hosted): sections in Manage. *System*: the
+- **Admin UI, "System"** (self-hosted): sections in Settings. *System*: the
   version, uptime, the data folder, free disk space, the size of the databases (with their WAL),
   the poster cache, the profile photos and the backups, and the background jobs: running or
   paused (`WORKER=off`), how many are planned or more than five minutes late, and each failing job
   by its kind and error (never whose it is) with *Retry now* (`GET /api/v1/instance/system`,
   `POST /api/v1/instance/jobs/{id}/retry`). *Backups*: §2 (`/api/v1/instance/backups`).
-  *Updates*: the update check (§9). Integration health stays with the integration: Manage →
-  Media servers shows each server's last error. The Backups section names the restore command and
+  *Updates*: the update check (§9). Integration health stays with the integration: Settings →   Media servers shows each server's last error. The Backups section names the restore command and
   the docs page with its commands (§2); it lists `before-restore` backups as "before a restore".
 - **Public instance:** the operator page shows the same *Service health* section; backups and
   updates are the operator's own job there.
@@ -493,7 +559,7 @@ reporting; acknowledgement within 7 days; fixes go into the latest release.
   `dimfall.tar.gz`.
 - **Update notification:** when a check leaves a release newer than the running version on the
   chosen channel (a beta only on the beta channel), every admin gets one `update_available`
-  notification ("Dimfall X.Y.Z is available", linking to Manage → Updates). The newest version
+  notification ("Dimfall X.Y.Z is available", linking to Settings → Updates). The newest version
   announced is kept in the instance setting `updateAnnounced`, so a version is told once: not
   again after a restart, after the notification is pruned, or to an admin added later; only a higher
   version is news again. It is made after any check that finds the release (the hourly job or
@@ -638,5 +704,5 @@ theme can flash away.
 | Lint | Biome formats and lints the sources; three of its rules are off for them (`biome.json`): `!important` and descending specificity, which overriding another app needs, and duplicate properties, which give older TV browsers a plain colour before a `color-mix()` |
 | Privacy | No font service, no script, no tracking. The fonts load from the theme's own folder (jsDelivr, or the user's own server); the README says jsDelivr sees the address of whoever loads it and how to serve `dist/` yourself instead. A system-fonts add-on downloads no fonts at all |
 | Test | CI job `jellyfin-theme`, a matrix over Jellyfin 10.10.7, 10.11.11 and 12.4 (the official image, pinned by digest): `test/make-media.mjs` makes a library that looks like a real one (twelve made-up films and three series with `.nfo` metadata; posters, wide backdrops, transparent title logos, season posters, episode stills and cast photos drawn by `test/art.mjs` from SVG shapes, gradients and the theme's fonts in Playwright, never real artwork; one silent VP9 clip made with the image's own ffmpeg, with chapters and two audio tracks, and English subtitles beside every video, so the player shows its chapter marks and menus); Jellyfin starts with its DNS pointing nowhere, so nothing is fetched from the internet; `test/setup-jellyfin.mjs` runs the first-run wizard through the API, adds two people with pictures, the libraries, the cast's photos, a collection, things watched, half-watched and favourite (so Continue Watching and Next Up fill), and sets the custom CSS to an `@import` of `dist/` served by `test/serve.mjs` (with CORS, as jsDelivr does); `pnpm theme:e2e` (Playwright, `themes/jellyfin/playwright.config.ts`) checks sign-in, home, the Up Next add-on, a library, the title pages of a film, a series, a season and a collection, search, a menu, the player and the dashboard (only on 10.10: from 10.11 the dashboard loads no custom CSS), at desktop size, on a phone (Pixel 7 emulation, so Jellyfin picks its mobile layout) and in Jellyfin's TV layout at 1920 × 1080 (forced through its saved setting, `layout` = `tv` in local storage, and moved with the arrow keys), for the theme's colours, fonts and identity (the backdrop's scrim, the title logo, Jellyfin's own logo in the ink colour, the glass header, posters across a row, the episode grid, the focus ring) and runs axe's contrast rule. The player is paused and photographed with its controls, the subtitle menu, Skip Intro (put in with Jellyfin's own markup, as the library has no media segments) and Up Next (by seeking to the last half minute). Popular plugins (Media Bar, Jellyfin Enhanced, Home Screen Sections) are not installed (the server has no internet and they follow their own Jellyfin versions): `test/plugins.ts` puts in the markup their scripts build, written by hand, and loads each plugin's own stylesheet from jsDelivr at a pinned commit, before the theme as on a server; the test is skipped when jsDelivr cannot be reached. Intro Skipper needs no markup of its own: from 10.10 it uses Jellyfin's Skip Intro button. The home test checks that a library's name drawn into its picture is hidden under it (for sighted readers only); the `library-names.css` add-on that shows it again is only checked by the build. The screenshots are the job's artifact (`jellyfin-theme-<version>`), with a snapshot of every page (`test/snapshot.ts`: the DOM, Jellyfin's stylesheets and the images it used); `pnpm theme:preview <snapshots dir>` (`test/preview.mjs`) shows the local `dist/` on those snapshots in seconds, for working on the CSS without a Jellyfin. The curated screenshots in `screenshots/` come from this job. Not a required check: a new Jellyfin can break the theme without blocking the app |
-| Publishing | A public repository `<owner>/dimfall-jellyfin-theme` (`dimfall/dimfall-jellyfin-theme`, public since 2026-12-07 with 0.1.0 and 0.1.1, published by hand with `publish.mjs`; the README's hero and cards in `screenshots/readme/` are composed from the raw screenshots by `pnpm theme:showcase` until the app's public repository and its workflow exist; GitHub Pages serves `main` as an always-newest URL, `dimfall.github.io/dimfall-jellyfin-theme/dist/dimfall.min.css`, with a ten-minute cache and CORS open for the fonts). `.github/workflows/jellyfin-theme.yml`, run by hand with a version, checks the build and the tests, and `publish.mjs` copies `README.md`, `LICENSE`, `CHANGELOG.md`, `dist/`, `src/` and `screenshots/` into it (refusing when `package.json`, the changelog or the README disagree), then the workflow commits, tags `v<version>` and creates the release there. Users import a pinned version from jsDelivr; the theme is developed here and pull requests come here |
+| Publishing | A public repository `<owner>/dimfall-jellyfin-theme` (`dimfall/dimfall-jellyfin-theme`, public since 2026-12-07 with 0.1.0 and 0.1.1, published by hand with `publish.mjs`; the README's hero and cards in `screenshots/readme/` are composed from the raw screenshots by `pnpm theme:showcase` until the app's public repository and its workflow exist; GitHub Pages serves `main` as an always-newest URL, `dimfall.github.io/dimfall-jellyfin-theme/dist/dimfall.min.css`, with a ten-minute cache and CORS open for the fonts). `.github/workflows/jellyfin-theme.yml`, run by hand with a version, checks the build and the tests, and `publish.mjs` copies `README.md`, `LICENSE`, `CHANGELOG.md`, `dist/`, `src/` and `screenshots/` into it (refusing when `package.json`, the changelog or the README disagree), then the workflow merges it there through a pull request, tags `v<version>` and creates the release. `main` is protected in the theme and the plugin repository since 2026-12-22 (pull requests only, no force push or deletion; the plugin's `build` check must pass), so a release by hand goes through a pull request too. Users import a pinned version from jsDelivr; the theme is developed here and pull requests come here |
 | Versions | Semantic versions of its own, in `package.json` and `CHANGELOG.md`. When a Jellyfin release breaks something, the fix is a patch release and the matrix gets the new version |

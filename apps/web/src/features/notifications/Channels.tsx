@@ -1,15 +1,24 @@
 // Settings: notification channels (ntfy, e-mail, webhook).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, Mail, Webhook } from "lucide-react";
 import { useState } from "react";
 import { Form } from "react-aria-components";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { formatDate } from "../../lib.ts";
 import { Button } from "../../ui/Button.tsx";
+import { ErrorState } from "../../ui/ErrorState.tsx";
+import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
-import { Toggle } from "../../ui/Toggle.tsx";
+import {
+  FormActions,
+  FormRow,
+  Group,
+  ToggleRow,
+  useFormRow,
+  useInstantSave,
+} from "../settings/blocks.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 
 type Kind = "ntfy" | "email" | "webhook";
 const KEY = ["notification-channels"] as const;
@@ -26,25 +35,31 @@ function useChannelActions() {
   const toast = useToast();
   const done = (data: Channels) => client.setQueryData(KEY, data);
   return {
-    set: async (kind: Kind, body: Record<string, string>) => {
+    /** Returns the problem's words, or null when it was saved. */
+    set: async (kind: Kind, body: Record<string, string>): Promise<string | null> => {
       try {
         done(
           unwrap(
             await api.PUT("/notifications/channels/{kind}", { params: { path: { kind } }, body }),
           ),
         );
-        return true;
+        return null;
       } catch (e) {
-        toast.show({
-          message: problemCode(e) === "invalid_channel" ? m.channel_invalid() : m.link_error(),
-        });
-        return false;
+        return problemCode(e) === "invalid_channel" ? m.channel_invalid() : m.link_error();
       }
     },
-    remove: async (kind: Kind) =>
-      done(
-        unwrap(await api.DELETE("/notifications/channels/{kind}", { params: { path: { kind } } })),
-      ),
+    remove: async (kind: Kind) => {
+      try {
+        done(
+          unwrap(
+            await api.DELETE("/notifications/channels/{kind}", { params: { path: { kind } } }),
+          ),
+        );
+        return null;
+      } catch {
+        return m.settings_save_failed();
+      }
+    },
     test: async (kind: Kind) => {
       try {
         const r = unwrap(
@@ -61,146 +76,153 @@ function useChannelActions() {
   };
 }
 
-function Status({ c }: { c: { lastSentAt: string | null; lastError: string | null } }) {
+type Sent = { lastSentAt: string | null; lastError: string | null };
+
+/** The last error stays with its channel; otherwise when it last sent. */
+function status(c: Sent, fallback: string) {
   if (c.lastError) {
     return (
-      <p role="alert" className="t-meta text-danger">
+      <span role="alert" className="text-danger">
         {m.channel_error({ error: c.lastError })}
-      </p>
+      </span>
     );
   }
-  if (c.lastSentAt) {
-    return (
-      <p className="t-meta text-ink-muted">{m.channel_last({ date: formatDate(c.lastSentAt) })}</p>
-    );
-  }
-  return null;
+  return c.lastSentAt ? m.channel_last({ date: formatDate(c.lastSentAt) }) : fallback;
 }
 
-function Card({
-  icon: Icon,
-  title,
-  hint,
-  children,
-}: {
-  icon: typeof Mail;
-  title: string;
-  hint: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-3 rounded-xl bg-raised p-4">
-      <div className="flex items-start gap-3">
-        <Icon size={20} aria-hidden="true" className="mt-0.5 flex-none text-accent" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="t-label">{title}</span>
-          <span className="t-meta text-ink-muted">{hint}</span>
-        </div>
-      </div>
-      {children}
-    </div>
-  );
+/** Saving a channel's form, and the quiet actions of one that is on. */
+function useChannelForm(kind: Kind) {
+  const actions = useChannelActions();
+  const toast = useToast();
+  const { close } = useFormRow();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  return {
+    busy,
+    error,
+    clearError: () => setError(undefined),
+    async submit(body: Record<string, string>) {
+      setBusy(true);
+      const problem = await actions.set(kind, body);
+      setBusy(false);
+      if (problem) return setError(problem);
+      toast.show({ message: m.settings_saved() });
+      close();
+    },
+    quiet: (
+      <>
+        <Button variant="quiet" onPress={() => void actions.test(kind)}>
+          {m.channel_test()}
+        </Button>
+        <Button
+          variant="quiet"
+          onPress={async () => {
+            const problem = await actions.remove(kind);
+            if (problem) toast.show({ message: problem });
+            else close();
+          }}
+        >
+          {m.channel_turn_off()}
+        </Button>
+      </>
+    ),
+  };
 }
 
-function Ntfy({ c }: { c: Channels["ntfy"] }) {
-  const a = useChannelActions();
+function NtfyForm({ c }: { c: Channels["ntfy"] }) {
+  const form = useChannelForm("ntfy");
   const [server, setServer] = useState(c.server ?? "https://ntfy.sh");
   const [topic, setTopic] = useState(c.topic ?? "");
   const [token, setToken] = useState("");
+  const changed =
+    server !== (c.server ?? "https://ntfy.sh") || topic !== (c.topic ?? "") || token !== "";
+  useDirty(changed);
+  const edit = (set: (v: string) => void) => (v: string) => {
+    form.clearError();
+    set(v);
+  };
   return (
-    <Card icon={BellRing} title="ntfy" hint={m.channel_ntfy_hint()}>
-      <Form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void a.set("ntfy", { server, topic, ...(token ? { token } : {}) });
-          setToken("");
-        }}
+    <Form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.submit({ server, topic, ...(token ? { token } : {}) });
+      }}
+    >
+      <TextField
+        label={m.channel_ntfy_server()}
+        value={server}
+        onChange={edit(setServer)}
+        error={form.error}
+      />
+      <TextField
+        label={m.channel_ntfy_topic()}
+        hint={m.channel_ntfy_topic_hint()}
+        value={topic}
+        onChange={edit(setTopic)}
+        isRequired
+      />
+      <TextField
+        label={m.channel_ntfy_token()}
+        hint={c.hasToken ? m.channel_secret_kept() : m.channel_optional()}
+        value={token}
+        onChange={edit(setToken)}
+        type="password"
+        autoComplete="off"
+      />
+      <FormActions
+        label={c.enabled ? m.channel_update() : m.channel_turn_on()}
+        isBusy={form.busy}
+        // A channel that is off can be turned on as filled in.
+        isDisabled={!topic.trim() || (c.enabled && !changed)}
       >
-        <TextField label={m.channel_ntfy_server()} value={server} onChange={setServer} />
-        <TextField
-          label={m.channel_ntfy_topic()}
-          hint={m.channel_ntfy_topic_hint()}
-          value={topic}
-          onChange={setTopic}
-          isRequired
-        />
-        <TextField
-          label={m.channel_ntfy_token()}
-          hint={c.hasToken ? m.channel_secret_kept() : m.channel_optional()}
-          value={token}
-          onChange={setToken}
-          type="password"
-          autoComplete="off"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="secondary" isDisabled={!topic.trim()}>
-            {c.enabled ? m.channel_update() : m.channel_turn_on()}
-          </Button>
-          {c.enabled && (
-            <>
-              <Button variant="quiet" onPress={() => void a.test("ntfy")}>
-                {m.channel_test()}
-              </Button>
-              <Button variant="quiet" onPress={() => void a.remove("ntfy")}>
-                {m.channel_turn_off()}
-              </Button>
-            </>
-          )}
-        </div>
-      </Form>
-      <Status c={c} />
-    </Card>
+        {c.enabled && form.quiet}
+      </FormActions>
+    </Form>
   );
 }
 
-function WebhookCard({ c }: { c: Channels["webhook"] }) {
-  const a = useChannelActions();
+function WebhookForm({ c }: { c: Channels["webhook"] }) {
+  const form = useChannelForm("webhook");
   const [url, setUrl] = useState(c.url ?? "");
   const [secret, setSecret] = useState("");
+  const changed = url !== (c.url ?? "") || secret !== "";
+  useDirty(changed);
   return (
-    <Card icon={Webhook} title={m.channel_webhook()} hint={m.channel_webhook_hint()}>
-      <Form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void a.set("webhook", { url, ...(secret ? { secret } : {}) });
-          setSecret("");
+    <Form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.submit({ url, ...(secret ? { secret } : {}) });
+      }}
+    >
+      <TextField
+        label={m.channel_webhook_url()}
+        value={url}
+        onChange={(v) => {
+          form.clearError();
+          setUrl(v);
         }}
+        type="url"
+        isRequired
+        error={form.error}
+      />
+      <TextField
+        label={m.channel_webhook_secret()}
+        hint={c.hasSecret ? m.channel_secret_kept() : m.channel_webhook_secret_hint()}
+        value={secret}
+        onChange={setSecret}
+        type="password"
+        autoComplete="off"
+      />
+      <FormActions
+        label={c.enabled ? m.channel_update() : m.channel_turn_on()}
+        isBusy={form.busy}
+        isDisabled={!url.trim() || (c.enabled && !changed)}
       >
-        <TextField
-          label={m.channel_webhook_url()}
-          value={url}
-          onChange={setUrl}
-          type="url"
-          isRequired
-        />
-        <TextField
-          label={m.channel_webhook_secret()}
-          hint={c.hasSecret ? m.channel_secret_kept() : m.channel_webhook_secret_hint()}
-          value={secret}
-          onChange={setSecret}
-          type="password"
-          autoComplete="off"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="secondary" isDisabled={!url.trim()}>
-            {c.enabled ? m.channel_update() : m.channel_turn_on()}
-          </Button>
-          {c.enabled && (
-            <>
-              <Button variant="quiet" onPress={() => void a.test("webhook")}>
-                {m.channel_test()}
-              </Button>
-              <Button variant="quiet" onPress={() => void a.remove("webhook")}>
-                {m.channel_turn_off()}
-              </Button>
-            </>
-          )}
-        </div>
-      </Form>
-      <Status c={c} />
-    </Card>
+        {c.enabled && form.quiet}
+      </FormActions>
+    </Form>
   );
 }
 
@@ -211,33 +233,58 @@ function WebhookCard({ c }: { c: Channels["webhook"] }) {
 export function NotificationChannels() {
   const q = useChannels();
   const a = useChannelActions();
-  if (!q.data) return null;
-  const c = q.data;
-  return (
-    <section aria-label={m.channel_title()} className="flex flex-col gap-3">
-      <h3 className="t-label">{m.channel_title()}</h3>
-      {c.email.available && (
-        <Card icon={Mail} title={m.channel_email()} hint={m.channel_email_hint()}>
-          <div className="flex items-center justify-between gap-3">
-            <span className="t-secondary">{m.channel_email_toggle()}</span>
-            <Toggle
-              label={m.channel_email_toggle()}
-              isSelected={c.email.enabled}
-              onChange={(on) => void (on ? a.set("email", {}) : a.remove("email"))}
-            />
-          </div>
-          {c.email.enabled && (
-            <div>
-              <Button variant="quiet" onPress={() => void a.test("email")}>
-                {m.channel_test()}
-              </Button>
-            </div>
+  const save = useInstantSave();
+  if (!q.data) {
+    return (
+      <Group title={m.channel_title()}>
+        <div className="py-4">
+          {q.isError ? (
+            <ErrorState body={m.link_error()} onRetry={() => void q.refetch()} />
+          ) : (
+            <Skeleton className="h-24 w-full" />
           )}
-          <Status c={c.email} />
-        </Card>
+        </div>
+      </Group>
+    );
+  }
+  const c = q.data;
+  const email = async (on: boolean) => {
+    const problem = on ? await a.set("email", {}) : await a.remove("email");
+    if (problem) throw new Error(problem);
+  };
+  return (
+    <Group title={m.channel_title()}>
+      {c.email.available && (
+        <ToggleRow
+          title={m.channel_email_toggle()}
+          hint={status(c.email, m.channel_email_hint())}
+          isSelected={c.email.enabled}
+          onChange={(on) => void save(on, c.email.enabled, email)}
+        />
       )}
-      <Ntfy c={c.ntfy} />
-      <WebhookCard c={c.webhook} />
-    </section>
+      {c.email.available && c.email.enabled && (
+        <div className="py-2">
+          <Button variant="quiet" className="-ml-3 !px-3" onPress={() => void a.test("email")}>
+            {m.channel_test()}
+          </Button>
+        </div>
+      )}
+      <FormRow
+        id="ntfy"
+        title="ntfy"
+        hint={status(c.ntfy, c.ntfy.enabled ? (c.ntfy.server ?? "") : m.channel_ntfy_hint())}
+        action={c.ntfy.enabled ? m.settings_change() : m.settings_set_up()}
+      >
+        <NtfyForm c={c.ntfy} />
+      </FormRow>
+      <FormRow
+        id="webhook"
+        title={m.channel_webhook()}
+        hint={status(c.webhook, m.channel_webhook_hint())}
+        action={c.webhook.enabled ? m.settings_change() : m.settings_set_up()}
+      >
+        <WebhookForm c={c.webhook} />
+      </FormRow>
+    </Group>
   );
 }

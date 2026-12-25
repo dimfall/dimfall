@@ -50,8 +50,8 @@ export function MediaHint({
         </button>
       ) : (
         <Link
-          to={link ? "/settings" : "/manage"}
-          hash={link ? "import" : "media"}
+          to="/settings/$page"
+          params={{ page: link ? "my-servers" : "media-servers" }}
           className={action}
         >
           {label}

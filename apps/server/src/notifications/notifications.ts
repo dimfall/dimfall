@@ -10,7 +10,20 @@ import {
   type Timing,
   type TitleKey,
 } from "@dimfall/core";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { createNames } from "../catalog/names.ts";
 import type { Config } from "../config.ts";
 import type { Databases } from "../db/open.ts";
@@ -20,6 +33,7 @@ import {
   notificationRules,
   notifications,
   pushSubscriptions,
+  serverTitles,
   togetherRequests,
   user,
   userPreferences,
@@ -32,9 +46,11 @@ import { getSetting, publicUrl, setSetting } from "../settings.ts";
 import type { Tracking } from "../tracking/tracking.ts";
 import type { ChannelKind, Channels } from "./channels.ts";
 import {
+  arrivals,
   type Item,
   onServer,
   personNew,
+  serverWeek,
   single,
   summary,
   testMessage,
@@ -122,6 +138,10 @@ interface Payload {
   days?: number | null;
   /** A release of the app, for `update_available`. */
   version?: string;
+  /** Several titles on my server in one notice: how many, and the first of them. */
+  films?: number;
+  series?: number;
+  titleKeys?: string[];
 }
 
 /**
@@ -301,6 +321,7 @@ export function createNotifications(o: NotificationsOptions) {
           subject: from,
           now: now(),
           timeoutMs: 5000,
+          onFailure: (why) => log(`A push to a device failed: ${why}`),
           ...(o.fetch ? { fetch: o.fetch } : {}),
         }),
       })),
@@ -322,7 +343,6 @@ export function createNotifications(o: NotificationsOptions) {
           .set({ failures: d.failures + 1 })
           .where(eq(pushSubscriptions.id, d.id))
           .run();
-        log("A push to a device failed; it is tried again with the next message");
       }
     }
     return sent;
@@ -520,6 +540,8 @@ export function createNotifications(o: NotificationsOptions) {
     payload: Payload,
     dedupe: string,
     message: (title: string) => { title: string; body: string; url: string },
+    /** It has a switch of its own, so the one for episodes does not silence it. */
+    ownSwitch = false,
   ) {
     const t = now();
     const res = app
@@ -536,7 +558,7 @@ export function createNotifications(o: NotificationsOptions) {
       })
       .onConflictDoNothing()
       .run();
-    if (!res.changes || rule(userId).timing === "off") return;
+    if (!res.changes || (!ownSwitch && rule(userId).timing === "off")) return;
     const key = payload.titleKey ?? "";
     const title = names.titleNames([key]).get(key)?.title ?? key;
     try {
@@ -546,11 +568,97 @@ export function createNotifications(o: NotificationsOptions) {
     }
   }
 
-  /** A title I requested through Seerr is on the server. */
-  async function announceOnServer(userId: string, titleKey: string) {
-    await announce(userId, "on_server", { titleKey }, `on_server:${titleKey}`, (title) =>
-      onServer(title, titleKey),
+  const nameOf = (keys: string[]) => {
+    const info = names.titleNames(keys);
+    return keys.map((k) => info.get(k)?.title ?? k);
+  };
+  const kinds = (keys: string[]) => {
+    const series = keys.filter((k) => k.startsWith("tv:")).length;
+    return { films: keys.length - series, series };
+  };
+
+  /** When the person last heard that a title is on their server; 0 when they did not. */
+  const toldAt = (userId: string, titleKey: string) =>
+    app
+      .select({ at: serverTitles.toldAt })
+      .from(serverTitles)
+      .where(and(eq(serverTitles.userId, userId), eq(serverTitles.titleKey, titleKey)))
+      .get()?.at ?? 0;
+
+  /** Written after the notice: a failure in between repeats the notice's key, not the notice. */
+  function setTold(userId: string, titleKeys: string[]) {
+    const t = now();
+    for (const titleKey of titleKeys) {
+      app
+        .insert(serverTitles)
+        .values({ userId, titleKey, arrivedAt: t, toldAt: t })
+        .onConflictDoUpdate({
+          target: [serverTitles.userId, serverTitles.titleKey],
+          set: { toldAt: t },
+        })
+        .run();
+    }
+  }
+
+  /** Titles from my watchlist arrived on my server: one notice, however many. */
+  async function announceArrivals(userId: string, titleKeys: string[]) {
+    const all = titleKeys.filter((k) => !toldAt(userId, k)).sort();
+    const [first] = all;
+    if (!first) return;
+    if (all.length === 1) {
+      await announce(
+        userId,
+        "on_server",
+        { titleKey: first, reason: "watchlist" },
+        `on_server:${first}`,
+        (title) => onServer(title, first),
+        true,
+      );
+      setTold(userId, all);
+      return;
+    }
+    const shown = all.slice(0, 2);
+    await announce(
+      userId,
+      "on_server_many",
+      { titleKey: first, titleKeys: shown, ...kinds(all) },
+      `on_server_many:${all.join(",")}`,
+      () => arrivals(nameOf(shown), all.length),
+      true,
     );
+    setTold(userId, all);
+  }
+
+  /** What is new on my server this week, the best rated first; once per Friday. */
+  async function announceServerWeek(userId: string, date: string, titleKeys: string[]) {
+    const first = titleKeys[0];
+    if (!first) return;
+    const n = kinds(titleKeys);
+    await announce(
+      userId,
+      "server_week",
+      { titleKey: first, titleKeys: [first], ...n },
+      `server_week:${date}`,
+      (title) => serverWeek(n.films, n.series, title),
+      true,
+    );
+  }
+
+  /**
+   * What I requested through Seerr is on the server. Not when I heard about the title after I asked,
+   * because it was on my watchlist too; a season asked for later is news again.
+   */
+  async function announceOnServer(userId: string, titleKey: string, requestedAt = 0) {
+    const before = toldAt(userId, titleKey);
+    if (before && before >= requestedAt) return;
+    await announce(
+      userId,
+      "on_server",
+      { titleKey },
+      `on_server:${titleKey}${requestedAt ? `:${requestedAt}` : ""}`,
+      (title) => onServer(title, titleKey),
+    );
+    setTold(userId, [titleKey]);
   }
 
   /** A new film or series with someone I follow. */
@@ -629,6 +737,12 @@ export function createNotifications(o: NotificationsOptions) {
 
   /** Read notifications go after 90 days. */
   function prune() {
+    // Watched is read, so these are tidied up in time too.
+    app
+      .update(notifications)
+      .set({ readAt: now() })
+      .where(and(isNull(notifications.readAt), episodeSeen))
+      .run();
     app
       .delete(notifications)
       .where(
@@ -652,7 +766,10 @@ export function createNotifications(o: NotificationsOptions) {
       throw new NotificationError(429, "too_many_tests", "One test message a minute");
     }
     lastTest.set(userId, t);
-    return pushTo(userId, testMessage(), "test");
+    const sent = await pushTo(userId, testMessage(), "test");
+    // Nothing arrived: the advice is to switch push off and on and try again, so allow that.
+    if (sent === 0) lastTest.delete(userId);
+    return sent;
   }
 
   /** A test message through one other channel, with the same one-a-minute limit. */
@@ -668,12 +785,19 @@ export function createNotifications(o: NotificationsOptions) {
   }
 
   /** My list, newest first, a page at a time (cursor: the last item's time and ID). */
+  /**
+   * The episode a notification is about has been watched since, wherever that was marked. Such a
+   * notification is done: it shows as watched and no longer counts as unread. The outer columns are
+   * written out, since the query builder would leave their table off inside the subquery.
+   */
+  const episodeSeen = sql<number>`EXISTS (SELECT 1 FROM watch_events w WHERE w.user_id = "notifications"."user_id" AND w.title_key = json_extract("notifications"."payload", '$.titleKey') AND w.episode_id = json_extract("notifications"."payload", '$.episodeId') AND w.deleted_at IS NULL)`;
+
   function list(
     userId: string,
     page: { limit: number; before?: { at: number; id: string } | undefined },
   ) {
     const rows = app
-      .select()
+      .select({ ...getTableColumns(notifications), watched: episodeSeen.mapWith(Boolean) })
       .from(notifications)
       .where(
         and(
@@ -702,13 +826,16 @@ export function createNotifications(o: NotificationsOptions) {
           and(
             eq(notifications.userId, userId),
             isNull(notifications.readAt),
+            sql`NOT ${episodeSeen}`,
             // What the list leaves out (from someone no longer here) is not counted either.
             sql`(json_extract(${notifications.payload}, '$.fromUser') IS NULL OR EXISTS (SELECT 1 FROM ${user} WHERE ${user.id} = json_extract(${notifications.payload}, '$.fromUser') AND coalesce(${user.banned}, 0) = 0))`,
           ),
         )
         .get()?.n ?? 0;
     const payloads = shown.map((r) => r.payload as Payload);
-    const info = names.titleNames(payloads.flatMap((p) => (p.titleKey ? [p.titleKey] : [])));
+    const info = names.titleNames(
+      payloads.flatMap((p) => [...(p.titleKey ? [p.titleKey] : []), ...(p.titleKeys ?? [])]),
+    );
     const actorIds = [...new Set(payloads.flatMap((p) => (p.fromUser ? [p.fromUser] : [])))];
     const actors = new Map(
       actorIds.length
@@ -791,11 +918,20 @@ export function createNotifications(o: NotificationsOptions) {
             person: p.personId !== undefined ? { id: p.personId, name: p.personName ?? "" } : null,
             period: p.period ?? null,
             update: p.version ? { version: p.version } : null,
+            server: p.titleKeys
+              ? {
+                  films: p.films ?? 0,
+                  series: p.series ?? 0,
+                  titles: p.titleKeys.map((k) => info.get(k)?.title ?? k),
+                }
+              : null,
+            fromWatchlist: r.kind === "on_server" && p.reason === "watchlist",
             moderation: p.action
               ? { action: p.action, reason: p.reason ?? "other", days: p.days ?? null }
               : null,
+            watched: r.watched,
             createdAt: r.createdAt,
-            readAt: r.readAt,
+            readAt: r.readAt ?? (r.watched ? r.createdAt : null),
           },
         ];
       }),
@@ -831,6 +967,8 @@ export function createNotifications(o: NotificationsOptions) {
     detect,
     deliver,
     announceOnServer,
+    announceArrivals,
+    announceServerWeek,
     announcePerson,
     announceYearReviews,
     announceUpdate,

@@ -8,10 +8,12 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { type DiscoverSearch, discoverSearch } from "../features/browse/discoverSearch.ts";
+import { redirectOld } from "../features/settings/addresses.ts";
 import { AppShell } from "../features/shell/AppShell.tsx";
 import { NotFound, RouteError } from "../features/shell/Fallbacks.tsx";
-import { titleQuery, upNextQuery, useSession } from "../features/tracking/queries.ts";
+import { titleQuery, upNextQuery } from "../features/tracking/queries.ts";
 import { announceScreen } from "../platform/announce.ts";
 import { replaceLocation } from "../platform/index.ts";
 import { api } from "./api.ts";
@@ -68,9 +70,6 @@ const PersonPage = lazy(() =>
 const CollectionPage = lazy(() =>
   import("../features/title/CollectionPage.tsx").then((m) => ({ default: m.CollectionPage })),
 );
-const Manage = lazy(() =>
-  import("../features/admin/Manage.tsx").then((m) => ({ default: m.Manage })),
-);
 const About = lazy(() => import("../features/about/About.tsx").then((m) => ({ default: m.About })));
 const ProfilePage = lazy(() =>
   import("../features/profile/ProfilePage.tsx").then((m) => ({ default: m.ProfilePage })),
@@ -86,8 +85,8 @@ const FriendInvitePage = lazy(() =>
     default: m.FriendInvitePage,
   })),
 );
-const SettingsPage = lazy(() =>
-  import("../features/shell/SettingsPage.tsx").then((m) => ({ default: m.SettingsPage })),
+const SettingsShell = lazy(() =>
+  import("../features/settings/SettingsShell.tsx").then((m) => ({ default: m.SettingsShell })),
 );
 
 const PublicPage = lazy(() =>
@@ -119,9 +118,17 @@ const Library = lazy(() =>
 const Share = lazy(() =>
   import("../features/share/SharePage.tsx").then((m) => ({ default: m.SharePage })),
 );
-const TitlePage = lazy(() =>
-  import("../features/title/TitlePage.tsx").then((m) => ({ default: m.TitlePage })),
-);
+// Loaded ahead, once the first screen is there: the poster that was pressed can only grow into a
+// page that draws at once. A lazy component waits a moment even when its code has arrived, so the
+// page itself is used as soon as it is known.
+type TitlePageType = typeof import("../features/title/TitlePage.tsx").TitlePage;
+let titlePage: TitlePageType | null = null;
+const loadTitlePage = () =>
+  import("../features/title/TitlePage.tsx").then((m) => {
+    titlePage = m.TitlePage;
+    return { default: m.TitlePage };
+  });
+const LazyTitlePage = lazy(loadTitlePage);
 
 /**
  * Whether the instance still needs its setup wizard. Once set up, it never needs it again, so that
@@ -228,67 +235,37 @@ const notificationsRoute = createRoute({
   component: Notifications,
 });
 const str = (v: unknown) => (typeof v === "string" && v.length < 2000 ? v : undefined);
-const LISTS = new Set(["trending", "popular", "upcoming", "anticipated", "top_rated"]);
-/** The Discover page's filters as they appear in the URL. */
-export interface DiscoverSearch {
-  list?: "trending" | "popular" | "upcoming" | "anticipated" | "top_rated";
-  kind?: "all" | "movie" | "tv";
-  genre?: number;
-  where?: string;
-  year?: number;
-  rating?: number;
-  lang?: string;
-  hide?: 1;
-  /** A network or studio: its TMDB ID and name (for the chip). */
-  nid?: number;
-  nname?: string;
-}
+
+export type { DiscoverSearch };
+
 const discover = createRoute({
   getParentRoute: () => app,
   path: "/discover",
-  // The grid and its filters live in the address, so going back from a title lands on the same
-  // grid; a genre alone (a chip on a title page) opens Popular on that genre.
-  validateSearch: (s: Record<string, unknown>): DiscoverSearch => {
-    const num = (v: unknown) => {
-      const n = Number(v);
-      return Number.isFinite(n) && n > 0 ? n : undefined;
-    };
-    const out: DiscoverSearch = {};
-    if (LISTS.has(String(s.list))) out.list = s.list as DiscoverSearch["list"];
-    if (s.kind === "movie" || s.kind === "tv" || s.kind === "all") out.kind = s.kind;
-    const genre = num(s.genre);
-    if (genre && Number.isInteger(genre)) out.genre = genre;
-    const where = str(s.where);
-    if (where && /^(mine|\d{1,6})$/.test(where)) out.where = where;
-    const year = num(s.year);
-    if (year && Number.isInteger(year)) out.year = year;
-    const rating = num(s.rating);
-    if (rating && rating <= 10) out.rating = rating;
-    const lang = str(s.lang);
-    if (lang && /^[a-z]{2}$/.test(lang)) out.lang = lang;
-    if (String(s.hide) === "1") out.hide = 1;
-    const nid = num(s.nid);
-    const nname = str(s.nname);
-    if (nid && Number.isInteger(nid) && nname) {
-      out.nid = nid;
-      out.nname = nname.slice(0, 80);
-    }
-    return out;
-  },
+  validateSearch: discoverSearch,
   component: Discover,
 });
 const library = createRoute({
   getParentRoute: () => app,
   path: "/library",
   // Watched or Titles, so going back from a title lands on the side it came from.
-  // One status shown on its own (Watching, Up to date...); the page checks the value.
+  // One status shown on its own (Watching, Up to date...); the page checks the value. The type,
+  // the list filtered by and the title open beside the list are kept the same way.
   validateSearch: (
     s: Record<string, unknown>,
-  ): { view?: "titles" | "watched"; status?: string } => ({
+  ): {
+    view?: "titles" | "watched";
+    status?: string;
+    type?: "movie" | "tv";
+    list?: string;
+    open?: string;
+  } => ({
     ...(s.view === "watched" || s.view === "titles" ? { view: s.view } : {}),
     ...(typeof s.status === "string" && /^[a-z_]{1,20}$/.test(s.status)
       ? { status: s.status }
       : {}),
+    ...(s.type === "movie" || s.type === "tv" ? { type: s.type } : {}),
+    ...(typeof s.list === "string" && /^[\w-]{1,64}$/.test(s.list) ? { list: s.list } : {}),
+    ...(typeof s.open === "string" && /^(tv|movie):\d{1,12}$/.test(s.open) ? { open: s.open } : {}),
   }),
   component: Library,
 });
@@ -329,7 +306,9 @@ const titleRoute = createRoute({
   },
   component: function TitleRoute() {
     const { key } = titleRoute.useParams();
-    return <TitlePage titleKey={key} />;
+    // Kept for as long as the page is open: changing it halfway would start the page again.
+    const [Page] = useState<TitlePageType | typeof LazyTitlePage>(() => titlePage ?? LazyTitlePage);
+    return <Page titleKey={key} />;
   },
 });
 const lists = createRoute({ getParentRoute: () => app, path: "/lists", component: ListsPage });
@@ -371,13 +350,11 @@ const collection = createRoute({
     return <CollectionPage id={Number(id)} />;
   },
 });
+// Manage became part of Settings: its addresses lead there.
 const manage = createRoute({
   getParentRoute: () => app,
   path: "/manage",
-  component: function ManageRoute() {
-    const session = useSession();
-    return <Manage myId={session.data?.user.id} />;
-  },
+  beforeLoad: ({ location }) => redirectOld("/manage", location),
 });
 const about = createRoute({ getParentRoute: () => app, path: "/about", component: About });
 const profile = createRoute({
@@ -407,8 +384,15 @@ const friendInvite = createRoute({
 const settings = createRoute({
   getParentRoute: () => app,
   path: "/settings",
-  component: SettingsPage,
+  component: SettingsShell,
 });
+// The shell draws the chosen page itself, so the list stays where it was.
+const settingsList = createRoute({
+  getParentRoute: () => settings,
+  path: "/",
+  beforeLoad: ({ location }) => redirectOld("/settings", location),
+});
+const settingsPage = createRoute({ getParentRoute: () => settings, path: "$page" });
 
 const privacy = createRoute({ getParentRoute: () => root, path: "/privacy", component: Privacy });
 const terms = createRoute({ getParentRoute: () => root, path: "/terms", component: Terms });
@@ -528,6 +512,13 @@ const resetPassword = createRoute({
   },
 });
 
+// The browser's back and forward buttons arrive as popstate. Listening before the router is made
+// puts this first in line; after it, the note came too late and stuck to the next screen instead.
+let popped = false;
+window.addEventListener("popstate", () => {
+  popped = true;
+});
+
 export const router = createRouter({
   // A short cross-fade between screens where the browser supports it (app.css; off with reduced
   // motion). It starts after the first screen: there is nothing to fade from, and an app opened
@@ -549,7 +540,7 @@ export const router = createRouter({
       share,
       titleRoute,
       profile,
-      settings,
+      settings.addChildren([settingsList, settingsPage]),
       friends,
       friend,
       friendInvite,
@@ -579,11 +570,6 @@ export const router = createRouter({
 
 /** The five main screens: moving between them is a tab switch, not going deeper. */
 const TABS = new Set(["/", "/calendar", "/discover", "/library", "/profile"]);
-// The browser's back and forward buttons arrive as popstate before the router navigates.
-let popped = false;
-window.addEventListener("popstate", () => {
-  popped = true;
-});
 
 // How a screen change should look (app.css `data-nav`): a tab switch or going back is a quick
 // cross-fade without the screen's entrance; going deeper uses the full one.
@@ -597,6 +583,9 @@ router.subscribe("onBeforeNavigate", (e) => {
 const stopWaiting = router.subscribe("onResolved", () => {
   stopWaiting();
   router.update({ ...router.options, defaultViewTransition: true });
+  const ahead = () => void loadTitlePage().catch(() => undefined);
+  if (typeof requestIdleCallback === "function") requestIdleCallback(ahead, { timeout: 3000 });
+  else setTimeout(ahead, 1000);
 });
 
 // A new screen gets its heading as page title and as the focus; a change of filters on the same

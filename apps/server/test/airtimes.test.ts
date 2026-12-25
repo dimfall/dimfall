@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { createAirtimes } from "../src/catalog/airtimes.ts";
 import { createTvmaze } from "../src/catalog/tvmaze.ts";
 import { loadConfig } from "../src/config.ts";
 import { episodes, titles } from "../src/db/schema/catalog.ts";
@@ -174,4 +175,29 @@ describe("air times in the catalog", () => {
     expect(told).toEqual(["tv:9001"]);
     await core.stop();
   });
+});
+
+test("series only on a media server wait behind tracked ones, and a month", async () => {
+  const { core, tick, now } = await boot();
+  await core.catalog.ensure("tv:9001");
+  const libraryOnly = new Set<string>();
+  const air = createAirtimes({
+    db: core.dbs.catalogDb,
+    tvmaze: createTvmaze({}),
+    now,
+    libraryOnly: () => libraryOnly,
+  });
+  core.dbs.catalog.exec(
+    "INSERT INTO titles (key, kind, tmdb_id, original_title, genre_ids, cast, fetched_at, refresh_at, tmdb_status) VALUES ('tv:1', 'tv', 1, 'Only there', '[]', '[]', 0, 0, 'Returning Series')",
+  );
+  libraryOnly.add("tv:1");
+  // Never asked, both: the tracked one first.
+  await air.refreshDue(1);
+  expect(seen).toContain("episodes 77");
+  await air.refreshDue(1);
+  seen.length = 0;
+  tick(8 * DAY);
+  await air.refreshDue(5);
+  expect(seen.filter((s) => s.startsWith("lookup"))).toEqual([]);
+  await core.stop();
 });

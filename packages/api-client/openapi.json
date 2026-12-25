@@ -10,7 +10,249 @@
     }
   ],
   "components": {
-    "schemas": {},
+    "schemas": {
+      "MyServerState": {
+        "type": "string",
+        "enum": ["none", "building", "ready", "down"]
+      },
+      "MyServerList": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/MyServerState"
+          },
+          "asOf": {
+            "type": ["string", "null"]
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyServerItem"
+            }
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["state", "asOf", "servers", "count", "items", "nextCursor"]
+      },
+      "MyServerItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["movie", "tv"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": ["number", "null"]
+          },
+          "posterPath": {
+            "type": ["string", "null"]
+          },
+          "score": {
+            "type": ["number", "null"]
+          },
+          "minutes": {
+            "type": ["number", "null"]
+          },
+          "addedAt": {
+            "type": ["string", "null"]
+          },
+          "progress": {
+            "type": ["number", "null"]
+          },
+          "next": {
+            "type": ["object", "null"],
+            "properties": {
+              "episodeId": {
+                "type": "number"
+              },
+              "season": {
+                "type": "number"
+              },
+              "number": {
+                "type": "number"
+              },
+              "onServer": {
+                "type": "boolean"
+              }
+            },
+            "required": ["episodeId", "season", "number", "onServer"]
+          },
+          "onWatchlist": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "title",
+          "year",
+          "posterPath",
+          "score",
+          "minutes",
+          "addedAt",
+          "progress",
+          "next",
+          "onWatchlist"
+        ]
+      },
+      "MyServerMood": {
+        "type": "string",
+        "enum": [
+          "funny",
+          "exciting",
+          "tense",
+          "scary",
+          "touching",
+          "otherWorlds",
+          "family",
+          "trueStories"
+        ]
+      },
+      "MyServerHome": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/MyServerState"
+          },
+          "asOf": {
+            "type": ["string", "null"]
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "number"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyServerSuggestion"
+            }
+          },
+          "rails": {
+            "type": "object",
+            "properties": {
+              "top": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MyServerItem"
+                }
+              },
+              "watchlist": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MyServerItem"
+                }
+              },
+              "started": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MyServerItem"
+                }
+              },
+              "new": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MyServerItem"
+                }
+              },
+              "because": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "because": {
+                      "$ref": "#/components/schemas/MyServerBecause"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MyServerItem"
+                      }
+                    }
+                  },
+                  "required": ["because", "items"]
+                }
+              }
+            },
+            "required": ["top", "watchlist", "started", "new", "because"]
+          },
+          "moods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyServerMood"
+            }
+          }
+        },
+        "required": ["state", "asOf", "servers", "count", "suggestions", "rails", "moods"]
+      },
+      "MyServerSuggestion": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/MyServerItem"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/MyServerReason"
+          },
+          "backdropPath": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["item", "reason", "backdropPath"]
+      },
+      "MyServerReason": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": ["watchlist", "liked", "started", "top", "short", "new"]
+          },
+          "because": {
+            "$ref": "#/components/schemas/MyServerBecause"
+          },
+          "since": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["code", "because", "since"]
+      },
+      "MyServerBecause": {
+        "type": ["object", "null"],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "number"
+          }
+        },
+        "required": ["key", "title", "stars"]
+      }
+    },
     "parameters": {}
   },
   "paths": {
@@ -11839,6 +12081,163 @@
         }
       }
     },
+    "/notifications/server": {
+      "get": {
+        "tags": ["notifications"],
+        "summary": "What I hear about my own media server",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "watchlist": {
+                      "type": "boolean"
+                    },
+                    "weekly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["watchlist", "weekly"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["notifications"],
+        "summary": "Change what I hear about my own media server",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "watchlist": {
+                    "type": "boolean"
+                  },
+                  "weekly": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["watchlist", "weekly"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "watchlist": {
+                      "type": "boolean"
+                    },
+                    "weekly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["watchlist", "weekly"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/push/key": {
       "get": {
         "tags": ["notifications"],
@@ -13292,6 +13691,27 @@
                             },
                             "required": ["version"]
                           },
+                          "server": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "films": {
+                                "type": "number"
+                              },
+                              "series": {
+                                "type": "number"
+                              },
+                              "titles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["films", "series", "titles"]
+                          },
+                          "fromWatchlist": {
+                            "type": "boolean"
+                          },
                           "moderation": {
                             "type": ["object", "null"],
                             "properties": {
@@ -13306,6 +13726,9 @@
                               }
                             },
                             "required": ["action", "reason", "days"]
+                          },
+                          "watched": {
+                            "type": "boolean"
                           },
                           "createdAt": {
                             "type": "string"
@@ -13329,7 +13752,10 @@
                           "person",
                           "period",
                           "update",
+                          "server",
+                          "fromWatchlist",
                           "moderation",
+                          "watched",
                           "createdAt",
                           "readAt"
                         ]
@@ -18668,6 +19094,285 @@
           },
           "422": {
             "description": "That is not the titles on the list",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my-server/state": {
+      "get": {
+        "tags": ["my-server"],
+        "summary": "Whether there is something to choose from on my media server",
+        "responses": {
+          "200": {
+            "description": "The state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "$ref": "#/components/schemas/MyServerState"
+                    }
+                  },
+                  "required": ["state"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my-server": {
+      "get": {
+        "tags": ["my-server"],
+        "summary": "What is on my media server and left to watch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["all", "movie", "tv"],
+              "default": "all"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/MyServerMood"
+            },
+            "required": false,
+            "name": "mood",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "required": false,
+            "name": "maxMinutes",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["top", "new", "shortest", "name"],
+              "default": "top"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,6}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 60
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of titles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyServerList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my-server/home": {
+      "get": {
+        "tags": ["my-server"],
+        "summary": "Suggestions and rails from what is on my media server",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["all", "movie", "tv"],
+              "default": "all"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/MyServerMood"
+            },
+            "required": false,
+            "name": "mood",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "required": false,
+            "name": "maxMinutes",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestions and rails",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyServerHome"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25343,6 +26048,9 @@
                       "type": ["string", "null"],
                       "enum": ["seerr", "local", null]
                     },
+                    "seerrDown": {
+                      "type": "boolean"
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -25401,7 +26109,7 @@
                       }
                     }
                   },
-                  "required": ["connected", "source", "items"]
+                  "required": ["connected", "source", "seerrDown", "items"]
                 }
               }
             }
@@ -28488,6 +29196,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -28524,6 +29241,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -28735,6 +29455,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -28771,6 +29500,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -29012,6 +29744,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -29048,6 +29789,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -29368,6 +30112,772 @@
         }
       }
     },
+    "/media-servers/{id}/open-url": {
+      "put": {
+        "tags": ["media"],
+        "summary": "Admin: the address people open this server with; null for the one the app uses",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": ["string", "null"],
+                    "maxLength": 500
+                  }
+                },
+                "required": ["url"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Servers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["jellyfin", "emby", "plex"]
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": ["string", "null"]
+                          },
+                          "lastOkAt": {
+                            "type": ["string", "null"]
+                          },
+                          "lastError": {
+                            "type": ["string", "null"]
+                          },
+                          "links": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "userId": {
+                                  "type": "string"
+                                },
+                                "userName": {
+                                  "type": "string"
+                                },
+                                "remoteUserId": {
+                                  "type": "string"
+                                },
+                                "remoteName": {
+                                  "type": "string"
+                                },
+                                "importedAt": {
+                                  "type": ["string", "null"]
+                                },
+                                "polledAt": {
+                                  "type": ["string", "null"]
+                                },
+                                "writeBack": {
+                                  "type": "boolean"
+                                },
+                                "canWriteBack": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "userId",
+                                "userName",
+                                "remoteUserId",
+                                "remoteName",
+                                "importedAt",
+                                "polledAt",
+                                "writeBack",
+                                "canWriteBack"
+                              ]
+                            }
+                          },
+                          "unmatched": {
+                            "type": "number"
+                          },
+                          "webhook": {
+                            "type": "boolean"
+                          },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
+                          "tautulli": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "url": {
+                                "type": "string"
+                              },
+                              "error": {
+                                "type": ["string", "null"]
+                              }
+                            },
+                            "required": ["url", "error"]
+                          },
+                          "jellystat": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "url": {
+                                "type": "string"
+                              },
+                              "error": {
+                                "type": ["string", "null"]
+                              }
+                            },
+                            "required": ["url", "error"]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "url",
+                          "name",
+                          "version",
+                          "lastOkAt",
+                          "lastError",
+                          "links",
+                          "unmatched",
+                          "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
+                          "tautulli",
+                          "jellystat"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["servers"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Jellyfin or Emby server",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a web address (`invalid`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/titles/{key}/places": {
+      "get": {
+        "tags": ["media"],
+        "summary": "Where I can open this title on my own media servers",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(movie|tv):[1-9]\\d{0,9}$"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": false,
+            "name": "episode",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One place per server I can see it on; none without a linked server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "serverId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["jellyfin", "emby", "plex"]
+                          },
+                          "url": {
+                            "type": ["string", "null"]
+                          },
+                          "hasSeason": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["serverId", "name", "kind", "url", "hasSeason"]
+                      }
+                    }
+                  },
+                  "required": ["linked", "places"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media-servers/{id}/link-defaults": {
+      "put": {
+        "tags": ["media"],
+        "summary": "Admin: what people who link from now on start with; existing links do not change",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "writeBack": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["writeBack"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Servers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["jellyfin", "emby", "plex"]
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": ["string", "null"]
+                          },
+                          "lastOkAt": {
+                            "type": ["string", "null"]
+                          },
+                          "lastError": {
+                            "type": ["string", "null"]
+                          },
+                          "links": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "userId": {
+                                  "type": "string"
+                                },
+                                "userName": {
+                                  "type": "string"
+                                },
+                                "remoteUserId": {
+                                  "type": "string"
+                                },
+                                "remoteName": {
+                                  "type": "string"
+                                },
+                                "importedAt": {
+                                  "type": ["string", "null"]
+                                },
+                                "polledAt": {
+                                  "type": ["string", "null"]
+                                },
+                                "writeBack": {
+                                  "type": "boolean"
+                                },
+                                "canWriteBack": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "userId",
+                                "userName",
+                                "remoteUserId",
+                                "remoteName",
+                                "importedAt",
+                                "polledAt",
+                                "writeBack",
+                                "canWriteBack"
+                              ]
+                            }
+                          },
+                          "unmatched": {
+                            "type": "number"
+                          },
+                          "webhook": {
+                            "type": "boolean"
+                          },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
+                          "tautulli": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "url": {
+                                "type": "string"
+                              },
+                              "error": {
+                                "type": ["string", "null"]
+                              }
+                            },
+                            "required": ["url", "error"]
+                          },
+                          "jellystat": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "url": {
+                                "type": "string"
+                              },
+                              "error": {
+                                "type": ["string", "null"]
+                              }
+                            },
+                            "required": ["url", "error"]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "url",
+                          "name",
+                          "version",
+                          "lastOkAt",
+                          "lastError",
+                          "links",
+                          "unmatched",
+                          "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
+                          "tautulli",
+                          "jellystat"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["servers"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such server",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media-servers/{id}/links/{userId}": {
       "put": {
         "tags": ["media"],
@@ -29494,6 +31004,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -29530,6 +31049,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -29822,6 +31344,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -29858,6 +31389,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -30967,6 +32501,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -31003,6 +32546,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -31285,6 +32831,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -31321,6 +32876,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -31562,6 +33120,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -31598,6 +33165,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -31883,6 +33453,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -31919,6 +33498,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -32183,6 +33765,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -32219,6 +33810,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -32501,6 +34095,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -32537,6 +34140,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -32778,6 +34384,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -32814,6 +34429,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -33099,6 +34717,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -33135,6 +34762,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -33387,6 +35017,15 @@
                           "webhook": {
                             "type": "boolean"
                           },
+                          "writeBackDefault": {
+                            "type": "boolean"
+                          },
+                          "openUrl": {
+                            "type": ["string", "null"]
+                          },
+                          "opens": {
+                            "type": "boolean"
+                          },
                           "tautulli": {
                             "type": ["object", "null"],
                             "properties": {
@@ -33423,6 +35062,9 @@
                           "links",
                           "unmatched",
                           "webhook",
+                          "writeBackDefault",
+                          "openUrl",
+                          "opens",
                           "tautulli",
                           "jellystat"
                         ]
@@ -33711,6 +35353,1407 @@
                     }
                   },
                   "required": ["items"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/jellyfin/pair": {
+      "post": {
+        "tags": ["plugins"],
+        "summary": "Pair the Jellyfin plugin with a code; answers with its key, once",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "server": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[\\w-]{1,64}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "version": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": ["id", "name", "version", "url"]
+                  },
+                  "apiKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  },
+                  "pluginVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  }
+                },
+                "required": ["code", "server", "apiKey", "pluginVersion"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "keepApiKey": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["key", "name", "keepApiKey"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`pairing_code_invalid`: wrong, used or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`server_unreachable`, `server_mismatch`, `server_key_refused`, `server_url_blocked` or `server_moved` (known at another address that did not confirm it); the code stays valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong codes (`rate_limited`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["plugins"],
+        "summary": "The plugin's Disconnect",
+        "responses": {
+          "204": {
+            "description": "Disconnected"
+          },
+          "401": {
+            "description": "Not connected (`plugin_key_invalid`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls (`rate_limited`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/jellyfin/status": {
+      "post": {
+        "tags": ["plugins"],
+        "summary": "The plugin's status and what plays; answers with the linked users",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sentAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "serverVersion": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "pluginVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "playing": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sessionId": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "userId": {
+                          "type": "string",
+                          "pattern": "^[\\w-]{1,64}$"
+                        },
+                        "itemId": {
+                          "type": "string",
+                          "pattern": "^[\\w-]{1,64}$"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": ["sessionId", "userId", "itemId", "startedAt"]
+                    },
+                    "maxItems": 200
+                  }
+                },
+                "required": ["sentAt", "serverVersion", "pluginVersion", "waiting", "playing"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The linked Jellyfin users",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "minPluginVersion": {
+                      "type": "string"
+                    },
+                    "serverTime": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["users", "minPluginVersion", "serverTime"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not connected (`plugin_key_invalid`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls (`rate_limited`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/jellyfin/events": {
+      "post": {
+        "tags": ["plugins"],
+        "summary": "Sessions and marks by hand, at most 100 at a time",
+        "description": "Every event: `id` (UUIDv7), `type` (`session`, `marked`, `unmarked`), `userId`, `itemId`, `at` and `item`. Each is judged on its own, so one bad event refuses only itself.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "events": {
+                    "type": "array",
+                    "items": {},
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": ["events"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A verdict per event, in order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["accepted", "refused"]
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "status"]
+                      }
+                    }
+                  },
+                  "required": ["results"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not connected (`plugin_key_invalid`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More than 256 kB",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "`plugin_too_old`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls (`rate_limited`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media-servers/jellyfin-plugin/code": {
+      "post": {
+        "tags": ["media"],
+        "summary": "Admin: a new pairing code for the Jellyfin plugin, shown once",
+        "description": "Valid for ten minutes, for one use. It replaces the one before. With `serverId`, the code also lets that server come back at another address.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "serverId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["code", "expiresAt"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["media"],
+        "summary": "Admin: revoke the open pairing code",
+        "responses": {
+          "204": {
+            "description": "No code is open"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media-servers/jellyfin-plugin": {
+      "get": {
+        "tags": ["media"],
+        "summary": "Admin: the paired plugins and how they are doing",
+        "responses": {
+          "200": {
+            "description": "Plugins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plugins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "serverId": {
+                            "type": "string"
+                          },
+                          "pluginVersion": {
+                            "type": "string"
+                          },
+                          "serverVersion": {
+                            "type": ["string", "null"]
+                          },
+                          "pairedAt": {
+                            "type": "string"
+                          },
+                          "statusAt": {
+                            "type": ["string", "null"]
+                          },
+                          "lastEventAt": {
+                            "type": ["string", "null"]
+                          },
+                          "waiting": {
+                            "type": "number"
+                          },
+                          "unhandled": {
+                            "type": "number"
+                          },
+                          "playing": {
+                            "type": "number"
+                          },
+                          "clockSkewSeconds": {
+                            "type": ["number", "null"]
+                          },
+                          "problem": {
+                            "type": ["string", "null"],
+                            "enum": ["outdated", "silent", "clock", null]
+                          }
+                        },
+                        "required": [
+                          "serverId",
+                          "pluginVersion",
+                          "serverVersion",
+                          "pairedAt",
+                          "statusAt",
+                          "lastEventAt",
+                          "waiting",
+                          "unhandled",
+                          "playing",
+                          "clockSkewSeconds",
+                          "problem"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["plugins"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admins only",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "code"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media-servers/{id}/jellyfin-plugin": {
+      "delete": {
+        "tags": ["media"],
+        "summary": "Admin: disconnect a server's plugin; the server and its history stay",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plugins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plugins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "serverId": {
+                            "type": "string"
+                          },
+                          "pluginVersion": {
+                            "type": "string"
+                          },
+                          "serverVersion": {
+                            "type": ["string", "null"]
+                          },
+                          "pairedAt": {
+                            "type": "string"
+                          },
+                          "statusAt": {
+                            "type": ["string", "null"]
+                          },
+                          "lastEventAt": {
+                            "type": ["string", "null"]
+                          },
+                          "waiting": {
+                            "type": "number"
+                          },
+                          "unhandled": {
+                            "type": "number"
+                          },
+                          "playing": {
+                            "type": "number"
+                          },
+                          "clockSkewSeconds": {
+                            "type": ["number", "null"]
+                          },
+                          "problem": {
+                            "type": ["string", "null"],
+                            "enum": ["outdated", "silent", "clock", null]
+                          }
+                        },
+                        "required": [
+                          "serverId",
+                          "pluginVersion",
+                          "serverVersion",
+                          "pairedAt",
+                          "statusAt",
+                          "lastEventAt",
+                          "waiting",
+                          "unhandled",
+                          "playing",
+                          "clockSkewSeconds",
+                          "problem"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["plugins"]
                 }
               }
             }

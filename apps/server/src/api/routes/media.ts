@@ -54,6 +54,12 @@ const servers = z.object({
       unmatched: z.number(),
       /** The webhook is on. */
       webhook: z.boolean(),
+      /** Whether people who link from now on start with write back on. */
+      writeBackDefault: z.boolean(),
+      /** The address people open it with, when the admin set one; never for Plex. */
+      openUrl: z.string().nullable(),
+      /** Titles can be opened there: the address in use is one a browser can reach. */
+      opens: z.boolean(),
       /**
        * Plex: the Tautulli that watches the server, whose complete history is where people's
        * history comes from; its address and why it failed the last time (the key is never shown).
@@ -568,6 +574,76 @@ const routes = {
       404: problemResponse("No such Jellyfin server, or no Jellystat set up"),
     },
   }),
+  openUrl: createRoute({
+    method: "put",
+    path: "/media-servers/{id}/open-url",
+    tags: ["media"],
+    summary: "Admin: the address people open this server with; null for the one the app uses",
+    request: {
+      params: serverId,
+      body: {
+        required: true,
+        ...json(z.object({ url: z.string().trim().max(500).nullable() })),
+      },
+    },
+    responses: {
+      200: { description: "Servers", ...json(servers) },
+      ...admin,
+      404: problemResponse("No such Jellyfin or Emby server"),
+      422: problemResponse("Not a web address (`invalid`)"),
+    },
+  }),
+  places: createRoute({
+    method: "get",
+    path: "/titles/{key}/places",
+    tags: ["media"],
+    summary: "Where I can open this title on my own media servers",
+    request: {
+      params: z.object({ key: titleKeySchema }),
+      query: z.object({ episode: z.coerce.number().int().positive().optional() }),
+    },
+    responses: {
+      200: {
+        description: "One place per server I can see it on; none without a linked server",
+        ...json(
+          z.object({
+            /** I have a linked media server that can be listed. */
+            linked: z.boolean(),
+            places: z.array(
+              z.object({
+                serverId: z.string(),
+                name: z.string(),
+                kind: z.enum(["jellyfin", "emby", "plex"]),
+                /** Null when the server has no address a browser can use. */
+                url: z.string().nullable(),
+                /** With `episode`: its season is there. True without it. */
+                hasSeason: z.boolean(),
+              }),
+            ),
+          }),
+        ),
+      },
+      ...auth,
+    },
+  }),
+  linkDefaults: createRoute({
+    method: "put",
+    path: "/media-servers/{id}/link-defaults",
+    tags: ["media"],
+    summary: "Admin: what people who link from now on start with; existing links do not change",
+    request: {
+      params: serverId,
+      body: {
+        content: { "application/json": { schema: z.object({ writeBack: z.boolean() }) } },
+        required: true,
+      },
+    },
+    responses: {
+      200: { description: "Servers", ...json(servers) },
+      ...admin,
+      404: problemResponse("No such server"),
+    },
+  }),
   ignore: createRoute({
     method: "post",
     path: "/media-servers/{id}/unmatched/{userId}/{itemId}/ignore",
@@ -760,6 +836,35 @@ export function mediaRoutes(r: Router, { media, dbs, catalog, config }: Deps) {
     requireAdmin(c);
     try {
       return c.json({ users: await need().users(c.req.valid("param").id) }, 200);
+    } catch (e) {
+      return fail(e);
+    }
+  });
+
+  r.openapi(routes.openUrl, (c) => {
+    requireAdmin(c);
+    try {
+      const { id } = c.req.valid("param");
+      return c.json(view(need().setOpenUrl(id, c.req.valid("json").url || null)), 200);
+    } catch (e) {
+      return fail(e);
+    }
+  });
+
+  r.openapi(routes.places, async (c) => {
+    const { user: me } = requireUser(c);
+    const linked = media?.library.status(me.id).some((s) => s.supported) ?? false;
+    if (!media || !linked) return c.json({ linked: false, places: [] }, 200);
+    const { episode } = c.req.valid("query");
+    const places = await media.places(me.id, c.req.valid("param").key, episode ?? null);
+    return c.json({ linked, places }, 200);
+  });
+
+  r.openapi(routes.linkDefaults, (c) => {
+    requireAdmin(c);
+    try {
+      const { id } = c.req.valid("param");
+      return c.json(view(need().setLinkDefaults(id, c.req.valid("json"))), 200);
     } catch (e) {
       return fail(e);
     }

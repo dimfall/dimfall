@@ -7,6 +7,7 @@ import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
 import { CheckMark } from "../../ui/CheckMark.tsx";
 import { useToast } from "../../ui/Toast.tsx";
+import { ActionRow } from "./blocks.tsx";
 
 const KEY = ["me", "media-servers"] as const;
 
@@ -44,7 +45,7 @@ export function ImportAgain({
 
   if (sure) {
     return (
-      <div role="alert" className="flex flex-col gap-2 rounded-lg bg-raised p-3">
+      <div role="alert" className="my-3 flex flex-col gap-2 rounded-lg bg-raised p-3">
         <p className="t-secondary">{m.media_reimport_confirm({ name: s.name })}</p>
         <div className="flex flex-col gap-1">
           <Checkbox
@@ -96,30 +97,29 @@ export function ImportAgain({
     );
   }
   return (
-    <div className="flex flex-col gap-1">
-      <div>
-        <Button
-          variant="quiet"
-          onPress={() => {
-            setRemoveMissing(false);
-            setSure(true);
-          }}
-        >
-          {m.media_reimport()}
-        </Button>
-      </div>
-      {report && (
-        <p className="t-meta text-ink-muted">
-          {report.added + report.removed + report.unmatched === 0
-            ? m.media_reimport_same()
-            : m.media_reimport_report({
-                added: report.added,
-                removed: report.removed,
-                unmatched: report.unmatched,
-              })}
-          {report.incomplete ? ` ${m.media_reimport_incomplete()}` : ""}
-        </p>
-      )}
-    </div>
+    <ActionRow
+      title={m.media_reimport()}
+      {...(report
+        ? {
+            hint: [
+              report.added + report.removed + report.unmatched === 0
+                ? m.media_reimport_same()
+                : m.media_reimport_report({
+                    added: report.added,
+                    removed: report.removed,
+                    unmatched: report.unmatched,
+                  }),
+              report.incomplete ? m.media_reimport_incomplete() : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          }
+        : {})}
+      action=""
+      onPress={() => {
+        setRemoveMissing(false);
+        setSure(true);
+      }}
+    />
   );
 }

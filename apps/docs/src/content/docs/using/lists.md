@@ -2,7 +2,7 @@
 title: Lists
 description: Make lists, share them with friends to view or edit, and give a list a public link.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 A list is a set of titles for a theme, a mood or a movie night. Open them from **Library → Lists**

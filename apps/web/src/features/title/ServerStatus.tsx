@@ -1,90 +1,67 @@
 // A title's status on the connected servers, and requesting it.
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Download, Flag, Hourglass, Inbox, Server } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CheckCircle2, ChevronRight, Clock, Download, Flag, Plus, Server } from "lucide-react";
 import { useState } from "react";
-import { api, problemCode, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
-import { useToast } from "../../ui/Toast.tsx";
-import { MY_REQUESTS_KEY } from "../requests/queries.ts";
+import { requestable, useRequest, useServerStatus } from "../requests/useRequest.ts";
+import { OpenOnServer } from "./OpenOnServer.tsx";
 import { ProblemSheet } from "./ProblemSheet.tsx";
+import { usePlaces } from "./places.ts";
 import { SeasonSheet } from "./SeasonSheet.tsx";
-
-const serverKey = (key: string) => ["server-status", key] as const;
 
 /**
  * The connected servers on a title page: on the server, downloading, or requested
  * through Seerr, and a Request button while it is none of those. A series asks which seasons
  * (Seerr's seasons that are there or asked for cannot be picked). A title on the server can have a
- * problem reported to Seerr. Nothing shows without them.
+ * problem reported to Seerr. Where the title can be opened on my own server, the button that does so
+ * stands in for the label. Nothing shows without any of these.
  */
 export function ServerStatus({ titleKey }: { titleKey: string }) {
-  const client = useQueryClient();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  const { busy, send } = useRequest();
+  const places = usePlaces(titleKey);
   const [picking, setPicking] = useState(false);
   const [reporting, setReporting] = useState(false);
-  const q = useQuery({
-    queryKey: serverKey(titleKey),
-    queryFn: async () =>
-      unwrap(await api.GET("/titles/{key}/server", { params: { path: { key: titleKey } } })),
-    staleTime: 60_000,
-  });
-  const s = q.data;
-  if (!s || (!s.canRequest && !s.library)) return null;
+  const s = useServerStatus(titleKey).data;
+  const connected = s !== undefined && (s.canRequest || s.library !== null);
+  // Its row is kept free while the answer is on its way, so nothing below moves down.
+  if (places.expected) return <div aria-hidden="true" className="min-h-[var(--size-tap)]" />;
+  if (!places.settled || (!connected && !places.there)) return null;
 
-  const lib = s.library;
-  const seerr = s.seerr?.status ?? null;
-  const seasons = s.seerr?.seasons ?? null;
-  const onServer = (lib?.inLibrary && lib.complete) || seerr === "available";
+  const lib = s?.library;
+  const seerr = s?.seerr?.status ?? null;
+  const seasons = s?.seerr?.seasons ?? null;
+  const film = titleKey.startsWith("movie:");
+  // My own server knows best for a film. Of a series it may have only a part.
+  const onServer =
+    (lib?.inLibrary && lib.complete) ||
+    seerr === "available" ||
+    (places.there && (film || !connected));
   const partly = seerr === "partial" || (lib?.inLibrary && !lib.complete && !lib.downloading);
   const downloading = lib?.downloading || seerr === "processing";
-  const requested = s.seerr?.requested || seerr === "pending";
-  // A series Seerr knows season by season: whatever season is neither there nor asked for.
-  const openSeasons = seasons?.filter((x) => x.state === "none").length ?? 0;
-  const canRequest =
-    s.canRequest && (seasons?.length ? openSeasons > 0 : !onServer && !requested && !downloading);
-  const canReport = s.canRequest && (seerr === "available" || seerr === "partial");
+  const requested = s?.seerr?.requested || seerr === "pending";
+  const canRequest = s ? requestable(s) !== null && !(film && onServer) : false;
+  const canReport = s?.canRequest && (seerr === "available" || seerr === "partial");
 
   const chip = onServer
-    ? { icon: CheckCircle2, text: m.server_on(), tone: "text-accent bg-accent-soft" }
+    ? places.open.length
+      ? null
+      : { icon: CheckCircle2, text: m.server_on(), tone: "text-accent bg-accent-soft" }
     : downloading
       ? { icon: Download, text: m.server_downloading(), tone: "text-ink bg-raised" }
-      : partly
+      : partly && !places.open.length
         ? { icon: Server, text: m.server_partly(), tone: "text-ink bg-raised" }
-        : requested
-          ? { icon: Hourglass, text: m.server_requested(), tone: "text-ink bg-raised" }
-          : null;
+        : null;
+  // Asked for and not further along: the way to where it stands. Also beside "partly", for the rest.
+  const asked = requested && !onServer && !downloading;
 
-  async function request(chosen?: number[]) {
-    setBusy(true);
-    try {
-      const r = unwrap(
-        await api.POST("/titles/{key}/request", {
-          params: { path: { key: titleKey } },
-          ...(chosen ? { body: { seasons: chosen } } : {}),
-        }),
-      );
-      client.setQueryData(serverKey(titleKey), r.status);
-      void client.invalidateQueries({ queryKey: MY_REQUESTS_KEY });
-      setPicking(false);
-      toast.show({
-        message: r.asOwnAccount ? m.server_request_sent() : m.server_request_sent_shared(),
-      });
-    } catch (e) {
-      toast.show({
-        message:
-          problemCode(e) === "no_account"
-            ? m.server_request_no_account()
-            : m.server_request_failed(),
-      });
-    } finally {
-      setBusy(false);
-    }
-  }
+  const request = async (chosen?: number[]) => {
+    if (await send(titleKey, chosen)) setPicking(false);
+  };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="fade-in flex flex-wrap items-center gap-2">
+      <OpenOnServer places={places.open} />
       {chip && (
         <span
           className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 t-label ${chip.tone}`}
@@ -93,13 +70,24 @@ export function ServerStatus({ titleKey }: { titleKey: string }) {
           {chip.text}
         </span>
       )}
+      {asked && (
+        <Link
+          to="/discover"
+          search={{ tab: "requests" }}
+          className="inline-flex min-h-[var(--size-tap)] items-center gap-2 rounded-full bg-raised px-5 t-label text-ink outline-hidden transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <Clock size={18} aria-hidden="true" />
+          {seerr === "pending" ? m.server_requested_waiting() : m.server_requested()}
+          <ChevronRight size={16} className="text-ink-muted" aria-hidden="true" />
+        </Link>
+      )}
       {canRequest && (
         <Button
           variant="secondary"
           isDisabled={busy}
           onPress={() => (seasons?.length ? setPicking(true) : void request())}
         >
-          <Inbox size={18} aria-hidden="true" />
+          <Plus size={18} aria-hidden="true" />
           {seasons?.length ? m.server_request_more() : m.server_request()}
         </Button>
       )}

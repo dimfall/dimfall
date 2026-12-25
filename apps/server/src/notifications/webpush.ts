@@ -189,9 +189,12 @@ export async function sendPush(o: {
   /** Seconds the push service keeps an undelivered message. */
   ttl?: number;
   timeoutMs?: number;
+  /** Why it failed, for the log: the push service's host and its answer, never the address. */
+  onFailure?: (why: string) => void;
 }): Promise<PushResult> {
   if (!allowedPushEndpoint(o.subscription.endpoint)) return "gone";
   const f = o.fetch ?? globalThis.fetch;
+  const { host } = new URL(o.subscription.endpoint);
   let body: Buffer;
   try {
     body = encryptPayload({
@@ -223,8 +226,13 @@ export async function sendPush(o: {
       body: new Uint8Array(body),
     });
     if (res.status === 404 || res.status === 410) return "gone";
-    return res.status >= 200 && res.status < 300 ? "sent" : "failed";
-  } catch {
+    if (res.status >= 200 && res.status < 300) return "sent";
+    const reason = res.headers.get("x-wns-error-description");
+    o.onFailure?.(`${host} answered ${res.status}${reason ? ` (${reason.slice(0, 120)})` : ""}`);
+    return "failed";
+  } catch (e) {
+    const cause = (e as { cause?: { code?: string } }).cause?.code ?? (e as Error).name;
+    o.onFailure?.(`${host} could not be reached (${cause})`);
     return "failed";
   }
 }

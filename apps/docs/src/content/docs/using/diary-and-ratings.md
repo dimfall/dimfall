@@ -2,7 +2,7 @@
 title: The diary, ratings and reviews
 description: The Watched diary, star ratings, reactions, reviews and who can see them, and watching together.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 ## The Watched diary

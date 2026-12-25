@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { Button as AriaButton, type ButtonProps } from "react-aria-components";
 import { haptic } from "../platform/index.ts";
 
@@ -25,7 +26,7 @@ export function Button({
   variant = "primary",
   className,
   ...props
-}: ButtonProps & { variant?: Variant }) {
+}: ButtonProps & { variant?: Variant; ref?: Ref<HTMLButtonElement> }) {
   return (
     <AriaButton
       {...props}

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Form } from "react-aria-components";
 import { api, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
@@ -8,6 +8,7 @@ import { Button } from "../../ui/Button.tsx";
 import { ConfirmButton } from "../../ui/ConfirmButton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 
 /**
  * Jellystat on a Jellyfin server (ADR 0007): its sessions, from the day it was installed, join the
@@ -32,7 +33,21 @@ export function MediaJellystat({
   const [url, setUrl] = useState(t?.url ?? "");
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
+  useDirty(url !== (t?.url ?? "") || apiKey !== "", {
+    reset: () => {
+      setUrl(t?.url ?? "");
+      setApiKey("");
+    },
+  });
   const [confirming, setConfirming] = useState(false);
+  // The button that asked is gone while the question is open; focus goes back to it afterwards.
+  const [returning, setReturning] = useState(false);
+  const again = `jellystat-again-${server.id}`;
+  useEffect(() => {
+    if (!returning || confirming || busy) return;
+    document.getElementById(again)?.focus();
+    setReturning(false);
+  }, [returning, confirming, busy, again]);
   const path = { params: { path: { id: server.id } } };
 
   async function run(
@@ -101,7 +116,11 @@ export function MediaJellystat({
         autoComplete="off"
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary" isDisabled={busy || !url || apiKey.length < 8}>
+        <Button
+          type="submit"
+          className="ring-1 ring-inset ring-field-edge"
+          isDisabled={busy || !url || apiKey.length < 8}
+        >
           {t ? m.integration_update() : m.integration_connect()}
         </Button>
         {t && (
@@ -132,7 +151,7 @@ export function MediaJellystat({
         <div className="flex flex-col gap-2">
           <p className="t-meta text-ink-muted">{m.jellystat_reimport_hint()}</p>
           {confirming ? (
-            <div role="alert" className="flex flex-col gap-2 rounded-lg bg-raised p-3">
+            <div role="alert" className="fade-in flex flex-col gap-2">
               <p className="t-secondary">{m.jellystat_reimport_confirm({ server: server.name })}</p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -140,6 +159,7 @@ export function MediaJellystat({
                   isDisabled={busy}
                   onPress={() => {
                     setConfirming(false);
+                    setReturning(true);
                     void run(
                       () => api.POST("/media-servers/{id}/jellystat/import", path),
                       m.jellystat_reimport_started(),
@@ -148,14 +168,27 @@ export function MediaJellystat({
                 >
                   {m.jellystat_reimport()}
                 </Button>
-                <Button variant="quiet" onPress={() => setConfirming(false)}>
+                <Button
+                  variant="quiet"
+                  autoFocus
+                  onPress={() => {
+                    setConfirming(false);
+                    setReturning(true);
+                  }}
+                >
                   {m.media_cancel()}
                 </Button>
               </div>
             </div>
           ) : (
             <div>
-              <Button variant="secondary" isDisabled={busy} onPress={() => setConfirming(true)}>
+              <Button
+                id={again}
+                variant="secondary"
+                className="ring-1 ring-inset ring-field-edge"
+                isDisabled={busy}
+                onPress={() => setConfirming(true)}
+              >
                 {m.jellystat_reimport()}
               </Button>
             </div>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -112,5 +112,44 @@ describe("the finished card", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     rerender(<Finished message="Up to date" onDone={onDone} />);
     expect(screen.queryByRole("slider")).toBeNull();
+  });
+});
+
+describe("the stars under a mouse", () => {
+  const setup = () => {
+    const onChange = vi.fn();
+    const { container } = render(<Stars label="Your rating" value={null} onChange={onChange} />);
+    const slider = screen.getByRole("slider", { name: "Your rating" });
+    slider.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+    const filled = () => (container.querySelector(".overflow-hidden") as HTMLElement).style.width;
+    return { slider, filled, onChange };
+  };
+
+  test("show what a click would give, and nothing is saved by looking", () => {
+    const { slider, filled, onChange } = setup();
+    expect(slider).toHaveClass("cursor-pointer");
+    fireEvent.pointerMove(slider, { clientX: 70, pointerType: "mouse" });
+    expect(filled()).toBe("70%");
+    expect(slider).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.pointerLeave(slider);
+    expect(filled()).toBe("0%");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("a finger has no preview", () => {
+    const { slider, filled } = setup();
+    fireEvent.pointerMove(slider, { clientX: 70, pointerType: "touch" });
+    expect(filled()).toBe("0%");
+  });
+
+  test("after a click the result shows, until the mouse moves to another star", () => {
+    const { slider, filled, onChange } = setup();
+    fireEvent.pointerDown(slider, { clientX: 70, pointerType: "mouse" });
+    fireEvent.pointerUp(slider, { clientX: 70, pointerType: "mouse" });
+    expect(onChange).toHaveBeenCalledWith(3.5);
+    fireEvent.pointerMove(slider, { clientX: 69, pointerType: "mouse" });
+    expect(filled()).toBe("0%");
+    fireEvent.pointerMove(slider, { clientX: 90, pointerType: "mouse" });
+    expect(filled()).toBe("90%");
   });
 });

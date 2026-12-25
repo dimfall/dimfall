@@ -148,7 +148,9 @@ function fakeJellyfin(
         })),
       });
     }
-    if (u.pathname === "/System/Info/Public") return ok({ ServerName: "Home", Version: "12.3.0" });
+    if (u.pathname === "/System/Info/Public") {
+      return ok({ Id: "0f8b2c1a93d44e0b8b7a1c2d3e4f5a6b", ServerName: "Home", Version: "12.3.0" });
+    }
     // Marking played or unplayed: Jellyfin 10.9+ and Emby, as their API documents say.
     const mark =
       /^\/UserPlayedItems\/([^/]+)$/.exec(u.pathname)?.[1] ??
@@ -863,6 +865,50 @@ describe("Jellyfin", () => {
       method: "POST",
     });
     expect(r.status).toBe(404);
+    await t.core.stop();
+  });
+
+  test("the admin chooses what new links start with; existing links never change", async () => {
+    const { t, rowan } = await setup();
+    const added = await t.me.post("/media-servers", {
+      kind: "jellyfin",
+      url: "https://jf.lan",
+      apiKey: KEY,
+    });
+    expect(added.body.servers[0].writeBackDefault).toBe(false);
+    const id = added.body.servers[0].id;
+    const links = async () =>
+      Object.fromEntries(
+        (await t.me.get("/media-servers")).body.servers[0].links.map(
+          (l: { userId: string; writeBack: boolean }) => [l.userId, l.writeBack],
+        ),
+      );
+    await t.me.put(`/media-servers/${id}/links/${rowan}`, { remoteUserId: "u1" });
+    await imported(t);
+
+    const sam = await t.addFriend("sam");
+    const samId = (
+      t.core.dbs.app.prepare("SELECT id FROM user WHERE username = 'sam'").get() as { id: string }
+    ).id;
+    const path = `/media-servers/${id}/link-defaults`;
+    expect((await sam.put(path, { writeBack: true })).status).toBe(403);
+    const on = await t.me.put(path, { writeBack: true });
+    expect(on.status).toBe(200);
+    expect(on.body.servers[0].writeBackDefault).toBe(true);
+    expect(await links()).toEqual({ [rowan]: false });
+
+    await t.me.put(`/media-servers/${id}/links/${samId}`, { remoteUserId: "u2" });
+    expect(await links()).toEqual({ [rowan]: false, [samId]: true });
+
+    // Their own choice stays, also when the admin links them again.
+    await sam.put(`/me/media-servers/${id}/write-back`, { on: false });
+    await t.me.put(`/media-servers/${id}/links/${samId}`, { remoteUserId: "u2" });
+    expect((await links())[samId]).toBe(false);
+    await t.me.put(path, { writeBack: false });
+    expect(await links()).toEqual({ [rowan]: false, [samId]: false });
+
+    const gone = "/media-servers/00000000-0000-4000-8000-000000000000/link-defaults";
+    expect((await t.me.put(gone, { writeBack: true })).status).toBe(404);
     await t.core.stop();
   });
 

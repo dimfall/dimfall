@@ -38,6 +38,8 @@ test("a fresh start creates both databases and the key, migrates, and makes no b
     { kind: "catalog.changes" },
     { kind: "catalog.refresh" },
     { kind: "comments.sweep" },
+    { kind: "media.catalog" },
+    { kind: "media.news" },
     { kind: "media.poll" },
     { kind: "notifications.run" },
     { kind: "notifications.year-review" },
@@ -50,7 +52,7 @@ test("a fresh start creates both databases and the key, migrates, and makes no b
 
   const again = await start(cfg(dir));
   expect(again.applied).toEqual([]);
-  expect(again.dbs.app.prepare("SELECT count(*) AS n FROM catalog.jobs").get()).toEqual({ n: 15 });
+  expect(again.dbs.app.prepare("SELECT count(*) AS n FROM catalog.jobs").get()).toEqual({ n: 17 });
   await again.stop();
 });
 

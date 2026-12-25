@@ -308,7 +308,7 @@ export function ListPage({ id }: { id: string }) {
             onAction={(key) => void navigate({ to: "/title/$key", params: { key: String(key) } })}
             className={
               layout === "grid"
-                ? "grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 xl:grid-cols-7"
+                ? "grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-5 min-[72rem]:grid-cols-6 lg:gap-x-6 xl:grid-cols-7"
                 : "flex flex-col divide-y divide-hairline"
             }
           >

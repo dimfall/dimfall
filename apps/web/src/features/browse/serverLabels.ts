@@ -1,12 +1,35 @@
 // Batches the "on my server" label lookups for posters into few requests.
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../app/api.ts";
+import { dropPlaces } from "../title/places.ts";
 
 /** Where a title stands on my connected servers. */
 export type ServerLabel = "available" | "partial" | "requested";
 
 /** False once the server said nothing is connected: then no poster asks again. */
 const CONNECTED = ["server-labels", "connected"] as const;
+
+/** Cache key of one title's label. */
+export const serverLabelKey = (key: string) => ["server-labels", "title", key] as const;
+
+/** The label of a title whose poster does not ask for it. */
+export const askServerLabel = (client: QueryClient, key: string) =>
+  client
+    .fetchQuery({
+      queryKey: serverLabelKey(key),
+      queryFn: () => load(key, client),
+      staleTime: 5 * 60_000,
+    })
+    .catch(() => null);
+
+/** Whether any server is connected, as far as known. */
+export const mayHaveServer = (client: QueryClient) => client.getQueryData(CONNECTED) !== false;
+
+/** After a link to a media server changes: what posters and buttons were told no longer holds. */
+export function dropServerLabels(client: QueryClient) {
+  client.removeQueries({ queryKey: ["server-labels"] });
+  dropPlaces(client);
+}
 const BATCH = 100;
 const WAIT_MS = 15;
 
@@ -44,15 +67,15 @@ function load(key: string, client: QueryClient) {
 
 /**
  * A poster's label from the connected servers: on the server, partly there or
- * requested. All posters on a screen share one request; without Seerr, Sonarr or Radarr the first
+ * requested. All posters on a screen share one request; without any of these or a linked media server the first
  * answer says so and nothing is asked again.
  */
 export function useServerLabel(key: string): ServerLabel | null {
   const client = useQueryClient();
   const q = useQuery({
-    queryKey: ["server-labels", "title", key],
+    queryKey: serverLabelKey(key),
     queryFn: () => load(key, client),
-    enabled: client.getQueryData(CONNECTED) !== false,
+    enabled: mayHaveServer(client),
     staleTime: 5 * 60_000,
     retry: false,
   });

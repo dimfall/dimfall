@@ -16,7 +16,12 @@ export function EmptyState({
   /** Left out inside a section that already has its own heading. */
   title?: string;
   body: string;
-  action?: { to: LinkProps["to"]; label: string };
+  action?: {
+    to: LinkProps["to"];
+    params?: Record<string, string>;
+    search?: Record<string, string>;
+    label: string;
+  };
   /** A second way to fill it, quieter than the first. */
   secondary?: { to: LinkProps["to"]; label: string };
   /** The drawing above the words; `none` for a quiet one inside a panel. */
@@ -37,6 +42,8 @@ export function EmptyState({
           {action && (
             <Link
               to={action.to}
+              {...(action.params ? { params: action.params as never } : {})}
+              {...(action.search ? { search: action.search as never } : {})}
               className="inline-flex min-h-[var(--size-tap)] items-center rounded-full bg-accent px-6 t-label text-on-accent outline-hidden transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {action.label}

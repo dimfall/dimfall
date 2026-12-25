@@ -1,4 +1,4 @@
-// Manage: system health, failing jobs and backups (engineering §2, §8).
+// Settings: system health, failing jobs and backups (engineering §2, §8).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { useOnline } from "../../app/online.ts";
@@ -6,8 +6,9 @@ import { m } from "../../i18n.ts";
 import { agoLabel } from "../../lib.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ErrorState } from "../../ui/ErrorState.tsx";
-import { Select } from "../../ui/Select.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
+import { Group, MenuRow, useInstantSave } from "../settings/blocks.tsx";
+import { backupError } from "./backupError.ts";
 
 type Health = Awaited<ReturnType<typeof loadHealth>>;
 type BackupView = Awaited<ReturnType<typeof loadBackups>>;
@@ -70,21 +71,12 @@ function jobLabel(kind: string): string {
   return labels[kind]?.() ?? kind;
 }
 
-function Fact({
-  label,
-  value,
-  wide = false,
-}: {
-  label: string;
-  value: React.ReactNode;
-  wide?: boolean;
-}) {
+/** One fact about the server: what it is on the left, its value on the right. */
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div
-      className={`flex min-w-0 flex-col gap-1 rounded-lg bg-raised p-4 ${wide ? "col-span-2" : ""}`}
-    >
-      <dt className="t-meta text-ink-muted">{label}</dt>
-      <dd className="t-label break-words">{value}</dd>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+      <dt className="t-secondary text-ink-muted">{label}</dt>
+      <dd className="min-w-0 text-right t-label break-words">{value}</dd>
     </div>
   );
 }
@@ -164,7 +156,7 @@ export function SystemHealth() {
           {m.system_proxy_warning({ peer: s.proxy.untrustedPeer })}
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="flex flex-col divide-y divide-hairline">
         <Fact label={m.system_version()} value={s.version} />
         <Fact label={m.system_uptime()} value={durationLabel(s.uptimeMs)} />
         <Fact label={m.system_databases()} value={sizeLabel(st.appDb + st.catalogDb)} />
@@ -173,7 +165,6 @@ export function SystemHealth() {
         <Fact label={m.system_backups_size()} value={sizeLabel(st.backups)} />
         {s.disk && (
           <Fact
-            wide
             label={m.system_disk()}
             value={m.system_disk_free({
               free: sizeLabel(s.disk.freeBytes),
@@ -182,7 +173,6 @@ export function SystemHealth() {
           />
         )}
         <Fact
-          wide
           label={m.system_data_dir()}
           value={<code className="t-meta select-all break-all">{s.dataDir}</code>}
         />
@@ -216,32 +206,11 @@ const STEP: Record<NonNullable<BackupView["running"]>["step"], () => string> = {
 };
 
 /** The last backup, or the one running now with its step (every state has words). */
-function BackupStatus({ b }: { b: BackupView }) {
-  if (b.running) {
-    return (
-      <p role="status" className="t-secondary">
-        {m.backups_running({ step: STEP[b.running.step]() })}
-      </p>
-    );
-  }
-  return (
-    <div role="status" className="flex flex-col gap-1">
-      {b.last === null ? (
-        <p className="t-secondary text-ink-muted">{m.backups_never()}</p>
-      ) : b.last.ok ? (
-        <p className="t-secondary">
-          {m.backups_last_ok({ when: ago(b.last.at), kind: kindLabel(b.last.kind) })}
-        </p>
-      ) : (
-        <p className="t-secondary text-danger">
-          {m.backups_last_failed({ when: ago(b.last.at), error: b.last.error ?? "" })}
-        </p>
-      )}
-      {b.nextAt !== null && (
-        <p className="t-meta text-ink-muted">{m.backups_next({ when: dateTime(b.nextAt) })}</p>
-      )}
-    </div>
-  );
+function lastBackup(b: BackupView): string {
+  if (b.running) return m.backups_running({ step: STEP[b.running.step]() });
+  if (b.last === null) return m.backups_never();
+  if (!b.last.ok) return m.backups_last_failed_when({ when: ago(b.last.at) });
+  return m.backups_last_ok({ when: ago(b.last.at), kind: kindLabel(b.last.kind) });
 }
 
 const range = (from: number, to: number) =>
@@ -255,7 +224,10 @@ function BackupSettings({ b }: { b: BackupView }) {
       unwrap(await api.PATCH("/instance/backups", { body })),
     onSuccess: (data) => client.setQueryData(BACKUPS, data),
   });
+  const instant = useInstantSave();
   const s = b.settings;
+  const change = (key: keyof Settings, value: number) =>
+    void instant(value, s[key], (v) => save.mutateAsync({ [key]: v }));
   const hour = (h: number) =>
     new Intl.DateTimeFormat(undefined, {
       hour: "2-digit",
@@ -263,27 +235,33 @@ function BackupSettings({ b }: { b: BackupView }) {
       timeZone: "UTC",
     }).format(Date.UTC(2000, 0, 1, h));
   const number = (key: keyof Omit<Settings, "hour">, label: string, from: number, to: number) => (
-    <Select
-      label={label}
-      value={String(s[key])}
-      onChange={(v) => save.mutate({ [key]: Number(v) })}
-      options={range(from, to).map((n) => ({ value: n, label: n }))}
-    />
+    <MenuRow title={label} value={String(s[key])} onChange={(v) => change(key, Number(v))}>
+      {range(from, to).map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </MenuRow>
   );
   return (
-    <div className="flex flex-col gap-4">
-      <Select
-        label={m.backups_hour()}
-        hint={m.backups_hour_hint({ zone: b.timeZone })}
-        value={String(s.hour)}
-        onChange={(v) => save.mutate({ hour: Number(v) })}
-        options={range(0, 23).map((h) => ({ value: h, label: hour(Number(h)) }))}
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="flex flex-col gap-2">
+      <Group title={m.backups_settings_title()}>
+        <MenuRow
+          title={m.backups_hour()}
+          hint={m.backups_hour_hint({ zone: b.timeZone })}
+          value={String(s.hour)}
+          onChange={(v) => change("hour", Number(v))}
+        >
+          {range(0, 23).map((h) => (
+            <option key={h} value={h}>
+              {hour(Number(h))}
+            </option>
+          ))}
+        </MenuRow>
         {number("nightly", m.backups_keep_nightly(), 1, 30)}
         {number("weekly", m.backups_keep_weekly(), 0, 12)}
         {number("manual", m.backups_keep_manual(), 1, 10)}
-      </div>
+      </Group>
       <p className="t-meta text-ink-muted">{m.backups_keep_hint({ count: b.preUpdateKept })}</p>
       {save.isError && (
         <p role="alert" className="t-secondary text-danger">
@@ -327,33 +305,53 @@ export function Backups() {
     return <ErrorState body={m.link_error()} onRetry={() => void q.refetch()} />;
   }
   const b = q.data;
+  const failed = !b.running && b.last !== null && !b.last.ok ? b.last : null;
   return (
-    <div className="flex flex-col gap-4">
-      <p role="note" className="t-secondary rounded-md border border-hairline px-3 py-2">
-        {m.backups_warning()}
-      </p>
-      <BackupStatus b={b} />
-      <Button
-        variant="secondary"
-        className="self-start"
-        isDisabled={Boolean(b.running) || run.isPending || !online}
-        onPress={() => run.mutate()}
-      >
-        {m.backups_run_now()}
-      </Button>
-      {run.isError && (
-        <p role="alert" className="t-secondary text-danger">
-          {m.link_error()}
-        </p>
+    <div className="flex flex-col gap-5">
+      {failed && (
+        <div
+          role="alert"
+          className="flex flex-col gap-1 rounded-2xl bg-surface-card px-4 py-3 ring-1 ring-inset ring-danger"
+        >
+          <p className="t-label break-words text-danger">
+            {m.backups_last_failed({ when: ago(failed.at), error: backupError(failed.error) })}
+          </p>
+          <p className="t-secondary text-ink-muted">{m.backups_failed_help()}</p>
+        </div>
       )}
-      <div className="flex flex-col gap-2">
-        <h3 className="t-label">{m.backups_list_title()}</h3>
+      <Group>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+          <div role="status" className="flex min-w-40 flex-1 flex-col gap-1">
+            <span className="t-label">{m.backups_last_title()}</span>
+            <span className="t-meta text-ink-muted">{lastBackup(b)}</span>
+            {b.nextAt !== null && (
+              <span className="t-meta text-ink-muted">
+                {m.backups_next({ when: dateTime(b.nextAt) })}
+              </span>
+            )}
+          </div>
+          <Button
+            variant="secondary"
+            isDisabled={Boolean(b.running) || run.isPending || !online}
+            onPress={() => run.mutate()}
+          >
+            {m.backups_run_now()}
+          </Button>
+        </div>
+        {run.isError && (
+          <p role="alert" className="py-3 t-secondary text-danger">
+            {m.link_error()}
+          </p>
+        )}
+      </Group>
+      <BackupSettings b={b} />
+      <Group title={m.backups_list_title()}>
         {b.backups.length === 0 ? (
-          <p className="t-secondary text-ink-muted">{m.backups_empty()}</p>
+          <p className="py-3 t-secondary text-ink-muted">{m.backups_empty()}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-hairline rounded-lg bg-raised">
+          <ul className="flex flex-col divide-y divide-hairline">
             {b.backups.map((x) => (
-              <li key={x.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3">
+              <li key={x.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
                 <span className="t-label">{dateTime(x.createdAt)}</span>
                 <span className="t-meta text-ink-muted">{kindLabel(x.kind)}</span>
                 <span className="t-meta ml-auto text-ink-muted">{sizeLabel(x.bytes)}</span>
@@ -361,15 +359,13 @@ export function Backups() {
             ))}
           </ul>
         )}
-      </div>
-      <div className="flex flex-col gap-2">
-        <h3 className="t-label">{m.backups_settings_title()}</h3>
-        <BackupSettings b={b} />
-      </div>
-      <div className="flex flex-col gap-2">
-        <h3 className="t-label">{m.backups_restore_title()}</h3>
-        <p className="t-secondary text-ink-muted">{m.backups_restore_body()}</p>
-      </div>
+      </Group>
+      <Group title={m.backups_restore_title()}>
+        <p className="py-3 t-secondary text-ink-muted">{m.backups_restore_body()}</p>
+      </Group>
+      <p role="note" className="t-secondary text-ink-muted">
+        {m.backups_warning()}
+      </p>
     </div>
   );
 }

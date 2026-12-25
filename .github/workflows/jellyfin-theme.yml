@@ -4,8 +4,9 @@
 # themes/jellyfin/package.json and its CHANGELOG.md section are on main.
 #
 # It checks that the built theme matches the tokens, copies the theme into the theme repository,
-# commits, tags v<version> and creates the release there. Needs the secret THEME_REPO_TOKEN: a
-# fine-grained token with "Contents: read and write" on the theme repository only.
+# merges it through a pull request (main is protected there), tags v<version> and creates the
+# release. Needs the secret THEME_REPO_TOKEN: a fine-grained token with "Contents" and "Pull
+# requests: read and write" on the theme repository only.
 name: Jellyfin theme
 
 on:
@@ -55,9 +56,16 @@ jobs:
           cd theme-repo
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "release/$VERSION"
           git add -A
           git commit -m "Release $VERSION"
-          git tag "v$VERSION"
-          git push origin HEAD "v$VERSION"
+          git push origin "release/$VERSION"
+          gh pr create --repo "$THEME_REPO" --base main --head "release/$VERSION" \
+            --title "Release $VERSION" --body-file "$RUNNER_TEMP/notes.md"
+          gh pr merge "release/$VERSION" --repo "$THEME_REPO" --squash --delete-branch
+          commit=$(gh pr view "release/$VERSION" --repo "$THEME_REPO" --json mergeCommit --jq .mergeCommit.oid)
+          git fetch origin main
+          git tag "v$VERSION" "$commit"
+          git push origin "v$VERSION"
           gh release create "v$VERSION" --repo "$THEME_REPO" --title "$VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"

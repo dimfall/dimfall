@@ -1,7 +1,7 @@
 // The app frame: sidebar, top bar, bottom navigation and the routes' common chrome.
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -37,6 +37,7 @@ import { useOpenReports } from "../admin/openReports.ts";
 import { QuickSearch } from "../browse/QuickSearch.tsx";
 import { useFriends } from "../friends/queries.ts";
 import { Bell } from "../notifications/Bell.tsx";
+import { SeasonRequestProvider } from "../requests/SeasonRequest.tsx";
 import { useSession, useUpNext } from "../tracking/queries.ts";
 import { useServerChanges } from "../tracking/serverChanges.ts";
 import { BackButton } from "./BackButton.tsx";
@@ -132,7 +133,7 @@ function TabLink({
       to={to}
       activeOptions={{ exact: to === "/" }}
       activeProps={{ "aria-current": "page" }}
-      className={`flex min-h-[var(--size-tap)] flex-1 flex-col items-center justify-center gap-1 rounded-xl text-ink-muted data-[status=active]:text-accent ${focus}`}
+      className={`flex min-h-[var(--size-tap)] flex-1 flex-col items-center justify-center gap-1 rounded-xl text-ink-muted data-[status=active]:text-accent md:min-h-14 md:w-full md:flex-none md:hover:bg-hover ${focus}`}
     >
       <Icon size={24} strokeWidth={2} aria-hidden="true" />
       <span className="t-micro">{label()}</span>
@@ -279,7 +280,8 @@ function UpdateNotice() {
 /**
  * The frame of every signed-in screen. Desktop: a sidebar with the sections and
  * the account that folds to icons, and a top bar with search and the bell. Phone: a top bar with
- * the logo, search and the bell, and a tab bar at the bottom. The bell opens a panel, not a page.
+ * the logo, search and the bell, and a tab bar at the bottom. On a tablet the tab bar stands up
+ * as a rail on the left. The bell opens a panel, not a page.
  */
 export function AppShell({ children }: { children?: ReactNode }) {
   const session = useSession();
@@ -292,6 +294,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
     .split(",")
     .includes("admin");
   const reports = useOpenReports(isAdmin).data ?? 0;
+  // The Library has its own column there, and the room is for the list.
+  const inLibrary = useLocation({ select: (l) => l.pathname === "/library" });
   const waitingFriends = useFriends().data?.incoming.length ?? 0;
   const [switching, setSwitching] = useState(false);
   const [phoneSearch, setPhoneSearch] = useState(false);
@@ -313,206 +317,215 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const toggleLabel = collapsed ? m.nav_expand() : m.nav_collapse();
 
   return (
-    <ToastProvider>
-      <WriteFailures />
-      <div
-        className="app-glow min-h-dvh bg-ground text-ink lg:pl-[var(--rail)]"
-        style={
-          {
-            "--rail": collapsed ? "var(--size-rail)" : "var(--size-sidebar)",
-            "--tabbar-height":
-              "calc(var(--size-tap) + var(--space-5) + env(safe-area-inset-bottom))",
-          } as React.CSSProperties
-        }
-      >
-        <aside
-          aria-label={m.nav_main()}
-          className="fixed inset-y-0 left-0 z-30 hidden w-[var(--rail)] flex-col gap-1 border-r border-hairline bg-bar p-3 lg:flex"
-          style={{ viewTransitionName: "app-rail" }}
-        >
-          <div className={`mb-4 flex items-center gap-1 pt-1 ${collapsed ? "flex-col" : ""}`}>
-            <Link
-              to="/"
-              aria-label={m.nav_home({ name: PRODUCT_NAME })}
-              className={`flex min-h-[var(--size-tap)] min-w-0 items-center gap-3 rounded-xl px-2 ${collapsed ? "" : "flex-1"} ${focus}`}
+    // Around the toasts too: they are drawn beside the page and must stay above the tab bar.
+    // From a tablet up nothing lies along the bottom, so toasts only keep clear of the safe area.
+    <div className="contents [--tabbar-height:calc(var(--size-tap)+var(--space-5)+env(safe-area-inset-bottom))] md:[--tabbar-height:env(safe-area-inset-bottom)]">
+      <ToastProvider>
+        <SeasonRequestProvider>
+          <WriteFailures />
+          <div
+            className="app-glow isolate min-h-dvh bg-ground text-ink md:pl-[calc(5rem+env(safe-area-inset-left))] lg:pl-[var(--rail)]"
+            style={
+              {
+                "--rail": collapsed ? "var(--size-rail)" : "var(--size-sidebar)",
+              } as React.CSSProperties
+            }
+          >
+            <aside
+              aria-label={m.nav_main()}
+              className="fixed inset-y-0 left-0 z-30 hidden w-[var(--rail)] flex-col gap-1 border-r border-hairline bg-bar p-3 lg:flex"
+              style={{ viewTransitionName: "app-rail" }}
             >
-              {collapsed ? <Logo /> : <Wordmark className="t-section-title px-1" />}
-            </Link>
-            <button
-              type="button"
-              onClick={toggle}
-              aria-label={toggleLabel}
-              aria-expanded={!collapsed}
-              title={toggleLabel}
-              className={`${iconButton} size-[var(--size-tap)] rounded-lg`}
-            >
-              {collapsed ? (
-                <PanelLeftOpen size={20} aria-hidden="true" />
-              ) : (
-                <PanelLeftClose size={20} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col gap-1 -mx-1 overflow-y-auto px-1 py-1">
-            <nav aria-label={m.nav_sections()} className="flex flex-col gap-1">
-              {tabs.map((t) => (
-                <SideLink key={t.to} {...t} collapsed={collapsed} />
-              ))}
-            </nav>
-
-            <hr className="my-2 border-hairline" />
-            <nav
-              {...(collapsed ? { "aria-label": m.nav_you() } : { "aria-labelledby": "nav-you" })}
-              className="flex flex-col gap-1"
-            >
-              {!collapsed && (
-                <span id="nav-you" className="px-3 pb-1 t-meta text-ink-muted">
-                  {m.nav_you()}
-                </span>
-              )}
-              {more.map((t) => (
-                <SideLink
-                  key={t.to}
-                  {...t}
-                  collapsed={collapsed}
-                  badge={t.to === "/friends" ? waitingFriends : 0}
-                />
-              ))}
-            </nav>
-
-            {!collapsed && <Watching />}
-          </div>
-
-          <div className={`flex items-center gap-1 ${collapsed ? "flex-col" : ""}`}>
-            <Link
-              to="/profile"
-              activeProps={{ "aria-current": "page" }}
-              aria-label={collapsed ? m.nav_profile() : undefined}
-              title={collapsed ? m.nav_profile() : undefined}
-              className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-2 hover:bg-hover data-[status=active]:text-accent ${collapsed ? "" : "flex-1"} ${focus}`}
-            >
-              <Avatar name={name} src={user?.image} />
-              {!collapsed && (
-                <span className="flex min-w-0 flex-col">
-                  <span className="t-label truncate">{name || m.nav_profile()}</span>
-                  {user?.username && (
-                    <span className="t-meta truncate text-ink-muted">@{user.username}</span>
+              <div className={`mb-4 flex items-center gap-1 pt-1 ${collapsed ? "flex-col" : ""}`}>
+                <Link
+                  to="/"
+                  aria-label={m.nav_home({ name: PRODUCT_NAME })}
+                  className={`flex min-h-[var(--size-tap)] min-w-0 items-center gap-3 rounded-xl px-2 ${collapsed ? "" : "flex-1"} ${focus}`}
+                >
+                  {collapsed ? <Logo /> : <Wordmark className="t-section-title px-1" />}
+                </Link>
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-label={toggleLabel}
+                  aria-expanded={!collapsed}
+                  title={toggleLabel}
+                  className={`${iconButton} size-[var(--size-tap)] rounded-lg`}
+                >
+                  {collapsed ? (
+                    <PanelLeftOpen size={20} aria-hidden="true" />
+                  ) : (
+                    <PanelLeftClose size={20} aria-hidden="true" />
                   )}
-                </span>
-              )}
-            </Link>
-            <button
-              type="button"
-              onClick={() => setSwitching(true)}
-              aria-label={m.switch_title()}
-              title={m.switch_title()}
-              className={`${iconButton} size-[var(--size-tap)] rounded-lg`}
-            >
-              <ArrowLeftRight size={18} aria-hidden="true" />
-            </button>
-            <Link
-              to="/settings"
-              aria-label={
-                reports > 0 ? m.settings_with_reports({ count: reports }) : m.settings_title()
-              }
-              title={m.settings_title()}
-              activeProps={{ "aria-current": "page" }}
-              className={`${iconButton} relative size-[var(--size-tap)] rounded-lg data-[status=active]:text-accent`}
-            >
-              <Settings size={20} aria-hidden="true" />
-              {reports > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-accent"
-                />
-              )}
-            </Link>
-          </div>
-        </aside>
-        <ShortcutsSheet isOpen={shortcuts.help} onOpenChange={shortcuts.setHelp} />
-        {/* Loaded when first opened: most devices never switch. */}
-        {switching && (
-          <Suspense fallback={null}>
-            <AccountSwitcher isOpen onOpenChange={setSwitching} />
-          </Suspense>
-        )}
+                </button>
+              </div>
 
-        <header
-          className="sticky top-0 z-20 flex items-center gap-2 bg-ground/85 px-5 pb-2 pt-[calc(var(--space-3)+env(safe-area-inset-top))] backdrop-blur-md lg:px-10"
-          style={{ viewTransitionName: "app-top" }}
-        >
-          <Link
-            to="/"
-            aria-label={m.nav_home({ name: PRODUCT_NAME })}
-            className={`flex min-h-[var(--size-tap)] items-center gap-2 rounded-lg lg:hidden ${focus}`}
-          >
-            {/* Phone: the mark alone; tablet: the name, with the mark as its D. */}
-            <span className="md:hidden">
-              <Logo size={28} />
-            </span>
-            {/* A wrapper hides it: the word mark's own inline-flex would win over `hidden`. */}
-            <span className="hidden md:inline">
-              <Wordmark className="t-section-title" />
-            </span>
-          </Link>
-          {/* Tablet and wider: the field is always there. */}
-          <QuickSearch
-            inputRef={searchRef}
-            className="relative hidden w-full max-w-[560px] md:ml-4 md:block lg:ml-0"
-          />
-          <div className="flex-1" />
-          <button
-            type="button"
-            aria-label={m.nav_search()}
-            aria-expanded={phoneSearch}
-            onClick={() => setPhoneSearch(true)}
-            className={`${iconButton} size-[var(--size-tap)] md:hidden`}
-          >
-            <Search size={22} aria-hidden="true" />
-          </button>
-          <Bell />
-          {/* On a phone the field opens over the bar, with the results under it. */}
-          {phoneSearch && (
-            <div className="search-open absolute inset-x-0 top-0 z-30 flex items-center gap-2 bg-ground px-5 pb-2 pt-[calc(var(--space-3)+env(safe-area-inset-top))] md:hidden">
+              <div className="flex min-h-0 flex-1 flex-col gap-1 -mx-1 overflow-y-auto overscroll-contain px-1 py-1">
+                <nav aria-label={m.nav_sections()} className="flex flex-col gap-1">
+                  {tabs.map((t) => (
+                    <SideLink key={t.to} {...t} collapsed={collapsed} />
+                  ))}
+                </nav>
+
+                <hr className="my-2 border-hairline" />
+                <nav
+                  {...(collapsed
+                    ? { "aria-label": m.nav_you() }
+                    : { "aria-labelledby": "nav-you" })}
+                  className="flex flex-col gap-1"
+                >
+                  {!collapsed && (
+                    <span id="nav-you" className="px-3 pb-1 t-meta text-ink-muted">
+                      {m.nav_you()}
+                    </span>
+                  )}
+                  {more.map((t) => (
+                    <SideLink
+                      key={t.to}
+                      {...t}
+                      collapsed={collapsed}
+                      badge={t.to === "/friends" ? waitingFriends : 0}
+                    />
+                  ))}
+                </nav>
+
+                {!collapsed && !inLibrary && <Watching />}
+              </div>
+
+              <div className={`flex items-center gap-1 ${collapsed ? "flex-col" : ""}`}>
+                <Link
+                  to="/profile"
+                  activeProps={{ "aria-current": "page" }}
+                  aria-label={collapsed ? m.nav_profile() : undefined}
+                  title={collapsed ? m.nav_profile() : undefined}
+                  className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-2 hover:bg-hover data-[status=active]:text-accent ${collapsed ? "" : "flex-1"} ${focus}`}
+                >
+                  <Avatar name={name} src={user?.image} />
+                  {!collapsed && (
+                    <span className="flex min-w-0 flex-col">
+                      <span className="t-label truncate">{name || m.nav_profile()}</span>
+                      {user?.username && (
+                        <span className="t-meta truncate text-ink-muted">@{user.username}</span>
+                      )}
+                    </span>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSwitching(true)}
+                  aria-label={m.switch_title()}
+                  title={m.switch_title()}
+                  className={`${iconButton} size-[var(--size-tap)] rounded-lg`}
+                >
+                  <ArrowLeftRight size={18} aria-hidden="true" />
+                </button>
+                <Link
+                  to="/settings"
+                  aria-label={
+                    reports > 0 ? m.settings_with_reports({ count: reports }) : m.settings_title()
+                  }
+                  title={m.settings_title()}
+                  activeProps={{ "aria-current": "page" }}
+                  className={`${iconButton} relative size-[var(--size-tap)] rounded-lg data-[status=active]:text-accent`}
+                >
+                  <Settings size={20} aria-hidden="true" />
+                  {reports > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-accent"
+                    />
+                  )}
+                </Link>
+              </div>
+            </aside>
+            <ShortcutsSheet isOpen={shortcuts.help} onOpenChange={shortcuts.setHelp} />
+            {/* Loaded when first opened: most devices never switch. */}
+            {switching && (
+              <Suspense fallback={null}>
+                <AccountSwitcher isOpen onOpenChange={setSwitching} />
+              </Suspense>
+            )}
+
+            <header
+              className="app-top sticky top-0 z-20 flex items-center gap-2 bg-ground/85 px-5 pb-2 pt-[calc(var(--space-3)+env(safe-area-inset-top))] backdrop-blur-md lg:px-10"
+              style={{ viewTransitionName: "app-top" }}
+            >
+              <Link
+                to="/"
+                aria-label={m.nav_home({ name: PRODUCT_NAME })}
+                className={`flex min-h-[var(--size-tap)] items-center gap-2 rounded-lg md:hidden ${focus}`}
+              >
+                <Logo size={28} />
+              </Link>
+              {/* Tablet and wider: the field is always there. */}
               <QuickSearch
-                inputRef={phoneRef}
-                autoFocus
-                className="relative block min-w-0 flex-1"
-                onDone={() => setPhoneSearch(false)}
+                inputRef={searchRef}
+                className="relative hidden w-full max-w-[560px] md:block"
               />
+              <div className="flex-1" />
               <button
                 type="button"
-                onClick={() => setPhoneSearch(false)}
-                className={`min-h-[var(--size-tap)] flex-none rounded-lg px-2 t-label text-ink-muted ${focus}`}
+                aria-label={m.nav_search()}
+                aria-expanded={phoneSearch}
+                onClick={() => setPhoneSearch(true)}
+                className={`${iconButton} size-[var(--size-tap)] md:hidden`}
               >
-                {m.cancel()}
+                <Search size={22} aria-hidden="true" />
               </button>
-            </div>
-          )}
-        </header>
+              <Bell />
+              {/* On a phone the field opens over the bar, with the results under it. */}
+              {phoneSearch && (
+                <div className="search-open absolute inset-x-0 top-0 z-30 flex items-center gap-2 bg-ground px-5 pb-2 pt-[calc(var(--space-3)+env(safe-area-inset-top))] md:hidden">
+                  <QuickSearch
+                    inputRef={phoneRef}
+                    autoFocus
+                    className="relative block min-w-0 flex-1"
+                    onDone={() => setPhoneSearch(false)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPhoneSearch(false)}
+                    className={`min-h-[var(--size-tap)] flex-none rounded-lg px-2 t-label text-ink-muted ${focus}`}
+                  >
+                    {m.cancel()}
+                  </button>
+                </div>
+              )}
+            </header>
 
-        <main className="mx-auto w-full max-w-[var(--size-content-max)] px-5 pb-[calc(var(--tabbar-height)+var(--space-6))] pt-2 lg:px-10 lg:pb-12 lg:pt-4">
-          <UpdateNotice />
-          <OfflinePill />
-          <InsecureBanner />
-          <InstallCard dismissible />
-          <BackButton />
-          {/* A screen that is still loading leaves the frame in place, never a blank page. */}
-          <Suspense fallback={null}>{children ?? <Outlet />}</Suspense>
-        </main>
+            <main className="mx-auto w-full max-w-[var(--size-content-max)] px-5 pb-[calc(var(--tabbar-height)+var(--space-6))] pt-2 lg:px-10 lg:pb-12 lg:pt-4">
+              <UpdateNotice />
+              <OfflinePill />
+              <InsecureBanner />
+              <InstallCard dismissible />
+              <BackButton />
+              {/* A screen that is still loading leaves the frame in place, never a blank page. */}
+              <Suspense fallback={null}>{children ?? <Outlet />}</Suspense>
+            </main>
 
-        <nav
-          aria-label={m.nav_sections()}
-          className="fixed inset-x-0 bottom-0 z-40 flex border-t border-hairline bg-bar/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-          style={{ viewTransitionName: "app-tabs" }}
-        >
-          {tabs.map((t) => (
-            <TabLink key={t.to} {...t} />
-          ))}
-          <TabLink to="/profile" label={() => m.nav_profile()} icon={User} />
-        </nav>
-      </div>
-    </ToastProvider>
+            <nav
+              aria-label={m.nav_sections()}
+              className="fixed inset-x-0 bottom-0 z-40 flex border-t border-hairline bg-bar/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:top-0 md:right-auto md:w-[calc(5rem+env(safe-area-inset-left))] md:flex-col md:gap-1 md:overflow-y-auto md:border-t-0 md:border-r md:pt-[calc(var(--space-3)+env(safe-area-inset-top))] md:pb-[calc(var(--space-3)+env(safe-area-inset-bottom))] md:pl-[calc(var(--space-2)+env(safe-area-inset-left))] lg:hidden"
+              style={{ viewTransitionName: "app-tabs" }}
+            >
+              {/* The rail's mark; the top bar leaves it out there. */}
+              <Link
+                to="/"
+                aria-label={m.nav_home({ name: PRODUCT_NAME })}
+                className={`mb-3 hidden min-h-[var(--size-tap)] flex-none items-center justify-center rounded-lg md:flex ${focus}`}
+              >
+                <Logo size={28} />
+              </Link>
+              {tabs.map((t) => (
+                <TabLink key={t.to} {...t} />
+              ))}
+              {/* At the bottom of the rail. */}
+              <span className="hidden flex-1 md:block" />
+              <TabLink to="/profile" label={() => m.nav_profile()} icon={User} />
+            </nav>
+          </div>
+        </SeasonRequestProvider>
+      </ToastProvider>
+    </div>
   );
 }

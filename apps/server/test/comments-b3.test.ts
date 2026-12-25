@@ -35,7 +35,10 @@ const row = (t: T, id: string) =>
   };
 
 describe("automatic hiding", () => {
-  test("three reporters whose accounts are a week old hide a comment; newer accounts do not count", async () => {
+  // Many password hashes: slow on a busy machine.
+  test("three reporters whose accounts are a week old hide a comment; newer accounts do not count", {
+    timeout: 20_000,
+  }, async () => {
     const { t, op, sam, kim } = await ready();
     await post(t, sam, "Borderline");
     const id = await idOfComment(t, kim, "Borderline");

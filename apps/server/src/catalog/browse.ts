@@ -2,7 +2,7 @@
 
 import { decodeCursor, encodeCursor, type TitleKey, titleKey } from "@dimfall/core";
 import { z } from "zod";
-import { type Tmdb, TmdbAuthError } from "./tmdb.ts";
+import { isTmdbOutage, type Tmdb, TmdbAuthError } from "./tmdb.ts";
 
 /** Search and discovery go to TMDB live: lists change daily and are not worth caching long. */
 
@@ -73,7 +73,7 @@ export interface Collection {
 /** Small in-memory cache: these lists change slowly and are not worth a table. */
 function cache<T>(ttl: number, max: number, now: () => number) {
   const map = new Map<string, { at: number; value: T }>();
-  return async (key: string, load: () => Promise<T>): Promise<T> => {
+  const get = async (key: string, load: () => Promise<T>): Promise<T> => {
     const hit = map.get(key);
     if (hit && now() - hit.at < ttl) return hit.value;
     const value = await load();
@@ -83,6 +83,8 @@ function cache<T>(ttl: number, max: number, now: () => number) {
     while (map.size > max) map.delete(map.keys().next().value as string);
     return value;
   };
+  /** What is already known, however old, without asking for it. */
+  return Object.assign(get, { peek: (key: string) => map.get(key)?.value ?? null });
 }
 
 /** A title found by an external id. */
@@ -307,6 +309,10 @@ export function createBrowse(tmdb: Tmdb, languages: () => string[], now: () => n
     });
   }
 
+  /** The recommendations already in memory, or null: for a page that must not wait for TMDB. */
+  const knownRecommendations = (kind: "movie" | "tv", id: number) =>
+    recommendationCache.peek(`${kind}:${id}:${primary()}`);
+
   /** A film series (TMDB collection) with its parts in release order. */
   function collection(id: number): Promise<Collection> {
     const language = primary();
@@ -326,8 +332,13 @@ export function createBrowse(tmdb: Tmdb, languages: () => string[], now: () => n
     });
   }
 
-  /** What an importer needs: the TMDB title for an IMDb or TVDB ID, or for a name and a year. */
-  async function resolve(items: ResolveItem[]): Promise<{ ref: string; key: TitleKey | null }[]> {
+  /**
+   * What an importer needs: the TMDB title for an IMDb or TVDB ID, or for a name and a year.
+   * `failed` marks an answer TMDB never gave, apart from a title it does not know.
+   */
+  async function resolve(
+    items: ResolveItem[],
+  ): Promise<{ ref: string; key: TitleKey | null; failed?: true }[]> {
     const language = primary();
     const norm = (t: string) =>
       t
@@ -388,7 +399,7 @@ export function createBrowse(tmdb: Tmdb, languages: () => string[], now: () => n
           // A key that does not work stops the import with a clear message; other failures leave
           // this title unmatched, and a second run tries again.
           if (e instanceof TmdbAuthError) throw e;
-          return { ref: it.ref, key: null };
+          return { ref: it.ref, key: null, ...(isTmdbOutage(e) ? { failed: true as const } : {}) };
         }
       }),
     );
@@ -509,6 +520,7 @@ export function createBrowse(tmdb: Tmdb, languages: () => string[], now: () => n
     logos,
     providers,
     recommendations,
+    knownRecommendations,
     collection,
     resolve,
     showsNamed,

@@ -505,6 +505,85 @@ export function createSocial(o: {
     }
   }
 
+  /** Who was asked about a viewing that was taken back, for an undo of that. Newest last. */
+  const takenBack = new Map<string, string[]>();
+  const MAX_TAKEN_BACK = 5000;
+
+  /**
+   * After I undid taking viewings back: the friends whose request went with them are asked again.
+   * Kept in memory only, since the undo comes within seconds.
+   */
+  function afterRestore(userId: string, events: Parameters<typeof afterMark>[1]) {
+    const byFriend = new Map<string, typeof events>();
+    for (const e of events) {
+      for (const friend of takenBack.get(e.id) ?? []) {
+        byFriend.set(friend, [...(byFriend.get(friend) ?? []), e]);
+      }
+      takenBack.delete(e.id);
+    }
+    for (const [friend, mine] of byFriend) afterMark(userId, mine, [friend]);
+  }
+
+  /**
+   * After I took viewings back: requests for them that nobody answered yet go away, and so does
+   * their notification once nothing is left in it. An answered request stays: the friend's own
+   * history no longer depends on mine.
+   */
+  function afterUnmark(userId: string, eventIds: string[]) {
+    app.transaction((tx) => {
+      const gone: { id: string; toUser: string; event: string }[] = [];
+      for (let i = 0; i < eventIds.length; i += 500) {
+        gone.push(
+          ...tx
+            .delete(togetherRequests)
+            .where(
+              and(
+                eq(togetherRequests.fromUser, userId),
+                eq(togetherRequests.status, "pending"),
+                inArray(togetherRequests.sourceEventId, eventIds.slice(i, i + 500)),
+              ),
+            )
+            .returning({
+              id: togetherRequests.id,
+              toUser: togetherRequests.toUser,
+              event: togetherRequests.sourceEventId,
+            })
+            .all(),
+        );
+      }
+      if (gone.length === 0) return;
+      for (const g of gone) takenBack.set(g.event, [...(takenBack.get(g.event) ?? []), g.toUser]);
+      for (const id of takenBack.keys()) {
+        if (takenBack.size <= MAX_TAKEN_BACK) break;
+        takenBack.delete(id);
+      }
+      const ids = new Set(gone.map((g) => g.id));
+      const asked = tx
+        .select({ id: notifications.id, payload: notifications.payload })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.kind, "together_request"),
+            inArray(notifications.userId, [...new Set(gone.map((g) => g.toUser))]),
+          ),
+        )
+        .all();
+      for (const n of asked) {
+        const all = Array.isArray(n.payload.requestIds) ? (n.payload.requestIds as string[]) : [];
+        const left = all.filter((id) => !ids.has(id));
+        if (left.length === all.length) continue;
+        if (left.length === 0) {
+          tx.delete(notifications).where(eq(notifications.id, n.id)).run();
+        } else {
+          tx.update(notifications)
+            .set({ payload: { ...n.payload, requestIds: left } })
+            .where(eq(notifications.id, n.id))
+            .run();
+        }
+      }
+    });
+  }
+
   /** Approving adds the viewings to my own history, linked to the friend's; declining adds nothing. */
   async function answer(userId: string, ids: string[], approve: boolean) {
     const pending = app
@@ -826,6 +905,8 @@ export function createSocial(o: {
     invite,
     acceptInvite,
     afterMark,
+    afterUnmark,
+    afterRestore,
     answer,
     notify,
   };

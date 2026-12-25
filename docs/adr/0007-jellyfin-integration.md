@@ -267,4 +267,4 @@ long before Playback Reporting. It is read like Tautulli on Plex (ADR 0008).
   off by the length of what was played; `serverClock` now reads each date as a start or an end,
   whichever most items agree on.
 - **A paired plugin is the one exception to "what is posted is never read"**
-  ([ADR 0024](0024-jellyfin-plugin-pairing-and-events.md), proposed). For the webhook it stays true.
+  ([ADR 0024](0024-jellyfin-plugin-pairing-and-events.md)). For the webhook it stays true.

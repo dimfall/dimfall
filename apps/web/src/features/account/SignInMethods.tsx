@@ -13,6 +13,8 @@ import { ConfirmButton } from "../../ui/ConfirmButton.tsx";
 import { ErrorState } from "../../ui/ErrorState.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
+import { Group } from "../settings/blocks.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 import { ssoErrorMessage } from "../setup/ProviderButtons.tsx";
 
 const KEY = ["account", "sign-in-methods"] as const;
@@ -27,20 +29,30 @@ type Methods = {
 function JellyfinLink({
   name,
   disabled,
-  proof,
+  needsProof,
   onLinked,
 }: {
   onLinked: (name: string) => void;
   name: string;
   disabled: boolean;
-  /** My Dimfall password, when I have one: asked once above the buttons. */
-  proof: string | undefined;
+  /** I have a password here, so linking asks for it first. */
+  needsProof: boolean;
 }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [proof, setProof] = useState("");
   const [error, setError] = useState<string>();
+  useDirty(open && (username !== "" || password !== "" || proof !== ""), {
+    reset: () => {
+      setOpen(false);
+      setProof("");
+      setUsername("");
+      setPassword("");
+      setError(undefined);
+    },
+  });
   const link = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -48,13 +60,14 @@ function JellyfinLink({
           body: {
             username: username.trim(),
             password,
-            ...(proof ? { accountPassword: proof } : {}),
+            ...(needsProof ? { accountPassword: proof } : {}),
           },
         }),
       ),
     onSuccess: (data) => {
       client.setQueryData(KEY, data);
       setOpen(false);
+      setProof("");
       setUsername("");
       setPassword("");
       setError(undefined);
@@ -90,10 +103,22 @@ function JellyfinLink({
       className="open-in flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (link.isPending || !username.trim() || disabled) return;
+        if (link.isPending || !username.trim() || disabled || (needsProof && !proof)) return;
         link.mutate();
       }}
     >
+      {needsProof && (
+        <TextField
+          label={m.passkey_password()}
+          hint={m.sso_link_password_hint()}
+          type="password"
+          autoComplete="current-password"
+          value={proof}
+          onChange={setProof}
+          isRequired
+          autoFocus
+        />
+      )}
       <TextField
         label={m.sso_jellyfin_user()}
         value={username}
@@ -101,7 +126,7 @@ function JellyfinLink({
         autoComplete="off"
         maxLength={100}
         isRequired
-        autoFocus
+        autoFocus={!needsProof}
       />
       <TextField
         label={m.sso_jellyfin_password()}
@@ -119,10 +144,22 @@ function JellyfinLink({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary" isDisabled={link.isPending || disabled}>
+        <Button
+          type="submit"
+          isDisabled={
+            link.isPending || disabled || !username.trim() || !password || (needsProof && !proof)
+          }
+        >
           {link.isPending ? m.busy() : m.sso_link_submit()}
         </Button>
-        <Button variant="quiet" onPress={() => setOpen(false)}>
+        <Button
+          variant="quiet"
+          onPress={() => {
+            setProof("");
+            setPassword("");
+            setOpen(false);
+          }}
+        >
           {m.cancel()}
         </Button>
       </div>
@@ -146,11 +183,15 @@ export function SignInMethods() {
   });
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [working, setWorking] = useState<string | null>(null);
-  const [proofText, setProofText] = useState("");
+  // The provider my password is being asked for. Only then is there a password field: one that is
+  // always there makes browsers and password managers fill in the page as if it were a sign-in.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [proof, setProof] = useState("");
 
   // Back from the provider's page: once the list has settled, say how it went with the provider's
   // own name, then clean the address.
-  const settled = q.data;
+  // A list from before the trip to the provider does not know the new link yet.
+  const settled = q.isFetchedAfterMount ? q.data : undefined;
   useEffect(() => {
     if (!search.linked && !search.error) return;
     if (!settled) return;
@@ -162,16 +203,16 @@ export function SignInMethods() {
       const named = all.filter((p) => p.id === search.linked || p.kind === "oidc");
       setMessage({ ok: false, text: ssoErrorMessage(search.error, named) });
     } else if (search.linked) {
-      const name = all.find((p) => p.id === search.linked)?.name ?? search.linked;
-      setMessage({ ok: true, text: m.sso_linked_toast({ name }) });
-      void client.invalidateQueries({ queryKey: KEY });
+      // Anyone can write an address: only a link that is there is reported.
+      const name = settled.linked.find((l) => l.providerId === search.linked)?.name;
+      if (name) setMessage({ ok: true, text: m.sso_linked_toast({ name }) });
     }
     void navigate({
       to: ".",
       search: (prev: Record<string, unknown>) => ({ ...prev, linked: undefined, error: undefined }),
       replace: true,
     });
-  }, [search.linked, search.error, settled, client, navigate]);
+  }, [search.linked, search.error, settled, navigate]);
 
   const unlink = useMutation({
     mutationFn: async (id: string) =>
@@ -194,8 +235,8 @@ export function SignInMethods() {
     setMessage(null);
     try {
       const res = await linkOidc(id, {
-        callbackURL: `/settings?linked=${encodeURIComponent(id)}#account`,
-        errorCallbackURL: "/settings#account",
+        callbackURL: `/settings/account?linked=${encodeURIComponent(id)}`,
+        errorCallbackURL: "/settings/account",
         ...(proof ? { password: proof } : {}),
       });
       if (res.ok && res.data.url) return replaceLocation(res.data.url);
@@ -223,88 +264,116 @@ export function SignInMethods() {
   const todo = available.filter((a) => !linked.some((l) => l.providerId === a.id));
   // With a password, linking asks for it first (as adding a passkey does); without one, nothing.
   const needsProof = q.data.password;
-  const proof = needsProof ? proofText : undefined;
-  const noProof = needsProof && !proofText;
   if (linked.length === 0 && todo.length === 0 && !message) return null;
 
   return (
-    <section aria-label={m.sso_methods_title()} className="flex flex-col gap-3">
-      <h3 className="t-row-title">{m.sso_methods_title()}</h3>
-      <p className="t-body text-ink-muted">{m.sso_methods_intro()}</p>
-      {linked.length > 0 && (
-        <ul className="flex flex-col divide-y divide-hairline">
-          {linked.map((l) => (
-            <li
-              key={l.providerId}
-              className="flex min-h-[var(--size-tap)] flex-wrap items-center gap-x-3 gap-y-1 py-1"
-            >
-              <span className="flex min-w-40 flex-1 flex-col">
-                <span className="t-body break-words">{l.name}</span>
-                {l.label && (
-                  <span className="t-meta break-words text-ink-muted">
-                    {m.sso_linked_as({ label: l.label })}
-                  </span>
-                )}
-              </span>
-              <ConfirmButton
-                label={m.sso_unlink()}
-                ariaLabel={m.sso_unlink_named({ name: l.name })}
-                armedLabel={m.sso_unlink_confirm({ name: l.name })}
-                onConfirm={() => unlink.mutate(l.providerId)}
-                isDisabled={unlink.isPending || !online}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {todo.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {needsProof && (
-            <TextField
-              label={m.passkey_password()}
-              hint={m.sso_link_password_hint()}
-              type="password"
-              autoComplete="current-password"
-              value={proofText}
-              onChange={setProofText}
-            />
-          )}
-          {todo.map((a) =>
-            a.kind === "jellyfin" ? (
-              <JellyfinLink
-                key={a.id}
-                name={a.name}
-                disabled={!online || noProof}
-                proof={proof}
-                onLinked={(name) => setMessage({ ok: true, text: m.sso_linked_toast({ name }) })}
-              />
-            ) : (
-              <Button
-                key={a.id}
-                variant="secondary"
-                className="h-auto whitespace-normal break-words py-2 text-center"
-                isDisabled={!online || noProof || working !== null}
-                onPress={() => void linkProvider(a.id)}
+    <Group title={m.sso_methods_title()}>
+      <div className="flex flex-col gap-3 py-4">
+        <p className="t-secondary text-ink-muted">{m.sso_methods_intro()}</p>
+        {linked.length > 0 && (
+          <ul className="flex flex-col divide-y divide-hairline">
+            {linked.map((l) => (
+              <li
+                key={l.providerId}
+                className="flex min-h-[var(--size-tap)] flex-wrap items-center gap-x-3 gap-y-1 py-1"
               >
-                {working === a.id ? m.busy() : m.sso_link({ name: a.name })}
-              </Button>
-            ),
-          )}
-        </div>
-      )}
-      {!online && (
-        <p role="status" className="t-meta text-ink-muted">
-          {m.sso_offline()}
-        </p>
-      )}
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={`t-secondary ${message.ok ? "text-ink-muted" : "text-danger"}`}
-        >
-          {message.text}
-        </p>
-      )}
-    </section>
+                <span className="flex min-w-40 flex-1 flex-col">
+                  <span className="t-body break-words">{l.name}</span>
+                  {l.label && (
+                    <span className="t-meta break-words text-ink-muted">
+                      {m.sso_linked_as({ label: l.label })}
+                    </span>
+                  )}
+                </span>
+                <ConfirmButton
+                  label={m.sso_unlink()}
+                  ariaLabel={m.sso_unlink_named({ name: l.name })}
+                  armedLabel={m.sso_unlink_confirm({ name: l.name })}
+                  onConfirm={() => unlink.mutate(l.providerId)}
+                  isDisabled={unlink.isPending || !online}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        {todo.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {todo.map((a) =>
+              a.kind === "jellyfin" ? (
+                <JellyfinLink
+                  key={a.id}
+                  name={a.name}
+                  disabled={!online}
+                  needsProof={needsProof}
+                  onLinked={(name) => setMessage({ ok: true, text: m.sso_linked_toast({ name }) })}
+                />
+              ) : asking === a.id ? (
+                <Form
+                  key={a.id}
+                  className="open-in flex flex-col gap-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (proof && online && working === null) void linkProvider(a.id);
+                  }}
+                >
+                  <TextField
+                    label={m.passkey_password()}
+                    hint={m.sso_link_password_hint()}
+                    type="password"
+                    autoComplete="current-password"
+                    value={proof}
+                    onChange={setProof}
+                    isRequired
+                    autoFocus
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" isDisabled={!online || !proof || working !== null}>
+                      {working === a.id ? m.busy() : m.sso_link({ name: a.name })}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      onPress={() => {
+                        setAsking(null);
+                        setProof("");
+                      }}
+                    >
+                      {m.cancel()}
+                    </Button>
+                  </div>
+                </Form>
+              ) : (
+                <Button
+                  key={a.id}
+                  variant="secondary"
+                  className="h-auto whitespace-normal break-words py-2 text-center"
+                  isDisabled={!online || working !== null}
+                  onPress={() => {
+                    if (!needsProof) return void linkProvider(a.id);
+                    setMessage(null);
+                    setProof("");
+                    setAsking(a.id);
+                  }}
+                >
+                  {working === a.id ? m.busy() : m.sso_link({ name: a.name })}
+                </Button>
+              ),
+            )}
+          </div>
+        )}
+        {!online && (
+          <p role="status" className="t-meta text-ink-muted">
+            {m.sso_offline()}
+          </p>
+        )}
+        {message && (
+          <p
+            role={message.ok ? "status" : "alert"}
+            className={`t-secondary ${message.ok ? "text-ink-muted" : "text-danger"}`}
+          >
+            {message.text}
+          </p>
+        )}
+      </div>
+    </Group>
   );
 }

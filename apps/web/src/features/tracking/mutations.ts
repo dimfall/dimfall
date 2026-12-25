@@ -68,10 +68,14 @@ export function registerMutationDefaults(client: QueryClient) {
       for (const key of titlesOf(body.events)) {
         await client.cancelQueries({ queryKey: keys.titleState(key) });
         client.setQueryData<TitleState>(keys.titleState(key), (old) =>
-          withEvents(
-            old,
-            body.events.filter((e) => e.titleKey === key),
-          ),
+          // A title never opened here has no state yet, and none is made up: its page would
+          // show this one mark as all there is until the server answers.
+          old
+            ? withEvents(
+                old,
+                body.events.filter((e) => e.titleKey === key),
+              )
+            : undefined,
         );
       }
     },
@@ -117,7 +121,9 @@ export function registerMutationDefaults(client: QueryClient) {
       ),
     onMutate: async (c: OpinionChange) => {
       await client.cancelQueries({ queryKey: keys.titleState(c.titleKey) });
-      client.setQueryData<TitleState>(keys.titleState(c.titleKey), (old) => withOpinion(old, c));
+      client.setQueryData<TitleState>(keys.titleState(c.titleKey), (old) =>
+        old ? withOpinion(old, c) : undefined,
+      );
     },
     onSettled: (_d, _e, c: OpinionChange) => {
       // A character vote moves the count everyone sees.
@@ -169,5 +175,8 @@ function settle(client: QueryClient, titleKeys: string[]) {
   if (client.isMutating({ predicate: (m) => m.state.isPaused }) > 0) return;
   for (const key of titleKeys) void client.invalidateQueries({ queryKey: keys.titleState(key) });
   void client.invalidateQueries({ queryKey: keys.upNext });
+  // A notification about an episode shows whether it has been watched.
+  void client.invalidateQueries({ queryKey: keys.notifications });
   void client.invalidateQueries({ queryKey: keys.library });
+  void client.invalidateQueries({ queryKey: keys.myServer });
 }

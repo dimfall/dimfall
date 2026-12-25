@@ -137,6 +137,85 @@ describe("watched together", () => {
     await t.core.stop();
   });
 
+  test("asking after the mark: the same viewings sent again with a friend ask once", async () => {
+    const t = await boot();
+    const sam = await t.addFriend("sam");
+    const samId = await userId(t, "sam");
+    const events = [
+      {
+        id: uuidv7(t.now()),
+        titleKey: "tv:9001",
+        episodeId: E(1, 1),
+        watchedAt: new Date(t.now()).toISOString(),
+        precision: "exact",
+      },
+    ];
+    await t.me.post("/events", { events });
+    expect(await together(sam)).toEqual([]);
+    await t.me.post("/events", { events, with: [samId] });
+    await t.me.post("/events", { events, with: [samId] });
+    expect(await together(sam)).toHaveLength(1);
+    expect((await t.me.get("/library/titles/tv:9001")).body.watchedCount).toBe(1);
+    await t.core.stop();
+  });
+
+  test("undoing the mark takes back the request, unless it was answered", async () => {
+    const t = await boot();
+    const sam = await t.addFriend("sam");
+    const samId = await userId(t, "sam");
+    const viewing = (n: number) => ({
+      id: uuidv7(t.now() + n),
+      titleKey: "tv:9001",
+      episodeId: E(1, n),
+      watchedAt: new Date(t.now()).toISOString(),
+      precision: "exact",
+    });
+    const [first, second] = [viewing(1), viewing(2)];
+    await t.me.post("/events", { events: [first], with: [samId] });
+    const [answered] = await together(sam);
+    await sam.post("/together/answer", { ids: answered?.together?.ids, approve: true });
+    await t.me.post("/events", { events: [second], with: [samId] });
+    const open = (await together(sam)).find((n) => n.together?.status === "pending");
+    // Someone else deleting an ID they do not own changes nothing.
+    await sam.del("/events", { ids: [second.id] });
+    expect((await together(sam)).some((n) => n.together?.status === "pending")).toBe(true);
+
+    await t.me.del("/events", { ids: [first.id, second.id] });
+    const left = await together(sam);
+    expect(left.map((n) => n.together?.status)).toEqual(["approved"]);
+    expect(
+      (await sam.post("/together/answer", { ids: open?.together?.ids, approve: true })).status,
+    ).toBe(404);
+    // What Sam approved is Sam's own history now.
+    expect((await sam.get("/library/titles/tv:9001")).body.watchedCount).toBe(1);
+    await t.core.stop();
+  });
+
+  test("undoing a removal asks the friend again", async () => {
+    const t = await boot();
+    const sam = await t.addFriend("sam");
+    const samId = await userId(t, "sam");
+    const id = uuidv7(t.now());
+    const events = [
+      {
+        id,
+        titleKey: "tv:9001",
+        episodeId: E(1, 1),
+        watchedAt: new Date(t.now()).toISOString(),
+        precision: "exact",
+      },
+    ];
+    await t.me.post("/events", { events, with: [samId] });
+    await t.me.del("/events", { ids: [id] });
+    expect(await together(sam)).toEqual([]);
+    await t.me.post("/events/restore", { ids: [id] });
+    const [again] = await together(sam);
+    expect(again?.together?.status).toBe("pending");
+    const r = await sam.post("/together/answer", { ids: again?.together?.ids, approve: true });
+    expect(r.status).toBe(200);
+    await t.core.stop();
+  });
+
   test("a request from someone who is no longer a friend adds nothing when approved", async () => {
     const t = await boot();
     const sam = await t.addFriend("sam");

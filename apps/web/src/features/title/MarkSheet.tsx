@@ -20,12 +20,15 @@ export type Period = { from: string; to: string };
 export interface MarkSheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  titleKey: string;
   /** "S2E5" or the film's title. Never an episode name: that may be a spoiler. */
   subject: string;
   airDate: string | null;
   timeZone?: string | null | undefined;
-  /** Episodes only: offer "also mark everything before it". */
-  canMarkEarlier: boolean;
+  /** Episodes only: how many before it are aired and not watched yet; 0 offers nothing. */
+  earlier: number;
+  /** Marks this one and everything before it at once. */
+  onUpTo?: () => void;
   /** How many viewings this item already has (0 for a first viewing). */
   viewings: number;
   onConfirm: (v: {
@@ -88,7 +91,6 @@ export function MarkSheet(p: MarkSheetProps) {
   const [withIds, setWithIds] = useState<string[]>([]);
   const [earlier, setEarlier] = useState(false);
   const [earlierDating, setEarlierDating] = useState<EarlierDating>("air");
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const [period, setPeriod] = useState<Period>({ from: daysBefore(today, 30), to: today });
 
   const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -97,7 +99,7 @@ export function MarkSheet(p: MarkSheetProps) {
     isDay(period.from) && isDay(period.to) && period.from <= period.to && period.to <= today;
   const invalid =
     (choice === "custom" && !customValid) ||
-    (p.canMarkEarlier && earlier && earlierDating === "spread" && !periodValid);
+    (p.earlier > 0 && earlier && earlierDating === "spread" && !periodValid);
 
   const date = (): Dating => {
     if (choice === "unknown") return { at: null, precision: "unknown" };
@@ -116,6 +118,17 @@ export function MarkSheet(p: MarkSheetProps) {
         {p.subject}
         {p.viewings > 0 ? ` · ${m.sheet_watched_times({ count: p.viewings })}` : ""}
       </p>
+
+      {p.earlier > 0 && p.onUpTo && (
+        <div className="flex flex-col gap-1">
+          <Button variant="secondary" onPress={p.onUpTo}>
+            {m.sheet_up_to({
+              episodes: m.count_episodes({ count: p.earlier + (p.viewings ? 0 : 1) }),
+            })}
+          </Button>
+          <p className="text-center t-meta text-ink-muted">{m.sheet_up_to_hint()}</p>
+        </div>
+      )}
 
       <RadioGroup
         aria-label={m.sheet_when()}
@@ -152,7 +165,7 @@ export function MarkSheet(p: MarkSheetProps) {
         <Option value="unknown">{m.sheet_dont_remember()}</Option>
       </RadioGroup>
 
-      {p.canMarkEarlier && (
+      {p.earlier > 0 && (
         <div className="flex flex-col gap-3 rounded-lg bg-raised p-4">
           <Switch
             isSelected={earlier}
@@ -212,7 +225,7 @@ export function MarkSheet(p: MarkSheetProps) {
         </div>
       )}
 
-      <WatchedWith value={withIds} onChange={setWithIds} />
+      <WatchedWith titleKey={p.titleKey} value={withIds} onChange={setWithIds} />
 
       <div className="flex flex-wrap gap-3">
         <Button
@@ -224,11 +237,9 @@ export function MarkSheet(p: MarkSheetProps) {
           {p.viewings ? m.sheet_add_viewing() : m.sheet_mark_watched()}
         </Button>
         {p.onRemove && p.viewings > 0 && (
-          <Button
-            variant="quiet"
-            onPress={() => (confirmRemove ? p.onRemove?.() : setConfirmRemove(true))}
-          >
-            {confirmRemove ? m.sheet_remove_confirm() : m.sheet_remove()}
+          // No question first: the message that follows has an Undo.
+          <Button variant="quiet" onPress={p.onRemove}>
+            {m.sheet_remove()}
           </Button>
         )}
       </div>
