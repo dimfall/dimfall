@@ -13,7 +13,7 @@
     "@dimfall/core": "workspace:*"
   },
   "devDependencies": {
-    "msw": "3.0.10",
+    "msw": "3.0.11",
     "openapi-typescript": "^7.13.0"
   },
   "exports": {

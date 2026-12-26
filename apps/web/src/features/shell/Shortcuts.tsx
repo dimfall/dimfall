@@ -80,6 +80,11 @@ export function ShortcutsSheet({
     ["g  l", m.nav_library()],
     ["g  p", m.nav_profile()],
     ["g  s", m.settings_title()],
+    ["\u2191  \u2193", m.keys_library_move()],
+    ["x", m.keys_library_select()],
+    ["m", m.keys_library_mark()],
+    ["Enter", m.keys_library_open()],
+    ["Esc", m.keys_library_close()],
     ["?", m.keys_title()],
   ];
   return (

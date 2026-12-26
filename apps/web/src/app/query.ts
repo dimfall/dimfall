@@ -99,11 +99,18 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** Big or rarely useful answers stay out of the saved copy: it is rewritten often and cloned whole. */
 const NOT_SAVED = new Set(["library", "diary", "title"]);
 
+/** "Nothing is connected" holds only until someone links: never carried over to the next visit. */
+const isSessionOnly = (key: readonly unknown[]) =>
+  (key[0] === "server-labels" && key[1] === "connected") ||
+  (key[0] === "server-places" && key[1] === "linked");
+
 function saveReads(client: QueryClient) {
   const state = dehydrate(client, {
     shouldDehydrateMutation: () => false,
     shouldDehydrateQuery: (q) =>
-      q.state.status === "success" && !NOT_SAVED.has(String(q.queryKey[0])),
+      q.state.status === "success" &&
+      !NOT_SAVED.has(String(q.queryKey[0])) &&
+      !isSessionOnly(q.queryKey),
   });
   return kv.set(CACHE_KEY, { at: Date.now(), buster: BUSTER, state } satisfies Saved);
 }
@@ -155,7 +162,9 @@ export async function restoreCache(client: QueryClient = queryClient): Promise<v
     kv.get<SavedWrites>(WRITES_KEY),
   ]);
   if (saved && saved.buster === BUSTER && Date.now() - saved.at < 7 * DAY) {
-    hydrate(client, { ...saved.state, mutations: [] });
+    // A copy saved by an earlier version may still hold what is no longer saved.
+    const queries = saved.state.queries.filter((x) => !isSessionOnly(x.queryKey));
+    hydrate(client, { queries, mutations: [] });
     // What was saved shows at once, but it may be up to a second behind the last change and older
     // than the server: treat it all as stale so the screens in use ask again.
     void client.invalidateQueries();

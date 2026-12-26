@@ -14,16 +14,18 @@ export function BackButton() {
   const router = useRouter();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  if (ROOTS.has(path)) return null;
+  // A settings page has its own way back to the list.
+  if (ROOTS.has(path) || path.startsWith("/settings/")) return null;
   return (
-    <div className="mb-4 lg:mb-6">
+    // Not beside the settings list, where there is nothing to step back out of.
+    <div className="mb-4 lg:mb-6 [main:has([data-list-beside])_&]:hidden">
       <button
         type="button"
         onClick={() => {
           if (router.history.canGoBack()) router.history.back();
           else void navigate({ to: "/" });
         }}
-        className="-ml-3 inline-flex min-h-[var(--size-tap)] items-center gap-1 rounded-full pl-2 pr-4 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        className="back-button -ml-3 inline-flex min-h-[var(--size-tap)] items-center gap-1 rounded-full pl-2 pr-4 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
       >
         <ChevronLeft size={20} aria-hidden="true" />
         {m.nav_back()}

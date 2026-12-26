@@ -37,7 +37,6 @@ vi.mock("../src/platform/push.ts", async (orig) => ({
 const { queryClient, mutationKeys, saveNow } = await import("../src/app/query.ts");
 const { endSessionLocally } = await import("../src/app/session.ts");
 const { router } = await import("../src/app/router.tsx");
-const { SettingsPage } = await import("../src/features/shell/SettingsPage.tsx");
 const { AccountSettings } = await import("../src/features/account/AccountSettings.tsx");
 const { ToastProvider } = await import("../src/ui/Toast.tsx");
 const { keys } = await import("../src/features/tracking/keys.ts");
@@ -160,7 +159,7 @@ describe("Sign out in Settings", () => {
   test("a server error shows a notice, keeps the cache and stays on the page", async () => {
     signOutStatus = 502;
     const user = userEvent.setup();
-    const { r } = renderIn(<SettingsPage />);
+    const { r } = renderIn(<AccountSettings />);
     queryClient.setQueryData(["of", "robin"], 1);
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
     expect(await screen.findByText(/did not work/i)).toBeInTheDocument();
@@ -170,7 +169,7 @@ describe("Sign out in Settings", () => {
 
   test("on success the cache is forgotten and sign-in opens", async () => {
     const user = userEvent.setup();
-    const { r } = renderIn(<SettingsPage />);
+    const { r } = renderIn(<AccountSettings />);
     queryClient.setQueryData(["of", "robin"], 1);
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(r.state.location.pathname).toBe("/sign-in"));

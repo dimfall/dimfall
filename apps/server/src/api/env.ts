@@ -18,9 +18,11 @@ import type { Config } from "../config.ts";
 import type { Databases } from "../db/open.ts";
 import type { ProxyWatch } from "../http/proxy-watch.ts";
 import type { Arr } from "../integrations/arr.ts";
+import type { JellyfinPlugin } from "../integrations/jellyfin-plugin.ts";
 import type { MediaServers } from "../integrations/mediaservers.ts";
 import type { Channels } from "../notifications/channels.ts";
 import type { Notifications } from "../notifications/notifications.ts";
+import type { ServerNews } from "../notifications/server-news.ts";
 import type { Comments } from "../social/comments.ts";
 import type { Links } from "../social/links.ts";
 import type { Social } from "../social/social.ts";
@@ -29,6 +31,7 @@ import type { Diary } from "../tracking/diary.ts";
 import type { Follows } from "../tracking/follows.ts";
 import type { ForYou } from "../tracking/foryou.ts";
 import type { Lists } from "../tracking/lists.ts";
+import type { MyServer } from "../tracking/my-server.ts";
 import type { StatsService } from "../tracking/stats.ts";
 import type { Tracking } from "../tracking/tracking.ts";
 import { ApiError, problem, sendProblem } from "./errors.ts";
@@ -58,6 +61,8 @@ export interface Deps {
   calendar?: Calendar | undefined;
   diary?: Diary | undefined;
   notifications?: Notifications | undefined;
+  /** Absent where there are no media servers. */
+  serverNews?: ServerNews | undefined;
   accounts?: Accounts | undefined;
   admin?: Admin | undefined;
   ratings?: Ratings | undefined;
@@ -72,7 +77,11 @@ export interface Deps {
   arr?: Arr | undefined;
   follows?: Follows | undefined;
   media?: MediaServers | undefined;
+  /** The Jellyfin plugin's calls (ADR 0024); self-hosted only. */
+  jellyfinPlugin?: JellyfinPlugin | undefined;
   forYou?: ForYou | undefined;
+  /** Choosing from what is on a person's own media server. */
+  myServer?: MyServer | undefined;
   /** The opt-in update check; self-hosted only. */
   updates?: UpdateCheck | undefined;
   /** Server health for the System page and the operator page. */

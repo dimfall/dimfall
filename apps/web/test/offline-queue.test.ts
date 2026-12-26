@@ -66,6 +66,22 @@ const event = (episodeId: number): NewEvent => ({
   precision: "exact",
 });
 
+/** The title was opened before, so its state is known. */
+const opened = (client: QueryClient) =>
+  client.setQueryData<TitleState>(keys.titleState("tv:9001"), {
+    titleKey: "tv:9001",
+    status: null,
+    manualStatus: null,
+    includeSpecials: false,
+    watchedCount: 0,
+    airedCount: 3,
+    totalCount: 3,
+    nextEpisodeId: 1,
+    lastViewingAt: null,
+    items: {},
+    opinions: {},
+  });
+
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
 beforeEach(() => onlineManager.setOnline(true));
@@ -73,6 +89,7 @@ beforeEach(() => onlineManager.setOnline(true));
 describe("the write queue", () => {
   test("a mark made offline is held, shown at once, and sent once when the connection returns", async () => {
     const client = newClient();
+    opened(client);
     onlineManager.setOnline(false);
     const e = event(1);
     const done = client
@@ -88,6 +105,16 @@ describe("the write queue", () => {
     onlineManager.setOnline(true);
     await done;
     expect(sent).toEqual([{ path: "add", body: { events: [e] } }]);
+  });
+
+  test("a mark on a title never opened makes no state up for it", async () => {
+    const client = newClient();
+    await client
+      .getMutationCache()
+      .build(client, { mutationKey: mutationKeys.addEvents })
+      .execute({ events: [event(6)] });
+    // Its page would open on the wrong season otherwise, with this one episode as all there is.
+    expect(client.getQueryData(keys.titleState("tv:9001"))).toBeUndefined();
   });
 
   test("queued writes keep their order: a mark, then its undo", async () => {
@@ -145,6 +172,7 @@ describe("the write queue", () => {
       ),
     );
     const client = newClient();
+    opened(client);
     const m = client.getMutationCache().build(client, { mutationKey: mutationKeys.addEvents });
     await expect(m.execute({ events: [event(3)] })).rejects.toBeDefined();
     await tick(50);
@@ -209,6 +237,7 @@ describe("ratings, reactions and reviews", () => {
       }),
     );
     const client = newClient();
+    opened(client);
     onlineManager.setOnline(false);
     const done = client
       .getMutationCache()

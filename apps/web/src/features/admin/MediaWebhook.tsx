@@ -84,6 +84,7 @@ export function MediaWebhook({
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
+                className="ring-1 ring-inset ring-field-edge"
                 onPress={async () =>
                   toast.show({
                     message: (await copyText(address))

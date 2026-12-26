@@ -11,12 +11,15 @@ Every notification is in the list behind the bell in the app. Each person choose
 ## What you are notified about
 
 New episodes and seasons, a series back from its break, new work by people you follow, a request
-that became available on your server, friend requests, friends who watched something with you,
+that became available on your server, something from your watchlist that arrived there, friend requests, friends who watched something with you,
 and lists shared with you. Admins of a self-hosted server also hear about a new release when the
 update check is on.
 
 For each kind you choose **When**: **Instantly**, **At a time of day**, as a **Daily digest**, or
 **Not at all**. This choice applies to the release notice too. Air times follow the time zone in your settings.
+
+With a linked media server there are two switches of their own under
+[**My server**](/using/on-my-server/#hearing-what-is-new).
 
 ## Web push
 
@@ -25,7 +28,7 @@ Push sends a copy to your phone or computer, also when the app is closed.
 1. Use the app over [HTTPS](/reverse-proxy/overview/). Push needs it.
 2. On an iPhone or iPad, first add Dimfall to the home screen (**Share → Add to Home Screen**) and
    open it from there: Safari only allows push for installed web apps.
-3. In **Settings → Notifications**, choose **Turn on push on this device**. Only then does the
+3. In **Settings → Notifications**, switch on **Push on this device**. Only then does the
    browser ask for permission.
 
 Push is switched on per device; **Your devices** lists them, with **Send a test**. Signing out
@@ -80,7 +83,7 @@ An answer of 300 or higher counts as a failure and is shown on the channel.
 On your own server, an admin's ntfy and webhook addresses go through the same rules as the
 integrations: LAN addresses work, the machine itself only with
 [`ALLOW_LOOPBACK_URLS`](/reference/configuration/). Other members can use only public addresses,
-unless an admin switches on **Manage → Server → Members may use local addresses for
+unless an admin switches on **Settings → Address and proxies → Members may use local addresses for
 notifications**; leave it off unless you trust every account, because it lets them use the server
 to reach your network. On a public instance only public addresses work.
 

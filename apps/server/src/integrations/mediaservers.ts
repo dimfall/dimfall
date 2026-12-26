@@ -10,6 +10,8 @@ import {
   applyMatches,
   bulkMarked,
   byName,
+  cleanOpenUrl,
+  coveredBy,
   datedParts,
   type EpisodeHint,
   episodeAnswerKey,
@@ -26,6 +28,9 @@ import {
   mediaPartOf,
   mediaParts,
   mergeSameTarget,
+  openBase,
+  openLink,
+  overlapsSession,
   type PlaybackRow,
   PRODUCT_NAME,
   parseStamp,
@@ -35,11 +40,15 @@ import {
   pluginId,
   reconcileDated,
   rematchEpisode,
+  type Span,
   type StoredViewing,
   serverClock,
+  sessionPart,
+  sessionViewingIds,
   type TitleKey,
   tmdbHasSeason,
   viewingsToRemove,
+  withoutSessionPlays,
 } from "@dimfall/core";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -50,6 +59,9 @@ import { createNames } from "../catalog/names.ts";
 import type { Config } from "../config.ts";
 import type { Databases } from "../db/open.ts";
 import {
+  jellyfinEvents,
+  mediaIndexAccess,
+  mediaIndexItems,
   mediaItemState,
   mediaLinks,
   mediaMatches,
@@ -63,7 +75,17 @@ import { checkUrl, OutgoingBlocked, type OutgoingPolicy, outgoing } from "../htt
 import { RescheduleJob } from "../jobs/queue.ts";
 import { decrypt, encrypt } from "../secret-key.ts";
 import type { Tracking } from "../tracking/tracking.ts";
+import {
+  coveredSessionViewings,
+  jellyfinId,
+  noteMark,
+  noteWritten,
+  openMarks,
+  playingItems,
+  sessionSpans,
+} from "./jellyfin-sessions.ts";
 import { type JellystatRequest, jellystatCheck, jellystatHistory } from "./jellystat.ts";
+import { createMediaIndex, type LibrarySource, type ListedEntry } from "./media-index.ts";
 import {
   type PlexPlay,
   type PlexRequest,
@@ -72,6 +94,7 @@ import {
   plexFind,
   plexHistory,
   plexIdentity,
+  plexLibrary,
   plexNow,
   plexPinStart,
   plexPinToken,
@@ -160,7 +183,11 @@ const text = z
   .string()
   .nullish()
   .transform((v) => v ?? "");
-const systemInfo = z.object({ ServerName: text, Version: z.string().nullish() });
+const systemInfo = z.object({
+  Id: z.string().nullish(),
+  ServerName: text,
+  Version: z.string().nullish(),
+});
 const remoteUsers = z.array(z.object({ Id: z.string(), Name: text }));
 /** What `POST /Users/AuthenticateByName` answers (Jellyfin 12.4 OpenAPI, Emby UserService). */
 const signedIn = z.object({ User: z.object({ Id: z.string().min(1), Name: text }) });
@@ -193,6 +220,8 @@ const item = z.object({
   /** The last episode of a multi-episode file. */
   IndexNumberEnd: z.number().nullish(),
   PremiereDate: z.string().nullish(),
+  /** When it was added to the server. */
+  DateCreated: z.string().nullish(),
   /** Ticks of 100 ns. */
   RunTimeTicks: z.number().nullish(),
   UserData: z
@@ -335,6 +364,38 @@ export const plexAccountOf = (remoteUserId: string) =>
 /** Whether write back (and On Deck) can work for a link: not for an account without its own token. */
 export const ownAccess = (remoteUserId: string) => plexAccountOf(remoteUserId) === null;
 
+/** What `/UserViews` (Emby: `/Users/{id}/Views`) lists: the libraries a person can open. */
+const views = z.object({
+  Items: z.array(z.object({ CollectionType: z.string().nullish() })),
+});
+/** A library that can hold films or series; a mixed one has no type. */
+const holdsTitles = (type: string | null | undefined) =>
+  !type || type === "movies" || type === "tvshows" || type === "mixed";
+/** Pages of a short look: a day's additions are few. */
+const ADDED_PAGE = 100;
+
+/** A film, series or season of a Jellyfin or Emby list, as the index takes it. */
+function listed(r: RawItem): ListedEntry[] {
+  const at = r.DateCreated ? Date.parse(r.DateCreated) : Number.NaN;
+  const addedAt = Number.isFinite(at) && at > 0 ? at : null;
+  if (r.Type === "Season") {
+    return r.SeriesId && r.IndexNumber != null
+      ? [{ kind: "season", seriesId: r.SeriesId, season: r.IndexNumber, addedAt }]
+      : [];
+  }
+  if (r.Type !== "Movie" && r.Type !== "Series") return [];
+  return [
+    {
+      id: r.Id,
+      kind: r.Type === "Movie" ? "movie" : "tv",
+      name: r.Name,
+      year: r.ProductionYear ?? null,
+      providerIds: ids(r.ProviderIds),
+      addedAt,
+    },
+  ];
+}
+
 const chunks = <T>(list: T[], size: number) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
     list.slice(i * size, (i + 1) * size),
@@ -379,6 +440,9 @@ const reimportReport = z.object({
  * set up in Jellyfin. Items that cannot be matched wait in a queue with their exact viewings.
  * Every call goes out under the outgoing policy (engineering §7.2); the key is sealed.
  */
+/** How long opening an episode may wait for the server to find it. */
+const OPEN_WAIT_MS = 3000;
+
 export function createMediaServers(o: {
   dbs: Databases;
   config: Config;
@@ -404,6 +468,8 @@ export function createMediaServers(o: {
    * one keyed job in the queue, so a burst polls once, after a restart too (ADR 0003).
    */
   onNudge?: (serverId: string) => void;
+  /** Someone was linked: the caller queues a first look at what they can see there. */
+  onLinked?: (serverId: string, userId: string) => void;
 }) {
   const app = o.dbs.appDb;
   const send = o.send ?? outgoing;
@@ -470,7 +536,7 @@ export function createMediaServers(o: {
       );
     }
     if (r.status === 401 || r.status === 403) {
-      throw new MediaFail("rejected", "The API key was refused");
+      throw new MediaFail("rejected", "The API key was refused", { status: r.status });
     }
     if (r.status >= 400) {
       throw new MediaFail("rejected", `The server answered ${r.status}`, {
@@ -518,7 +584,7 @@ export function createMediaServers(o: {
       );
     }
     if (res.status === 401 || res.status === 403) {
-      throw new MediaFail("rejected", "The token was refused");
+      throw new MediaFail("rejected", "The token was refused", { status: res.status });
     }
     if (res.status >= 400) {
       throw new MediaFail("rejected", `The server answered ${res.status}`, {
@@ -699,6 +765,91 @@ export function createMediaServers(o: {
   };
 
   /**
+   * The list behind the index of what is on the server, always as the person: Jellyfin and Emby by
+   * their user, Plex by their own token (the owner's for the owner). For a Plex account the admin
+   * linked by its ID there is no token of theirs, and the owner's token cannot say what another
+   * account may see, so it is not listed.
+   */
+  const library: LibrarySource = {
+    supported: (kind, remoteUserId) => kind !== "plex" || ownAccess(remoteUserId),
+    async list(s, l, since, onPage) {
+      if (s.kind === "plex") {
+        return plexLibrary(
+          plexRequest,
+          {
+            url: s.url,
+            token: l.sealed ? decrypt(o.secretKey, l.sealed) : keyOf(s),
+            clientId: clientId(s.id),
+            since: since === null ? null : Math.floor(since / 1000),
+          },
+          onPage,
+        );
+      }
+      const c = conn(s);
+      const limit = since === null ? PAGE : ADDED_PAGE;
+      // Fewer different items than the total says (pages that moved) is not the whole list.
+      const different = new Set<string>();
+      const all = (total: number | null) => total === null || different.size >= total;
+      for (let start = 0, pages = 0; pages < MAX_PAGES; pages++) {
+        const page = await call(
+          c,
+          itemsPath(s.kind, l.remoteUserId, {
+            recursive: "true",
+            includeItemTypes: "Movie,Series,Season",
+            excludeLocationTypes: "Virtual",
+            fields: `ProviderIds,DateCreated${s.kind === "emby" ? ",ProductionYear" : ""}`,
+            enableUserData: "false",
+            enableImages: "false",
+            sortBy: "DateCreated,SortName",
+            sortOrder: "Descending",
+            startIndex: String(start),
+            limit: String(limit),
+          }),
+          itemPage,
+          { list: true },
+        );
+        for (const r of page.Items) different.add(r.Id);
+        const got = page.Items.flatMap(listed);
+        const fresh =
+          since === null ? got : got.filter((e) => e.addedAt !== null && e.addedAt >= since);
+        if (!onPage(fresh)) break;
+        start += page.Items.length;
+        const total = page.TotalRecordCount ?? null;
+        // Newest first: a short look stops at the first page that reaches what is known.
+        if (since !== null && fresh.length < got.length) return { complete: true };
+        if (total !== null ? start >= total : page.Items.length < limit) {
+          return { complete: since !== null || all(total) };
+        }
+        if (page.Items.length === 0) break;
+      }
+      return { complete: false };
+    },
+    // Asked of the users list: an answer without the person in it, never a failed call.
+    async gone(s, l) {
+      if (s.kind === "plex") return false;
+      const r = await call(conn(s), "/Users", remoteUsers, { maxBytes: USERS_MAX_BYTES }).catch(
+        () => null,
+      );
+      const me = jellyfinId(l.remoteUserId);
+      return r !== null && r.length > 0 && !r.some((u) => jellyfinId(u.Id) === me);
+    },
+    async noLibraries(s, l) {
+      const user = encodeURIComponent(l.remoteUserId);
+      const path = s.kind === "emby" ? `/Users/${user}/Views` : `/UserViews?userId=${user}`;
+      const r = await call(conn(s), path, views, { list: true }).catch(() => null);
+      return r !== null && !r.Items.some((v) => holdsTitles(v.CollectionType));
+    },
+  };
+  const index = createMediaIndex({
+    dbs: o.dbs,
+    now: o.now,
+    catalog: o.catalog,
+    browse: o.browse,
+    source: library,
+    log,
+  });
+
+  /**
    * Where a failure belongs: a link with its own token (a Plex account) to that link, so a person
    * whose sharing stopped does not show the whole server as failing; anything else to the server.
    */
@@ -755,6 +906,9 @@ export function createMediaServers(o: {
       lastOkAt: s.lastOkAt,
       lastError: s.lastError,
       webhook: s.hookSealed !== null,
+      writeBackDefault: s.writeBackDefault,
+      openUrl: s.openUrl,
+      opens: s.kind === "plex" || openBase(s.openUrl, s.url) !== null,
       // Its address and how the last look went; the key is never shown again.
       tautulli:
         s.kind === "plex" && s.tautulliSealed !== null
@@ -793,7 +947,8 @@ export function createMediaServers(o: {
         info = {
           name: r.ServerName || (c.kind === "jellyfin" ? "Jellyfin" : "Emby"),
           version: r.Version ?? null,
-          machineId: null,
+          // How the plugin finds this server again (ADR 0024).
+          machineId: r.Id ? (c.kind === "jellyfin" ? jellyfinId(r.Id) : r.Id) : null,
         };
       }
     } catch (e) {
@@ -820,6 +975,7 @@ export function createMediaServers(o: {
 
   function remove(id: string) {
     nowCache.clear();
+    // The index of its libraries goes with it.
     app.delete(mediaServers).where(eq(mediaServers.id, id)).run();
     return list();
   }
@@ -850,7 +1006,8 @@ export function createMediaServers(o: {
 
   /** What was remembered for a person on a server: their item states and their queue. */
   function forget(serverId: string, userId: string) {
-    for (const t of [mediaItemState, mediaUnmatched]) {
+    index.forget(serverId, userId);
+    for (const t of [mediaItemState, mediaUnmatched, jellyfinEvents]) {
       app
         .delete(t)
         .where(and(eq(t.serverId, serverId), eq(t.userId, userId)))
@@ -899,6 +1056,8 @@ export function createMediaServers(o: {
     // The same person again (a new Plex token, say) keeps their history and their place in the poll.
     const same = before?.remoteUserId === remoteUserId && before.importedAt !== null;
     nowCache.delete(userId);
+    // Only a new link starts from the server's default; the person's own choice stays after that.
+    const writeBack = server(id)?.writeBackDefault === true && ownAccess(remoteUserId);
     // Another user there is another history: what was remembered for the old one goes.
     if (before && before.remoteUserId !== remoteUserId) forget(id, userId);
     app
@@ -909,6 +1068,7 @@ export function createMediaServers(o: {
         remoteUserId,
         remoteName: remote.name,
         sealed,
+        writeBack,
         createdAt: o.now(),
       })
       .onConflictDoUpdate({
@@ -923,6 +1083,7 @@ export function createMediaServers(o: {
       })
       .run();
     if (!same) {
+      o.onLinked?.(id, userId);
       void importHistory(id, userId).catch((e) =>
         log(`History import from ${remote.name} failed: ${(e as Error).message}`),
       );
@@ -1021,6 +1182,8 @@ export function createMediaServers(o: {
     l: typeof mediaLinks.$inferSelect,
     items: MediaItem[],
     trace?: ImportTrace,
+    /** The plugin's kept sessions by item: the same session in a log is not counted again. */
+    kept?: Map<string, Span[]>,
   ) {
     const user = pluginId(l.remoteUserId);
     if (s.kind !== "jellyfin" || !user) return undefined;
@@ -1064,7 +1227,11 @@ export function createMediaServers(o: {
     if (!rows && sessions.length === 0) return undefined;
     const runtime = new Map(items.map((i) => [i.id, i.runtimeMs ?? null]));
     const clock = clockOf(rows ?? [], items, l.userId);
-    const all = [...(rows ?? []), ...sessions];
+    const all = [...(rows ?? []), ...sessions].filter((r) => {
+      const spans = kept?.get(jellyfinId(r.itemId));
+      const start = spans && parseStamp(r.stamp, clock.timeZone, clock.offsetMinutes);
+      return !start || !spans?.some((s) => overlapsSession(start, start + r.seconds * 1000, s));
+    });
     // Every session of an item, short ones too: Jellyfin raised the play count for each stop.
     const counted = new Map<string, number>();
     for (const r of all) counted.set(r.itemId, (counted.get(r.itemId) ?? 0) + 1);
@@ -1213,7 +1380,10 @@ export function createMediaServers(o: {
     }
     const answers = new Map<string, number | null>();
     for (const [key, asks] of episodeAsks(pending, matches)) {
-      const found = await findImportEpisodes(o.dbs.catalogDb, o.catalog, key as TitleKey, asks);
+      const find = () => findImportEpisodes(o.dbs.catalogDb, o.catalog, key as TitleKey, asks);
+      let found = await find();
+      // An episode Dimfall does not know may be newer than its copy of the series.
+      if (found.includes(null) && (await o.catalog.renew(key as TitleKey))) found = await find();
       asks.forEach((a, i) => {
         answers.set(episodeAnswerKey(key, a), found[i] ?? null);
       });
@@ -1557,7 +1727,11 @@ export function createMediaServers(o: {
           ),
     );
     const applied = applyMatches(ready, matches, answers);
-    const events = fillIns ? mergeDated(userId, applied.events, fillIns) : applied.events;
+    const toAdd = fillIns ? mergeDated(userId, applied.events, fillIns) : applied.events;
+    const inHistory =
+      kind === "jellyfin" ? coveredSessionViewings(app, serverId, userId, toAdd) : null;
+    const events = inHistory ? toAdd.filter((e) => !inHistory.skip.has(e.id)) : toAdd;
+    for (const id of inHistory?.stands ?? []) trace?.produced.add(id);
     // In chunks, so a first import does not hold one long write.
     const result = {
       created: [] as string[],
@@ -1649,6 +1823,7 @@ export function createMediaServers(o: {
       });
     }
     return {
+      createdIds: result.created,
       created: result.created.length,
       existing: result.existing.length,
       unmatched: [...outcome.values()].filter(Boolean).length,
@@ -1738,6 +1913,58 @@ export function createMediaServers(o: {
     return r;
   }
 
+  /**
+   * The parts of an import with the plugin's kept sessions as one more session log: a date inside
+   * a session is that session, and a counted one keeps its viewing and ID (ADR 0024).
+   */
+  function withSessions(
+    parts: MediaPart[],
+    items: MediaItem[],
+    series: Map<string, MediaSeries>,
+    spans: ReturnType<typeof sessionSpans>,
+    base: { source: string; serverId: string; userId: string },
+    trace?: ImportTrace,
+  ) {
+    const byItem = new Map(
+      items.flatMap((i) => {
+        const mine = spans.get(jellyfinId(i.id));
+        return mine ? [[i.id, mine] as const] : [];
+      }),
+    );
+    const stored = new Set<string>();
+    for (const ids of chunks(
+      parts.flatMap((p) => (byItem.has(p.itemId) ? p.events.map((e) => e.id) : [])),
+      WRITE_BATCH,
+    )) {
+      for (const r of app
+        .select({ id: watchEvents.id })
+        .from(watchEvents)
+        .where(and(eq(watchEvents.userId, base.userId), inArray(watchEvents.id, ids)))
+        .all()) {
+        stored.add(r.id);
+      }
+    }
+    // Sessions of items the server no longer lists keep their viewings too.
+    for (const s of [...spans.values()].flat()) {
+      if (!s.counted) continue;
+      for (const id of sessionViewingIds({ ...base, eventId: s.id, startedAt: s.startedAt })) {
+        trace?.produced.add(id);
+      }
+    }
+    const left = withoutSessionPlays(parts, byItem, stored);
+    const partOf = new Map(left.map((p) => [p.itemId, p] as const));
+    for (const item of items) {
+      const counted = byItem.get(item.id)?.filter((s) => s.counted) ?? [];
+      const part = counted.length ? partOf.get(item.id) : undefined;
+      if (!part) continue;
+      for (const s of counted) {
+        const own = sessionPart(item, series, { ...base, eventId: s.id, startedAt: s.startedAt });
+        part.events = [...part.events, ...own.events];
+      }
+    }
+    return left.filter((p) => p.events.length > 0);
+  }
+
   /** The first import for a link; afterwards the poll takes over from this moment. */
   async function importHistory(serverId: string, userId: string, trace?: ImportTrace) {
     const s = server(serverId);
@@ -1756,21 +1983,25 @@ export function createMediaServers(o: {
         const fresh = items.filter((i) => !known.has(i.id));
         const seen = items.filter((i) => known.has(i.id));
         // The server's own history dates every viewing; otherwise Jellyfin's log may.
+        const spans = s.kind === "jellyfin" ? sessionSpans(app, serverId, userId) : new Map();
         const logs =
-          fetched.plays || !fresh.length ? undefined : await playbackPlays(s, l, fresh, trace);
+          fetched.plays || !fresh.length
+            ? undefined
+            : await playbackPlays(s, l, fresh, trace, spans);
         const plays = fetched.plays ?? logs?.plays;
         // A date the server gives for many items within seconds is a bulk mark, not a viewing time.
         // Logged items count too: a season marked played after it was watched is still a mark.
         const bulk = bulkMarked(items);
         const base = { source: s.kind, serverId, userId };
+        const read = [
+          ...mediaParts(fresh, series, { ...base, plays, sessions: logs?.sessions, bulk }),
+          ...(seen.length ? mediaParts(seen, series, { ...base, known, bulk }) : []),
+        ];
         out.r = await record(
           serverId,
           userId,
           s.kind,
-          [
-            ...mediaParts(fresh, series, { ...base, plays, sessions: logs?.sessions, bulk }),
-            ...(seen.length ? mediaParts(seen, series, { ...base, known, bulk }) : []),
-          ],
+          spans.size ? withSessions(read, items, series, spans, base, trace) : read,
           undefined,
           trace,
         );
@@ -1783,6 +2014,7 @@ export function createMediaServers(o: {
         if (history) {
           const r = await importDated(s, userId, history, trace);
           out.r = {
+            createdIds: [...out.r.createdIds, ...r.createdIds],
             created: out.r.created + r.created,
             existing: out.r.existing + r.existing,
             unmatched: r.unmatched,
@@ -2292,11 +2524,21 @@ export function createMediaServers(o: {
   async function pollLink(s: typeof mediaServers.$inferSelect, l: typeof mediaLinks.$inferSelect) {
     const started = o.now();
     const overlap = s.kind === "plex" ? OVERLAP_MS : START_DATED_OVERLAP_MS;
+    // Read before asking Jellyfin, so a mark that arrives meanwhile waits for the next look.
+    const marks = s.kind === "jellyfin" ? openMarks(app, s.id, l.userId, started) : [];
     const fetched = await fetchPlayed(s, l, (l.cursor ?? started) - overlap);
+    // A mark that overrides an unfinished session keeps its old date: ask for the item itself.
+    for (const m of marks) {
+      if (!m.lifted || fetched.items.some((i) => jellyfinId(i.id) === m.itemId)) continue;
+      const found = await readItem(s.id, l.userId, m.itemId);
+      if (!found?.item.played) continue;
+      fetched.items.push(found.item);
+      for (const [id, x] of found.series) fetched.series.set(id, x);
+    }
     const { series } = fetched;
     const known = knownStates(l.serverId, l.userId, fetched.items);
     // The server's history gives the viewings since, not the whole play count: add the new ones.
-    const items = fetched.plays
+    const listed = fetched.plays
       ? fetched.items.map((i) => {
           const k = known.get(i.id);
           if (!k) return i;
@@ -2310,9 +2552,15 @@ export function createMediaServers(o: {
           };
         })
       : fetched.items;
+    // Jellyfin can call an item played before the end: what is still playing waits.
+    const playing = s.kind === "jellyfin" ? await stillOnScreen(s, l, listed) : new Set<string>();
+    const items = listed.filter((i) => !playing.has(i.id));
+    // A date inside a session the plugin reported: the session has decided, counted or not.
+    const spans = s.kind === "jellyfin" ? sessionSpans(app, s.id, l.userId) : new Map();
+    const open = items.filter((i) => !coveredBy(i.lastPlayedAt, spans.get(jellyfinId(i.id)) ?? []));
     // Many items dated within seconds since the last look: a bulk mark, undated (needs three in a run).
     const bulk = bulkMarked(
-      items.filter((i) => {
+      open.filter((i) => {
         const k = known.get(i.id);
         return (
           !fetched.plays?.get(i.id)?.length &&
@@ -2320,7 +2568,7 @@ export function createMediaServers(o: {
         );
       }),
     );
-    const parts = mediaParts(items, series, {
+    const parts = mediaParts(open, series, {
       source: s.kind,
       serverId: s.id,
       userId: l.userId,
@@ -2329,12 +2577,78 @@ export function createMediaServers(o: {
     });
     const r = await record(s.id, l.userId, s.kind, parts);
     remember(s.id, l.userId, items);
+    // What a mark led to is noted, so unmarking it soon after can undo it.
+    const created = new Set(r.createdIds);
+    for (const m of marks) {
+      const item = items.find((i) => jellyfinId(i.id) === m.itemId);
+      if (!item) continue;
+      const events = parts.find((p) => p.itemId === item.id)?.events ?? [];
+      const viewings = events.map((e) => e.id).filter((id) => created.has(id));
+      noteMark(app, s.id, m.id, viewings, started);
+    }
     app
       .update(mediaLinks)
       .set({ cursor: started })
       .where(and(eq(mediaLinks.serverId, l.serverId), eq(mediaLinks.userId, l.userId)))
       .run();
     return r.created;
+  }
+
+  /** Items the plugin lists as playing and Jellyfin's own list of sessions agrees on. */
+  async function stillOnScreen(
+    s: typeof mediaServers.$inferSelect,
+    l: typeof mediaLinks.$inferSelect,
+    items: MediaItem[],
+  ) {
+    const listed = playingItems(app, s.id, l.remoteUserId, o.now());
+    if (!items.some((i) => listed.has(jellyfinId(i.id)))) return new Set<string>();
+    const now = await call(conn(s), "/Sessions", sessions, { list: true });
+    const user = jellyfinId(l.remoteUserId);
+    const shown = new Set(
+      now.flatMap((x) =>
+        x.NowPlayingItem && jellyfinId(x.UserId ?? "") === user
+          ? [jellyfinId(x.NowPlayingItem.Id)]
+          : [],
+      ),
+    );
+    return new Set(
+      items
+        .filter((i) => listed.has(jellyfinId(i.id)) && shown.has(jellyfinId(i.id)))
+        .map((i) => i.id),
+    );
+  }
+
+  /** One item as the server has it now for a person; null when it is gone. */
+  async function readItem(serverId: string, userId: string, itemId: string) {
+    const s = server(serverId);
+    const l = linkOf(serverId, userId);
+    if (!s || !l) return null;
+    const c = conn(s);
+    const page = await call(
+      c,
+      itemsPath(s.kind, l.remoteUserId, {
+        ids: itemId,
+        fields: "ProviderIds",
+        enableUserData: "true",
+      }),
+      itemPage,
+      { list: true },
+    );
+    const raw = page.Items.find((r) => jellyfinId(r.Id) === itemId);
+    const item = raw ? toMediaItem(raw) : null;
+    if (!item) return null;
+    return { item, series: await seriesOf(c, s.kind, l.remoteUserId, [item]) };
+  }
+
+  /** Servers connected before their ID was kept get it at the next poll. */
+  async function learnId(s: typeof mediaServers.$inferSelect) {
+    const info = await call(conn(s), "/System/Info/Public", systemInfo).catch(() => null);
+    if (!info?.Id) return;
+    app
+      .update(mediaServers)
+      .set({ machineId: s.kind === "jellyfin" ? jellyfinId(info.Id) : info.Id })
+      .where(eq(mediaServers.id, s.id))
+      .run();
   }
 
   /**
@@ -2362,6 +2676,7 @@ export function createMediaServers(o: {
           created += await pollLink(s, l);
         });
         outcome(l, null);
+        if (s.kind !== "plex" && s.machineId === null) await learnId(s);
       } catch (e) {
         if (l.importedAt !== null) outcome(l, (e as Error).message);
         if (e instanceof MediaFail && e.code === "unreachable") down.add(s.id);
@@ -2666,6 +2981,7 @@ export function createMediaServers(o: {
         set: { titleKey: key, chosenAt: o.now() },
       })
       .run();
+    index.chosen(serverId, ref, key);
 
     const waiting = app
       .select()
@@ -2956,6 +3272,116 @@ export function createMediaServers(o: {
         .where(and(eq(mediaLinks.userId, userId), eq(mediaLinks.writeBack, true)))
         .get() !== undefined
     );
+  }
+
+  /** The admin's starting value for people who link from now on; existing links stay as they are. */
+  function setLinkDefaults(serverId: string, defaults: { writeBack: boolean }) {
+    const hit = app
+      .update(mediaServers)
+      .set({ writeBackDefault: defaults.writeBack })
+      .where(eq(mediaServers.id, serverId))
+      .returning({ id: mediaServers.id })
+      .get();
+    if (!hit) throw new MediaFail("not_found", "No such server");
+    return list();
+  }
+
+  /** Where people open this server; null for the address the app uses. */
+  function setOpenUrl(serverId: string, value: string | null) {
+    const s = server(serverId);
+    if (!s || s.kind === "plex") throw new MediaFail("not_found", "No such server");
+    const openUrl = value ? cleanOpenUrl(value) : null;
+    if (value && !openUrl) throw new MediaFail("invalid", "That is not a web address");
+    app.update(mediaServers).set({ openUrl }).where(eq(mediaServers.id, serverId)).run();
+    return list();
+  }
+
+  /**
+   * Where a title opens on each server this person can see it on. An episode opens itself when the
+   * server finds it quickly, else its series.
+   */
+  async function places(userId: string, key: TitleKey, episodeId: number | null) {
+    const rows = app
+      .select({
+        server: mediaServers,
+        link: mediaLinks,
+        itemId: mediaIndexItems.itemId,
+        seasons: mediaIndexAccess.seasons,
+      })
+      .from(mediaIndexAccess)
+      .innerJoin(
+        mediaIndexItems,
+        and(
+          eq(mediaIndexItems.serverId, mediaIndexAccess.serverId),
+          eq(mediaIndexItems.itemId, mediaIndexAccess.itemId),
+        ),
+      )
+      .innerJoin(mediaServers, eq(mediaServers.id, mediaIndexAccess.serverId))
+      .innerJoin(
+        mediaLinks,
+        and(
+          eq(mediaLinks.serverId, mediaIndexAccess.serverId),
+          eq(mediaLinks.userId, mediaIndexAccess.userId),
+        ),
+      )
+      .where(and(eq(mediaIndexAccess.userId, userId), eq(mediaIndexItems.titleKey, key)))
+      .all();
+    const ep = episodeId === null ? undefined : episodeOf(episodeId);
+    // One place per server. With several copies of a series, the one that has the season.
+    const perServer = new Map<string, (typeof rows)[number]>();
+    for (const r of rows) {
+      const had = perServer.get(r.server.id);
+      if (!had || (ep && !had.seasons.includes(ep.season) && r.seasons.includes(ep.season))) {
+        perServer.set(r.server.id, r);
+      }
+    }
+    const found = await Promise.all(
+      [...perServer.values()].map(async ({ server: s, link: l, itemId, seasons }) => {
+        const base = openBase(s.openUrl, s.url);
+        // An episode the catalog no longer has is not known to be there.
+        const has = ep ? seasons.includes(ep.season) : episodeId === null;
+        const usable = s.kind === "plex" ? s.machineId !== null : base !== null;
+        const exact = ep && has && usable ? await episodeItem(s, l, itemId, key, ep.id) : null;
+        return {
+          serverId: s.id,
+          name: s.name,
+          kind: s.kind,
+          url: openLink({ kind: s.kind, base, machineId: s.machineId, itemId: exact ?? itemId }),
+          hasSeason: has,
+        };
+      }),
+    );
+    return found.sort((a, b) => Number(b.hasSeason) - Number(a.hasSeason));
+  }
+
+  /** The server's ID of an episode; null when it is not found, or not within a moment. */
+  async function episodeItem(
+    s: typeof mediaServers.$inferSelect,
+    l: typeof mediaLinks.$inferSelect,
+    seriesId: string,
+    key: TitleKey,
+    episodeId: number,
+  ): Promise<string | null> {
+    // The index knows the series, so it is not searched for by name, and an older ID is replaced.
+    itemCache.set(`${s.id}:${l.remoteUserId}:${key}`, seriesId);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>((r) => {
+      timer = setTimeout(() => r(null), OPEN_WAIT_MS);
+    });
+    const find = async () => {
+      if (s.kind !== "plex") return await locateOnJellyfin(s, l, key, episodeId);
+      const token = l.sealed ? decrypt(o.secretKey, l.sealed) : keyOf(s);
+      return await locateOnPlex(s, l, token, key, episodeId);
+    };
+    const look = find().then(
+      (r) => r?.id ?? null,
+      () => null,
+    );
+    try {
+      return await Promise.race([look, late]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function setWriteBack(serverId: string, userId: string, on: boolean) {
@@ -3287,6 +3713,7 @@ export function createMediaServers(o: {
         if (after?.played) rememberState(s.id, l.userId, found.id, after);
         return;
       }
+      if (s.kind === "jellyfin") noteWritten(app, s.id, l.userId, found.id, true, o.now());
       // Jellyfin and Emby take our date, so the state they will report is known in advance.
       const at = want.at ?? o.now();
       rememberState(s.id, l.userId, found.id, {
@@ -3320,6 +3747,7 @@ export function createMediaServers(o: {
       const p = { url: s.url, token: plexToken, clientId: clientId(s.id) };
       await plexScrobble(plexRequest, p, found.id, false);
     } else {
+      if (s.kind === "jellyfin") noteWritten(app, s.id, l.userId, found.id, false, o.now());
       await call(conn(s), playedPath(s.kind, l.remoteUserId, found.id, null), userItemData, {
         method: "DELETE",
       });
@@ -3366,11 +3794,20 @@ export function createMediaServers(o: {
   }
 
   return {
+    // For the Jellyfin plugin's events (ADR 0024).
+    readItem,
+    exclusive,
+    recordParts: (serverId: string, userId: string, parts: MediaPart[]) =>
+      record(serverId, userId, "jellyfin", parts),
+    wake: (serverId: string) => o.onNudge?.(serverId),
     now,
     wantsWriteBack,
     linkedServers,
     markOnServers,
     setWriteBack,
+    setLinkDefaults,
+    setOpenUrl,
+    places,
     writeBack,
     webhook,
     setWebhook,
@@ -3395,6 +3832,9 @@ export function createMediaServers(o: {
     reimportTautulli,
     reimportLink,
     poll,
+    look: index.look,
+    lookNow: index.lookNow,
+    library: index,
     unmatched,
     ignore,
     retry,

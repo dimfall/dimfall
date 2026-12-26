@@ -300,7 +300,7 @@ function Welcome() {
     await navigate({ to: "/import", replace: true });
   }
 
-  /** The admin connects a media server in Manage: this step is done too. */
+  /** The admin connects a media server in Settings: this step is done too. */
   async function toManage() {
     setSaving(true);
     try {
@@ -309,7 +309,11 @@ function Welcome() {
     } finally {
       setSaving(false);
     }
-    await navigate({ to: "/manage", hash: "media", replace: true });
+    await navigate({
+      to: "/settings/$page",
+      params: { page: "media-servers" },
+      replace: true,
+    });
   }
 
   if (step === "pick" && servers.isPending) {

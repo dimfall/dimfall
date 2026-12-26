@@ -5,6 +5,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Updates } from "../src/features/admin/Updates.tsx";
+import { ToastProvider } from "../src/ui/Toast.tsx";
 
 const OFF = {
   enabled: false,
@@ -61,12 +62,14 @@ function renderIt() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <Updates />
+      <ToastProvider>
+        <Updates />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
 
-describe("the update check in Manage", () => {
+describe("the update check in Settings", () => {
   test("off: the running version, a switch that is off, and no check button", async () => {
     renderIt();
     expect(await screen.findByText("This server runs version 1.0.0.")).toBeInTheDocument();
@@ -81,8 +84,7 @@ describe("the update check in Manage", () => {
     await user.click(await screen.findByRole("switch", { name: "Check for updates" }));
     await waitFor(() => expect(calls).toContainEqual({ path: "patch", body: { enabled: true } }));
     expect(await screen.findByText("Up to date.")).toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "Which releases" })).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Beta too" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Which releases" }), "beta");
     await waitFor(() => expect(calls).toContainEqual({ path: "patch", body: { channel: "beta" } }));
     expect(await screen.findByText(/Betas arrive first/)).toBeInTheDocument();
   });

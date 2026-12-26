@@ -373,6 +373,11 @@ export async function seedDemo(base, { robin, tmdb, jellyfin, log = console.log 
       remoteUserId: "7b3e5d02",
     });
     log("  a Jellyfin server with two linked people");
+    // The first look at its library runs as a job.
+    for (let i = 0; i < 100; i++) {
+      if ((await me("GET", "/api/v1/my-server?limit=1")).state === "ready") break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
   }
   // The update check on, and the (fake) newer release found.
   await me("PATCH", "/api/v1/instance/updates", { enabled: true });

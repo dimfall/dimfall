@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createApp } from "../../apps/server/src/api/app.ts";
 import { loadConfig } from "../../apps/server/src/config.ts";
 import { start } from "../../apps/server/src/main.ts";
+import { buildCatalog } from "./catalog.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const tmdb = `http://127.0.0.1:${process.env.DEMO_TMDB_PORT ?? "8094"}`;
@@ -50,9 +51,40 @@ const github = async () => ({
   headers: { etag: '"1"' },
 });
 
-// A Jellyfin server with three users and nothing playing.
+/** Its library: most of the demo catalog, a few of the films added this week. */
+const LIBRARY = (() => {
+  const c = buildCatalog();
+  const added = (n) => new Date(Date.now() - (2 + n * 9) * 86_400_000).toISOString();
+  const titles = [
+    ...c.films
+      .filter((_, n) => n % 7 !== 6)
+      .map((f, n) => ({ tmdb: f.id, type: "Movie", name: f.title, at: added(n) })),
+    ...c.series.map((s, n) => ({ tmdb: s.id, type: "Series", name: s.name, at: added(n + 1) })),
+  ];
+  const items = titles.map((t) => ({
+    Id: `${t.type}-${t.tmdb}`,
+    Name: t.name,
+    Type: t.type,
+    ProviderIds: { Tmdb: String(t.tmdb) },
+    DateCreated: t.at,
+  }));
+  const seasons = c.series.flatMap((s) =>
+    s.seasons.map((n) => ({
+      Id: `Season-${s.id}-${n.season_number}`,
+      Name: n.name,
+      Type: "Season",
+      SeriesId: `Series-${s.id}`,
+      IndexNumber: n.season_number,
+      DateCreated: items.find((i) => i.Id === `Series-${s.id}`).DateCreated,
+    })),
+  );
+  return [...items, ...seasons];
+})();
+
+// A Jellyfin server with three users, a library and nothing playing.
 const jellyfin = createServer((req, res) => {
-  const path = new URL(req.url ?? "/", "http://x").pathname;
+  const url = new URL(req.url ?? "/", "http://x");
+  const path = url.pathname;
   const send = (body) => {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
@@ -67,6 +99,13 @@ const jellyfin = createServer((req, res) => {
     ]);
   }
   if (path === "/Sessions" || path === "/Plugins") return send([]);
+  if (path === "/UserViews") return send({ Items: [{ Id: "v1", CollectionType: "movies" }] });
+  // The look at what is on the server; the history it polls stays empty.
+  if (path === "/Items" && url.searchParams.get("includeItemTypes") === "Movie,Series,Season") {
+    const from = Number(url.searchParams.get("startIndex") ?? 0);
+    const limit = Number(url.searchParams.get("limit") ?? 100);
+    return send({ Items: LIBRARY.slice(from, from + limit), TotalRecordCount: LIBRARY.length });
+  }
   return send({ Items: [], TotalRecordCount: 0 });
 });
 jellyfin.listen(JELLYFIN_PORT, "127.0.0.1");

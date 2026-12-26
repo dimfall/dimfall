@@ -635,7 +635,8 @@ export function catalogRoutes(r: Router, deps: Deps) {
     requireUser(c);
     const { browse } = need();
     try {
-      return c.json({ results: await browse.resolve(c.req.valid("json").items) }, 200);
+      const found = await browse.resolve(c.req.valid("json").items);
+      return c.json({ results: found.map(({ ref, key }) => ({ ref, key })) }, 200);
     } catch (e) {
       return tmdbProblem(e);
     }

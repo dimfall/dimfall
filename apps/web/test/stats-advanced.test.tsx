@@ -240,9 +240,16 @@ describe("statistics: simple and advanced", () => {
     await user.click(within(bar).getByRole("radio", { name: "Plays" }));
     await waitFor(() => expect(history.location.search).toContain("by=plays"));
 
-    await user.click(within(bar).getByRole("button", { name: "Clear" }));
-    // Clear removes the filters and keeps the measure.
-    await waitFor(() => expect(history.location.search).toBe("?by=plays"));
+    // What sits behind Filters shows as a chip, and a tap takes it off.
+    await user.click(within(bar).getByRole("button", { name: "Filters" }));
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    await user.click(within(sheet).getByRole("switch", { name: "Rewatches counted" }));
+    await user.click(within(sheet).getByRole("button", { name: /^Show \d+ viewings$/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Remove filter: Rewatches left out" }),
+    );
+    await waitFor(() => expect(history.location.search).not.toContain("rw="));
+    expect(history.location.search).toContain("type=movie");
   });
 
   test("a link with filters opens in Advanced with them set", async () => {
@@ -257,21 +264,22 @@ describe("statistics: simple and advanced", () => {
     await waitFor(() => expect(asked.at(-1)?.get("sources")).toBe("trakt"));
   });
 
-  test("on a phone the rest moves into a Filters sheet with Clear and the number of viewings", async () => {
+  test("the rest is behind Filters with a count, Clear and the number of viewings", async () => {
     phone();
     const user = userEvent.setup();
-    renderPage("/?type=tv");
+    renderPage("/?type=tv&rw=false");
     const bar = await screen.findByRole("group", { name: "Filters" });
-    // Period, comparison and measure stay in the row; the rest is in the sheet.
+    // Period, type and measure stay in view; the rest is in the sheet.
     expect(within(bar).getByRole("radio", { name: "Hours" })).toBeInTheDocument();
-    expect(within(bar).queryByRole("radio", { name: "Series" })).toBeNull();
-    await user.click(within(bar).getByRole("button", { name: "Filters · 1" }));
+    expect(within(bar).getByRole("radio", { name: "Series" })).toBeChecked();
+    expect(within(bar).queryByRole("switch")).toBeNull();
+    await user.click(within(bar).getByRole("button", { name: "Filters, 1 on" }));
     const sheet = await screen.findByRole("dialog", { name: "Filters" });
-    expect(within(sheet).getByRole("radio", { name: "Series" })).toBeChecked();
     expect(within(sheet).getByRole("button", { name: "Clear" })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Show 126 viewings" })).toBeInTheDocument();
     await user.click(within(sheet).getByRole("button", { name: "Clear" }));
-    await waitFor(() => expect(history.location.search).toBe(""));
+    // Clear takes off what is behind Filters; the type stays.
+    await waitFor(() => expect(history.location.search).toBe("?type=tv"));
   });
 
   test("the cards: heatmap, sources, sessions, outcome, TMDB, people", async () => {
@@ -386,11 +394,14 @@ describe("statistics: UX review fixes", () => {
       advanced: { ...full.advanced, facets: { ...full.advanced.facets, networks: [] } },
     };
     renderPage("/?period=2026");
+    const user = userEvent.setup();
     const bar = await screen.findByRole("group", { name: "Filters" });
+    await user.click(within(bar).getByRole("button", { name: "Filters" }));
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
     await waitFor(() =>
-      expect(within(bar).getByRole("button", { name: /Network/ })).toBeDisabled(),
+      expect(within(sheet).getByRole("button", { name: /Network/ })).toBeDisabled(),
     );
-    expect(within(bar).getByRole("button", { name: /Network/ })).toHaveAttribute(
+    expect(within(sheet).getByRole("button", { name: /Network/ })).toHaveAttribute(
       "title",
       "None in your history",
     );

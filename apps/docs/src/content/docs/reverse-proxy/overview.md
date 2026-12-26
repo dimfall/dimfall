@@ -27,7 +27,7 @@ machine itself everything works.
 ## The two settings
 
 Whatever proxy you use, tell Dimfall two things. Both are in the setup wizard and in
-**Settings → Manage → Server**, or can be pinned with environment variables:
+**Settings → Address and proxies**, or can be pinned with environment variables:
 
 | Setting | Variable | What to enter |
 | --- | --- | --- |

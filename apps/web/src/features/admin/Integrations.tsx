@@ -1,36 +1,45 @@
-// Manage: connecting Seerr, Sonarr and Radarr.
+// Settings: connecting Seerr, Sonarr and Radarr.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Form } from "react-aria-components";
 import { api, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
+import { ErrorState } from "../../ui/ErrorState.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
-import { PendingRequests } from "../requests/PendingRequests.tsx";
+import { REQUESTS_KEY } from "../requests/queries.ts";
+import { FormActions, FormRow, Group, useFormRow } from "../settings/blocks.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 
 type Kind = "seerr" | "sonarr" | "radarr";
 const KEY = ["integrations"] as const;
 const NAMES: Record<Kind, string> = { seerr: "Seerr", sonarr: "Sonarr", radarr: "Radarr" };
+const EXAMPLES: Record<Kind, string> = {
+  seerr: "https://seerr.example.lan",
+  radarr: "http://192.168.1.10:7878",
+  sonarr: "http://192.168.1.10:8989",
+};
 
-function Connection({
-  kind,
-  c,
-}: {
-  kind: Kind;
-  c: { connected: boolean; url: string | null; shared: boolean };
-}) {
+type Connected = { connected: boolean; url: string | null; shared: boolean };
+
+function Connection({ kind, c }: { kind: Kind; c: Connected }) {
   const client = useQueryClient();
   const toast = useToast();
+  const { close } = useFormRow();
   const [url, setUrl] = useState(c.url ?? "");
   const [apiKey, setApiKey] = useState("");
   const [shared, setShared] = useState(c.shared);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  useDirty(url !== (c.url ?? "") || apiKey !== "" || shared !== c.shared);
 
   async function connect() {
     setBusy(true);
+    setProblem(undefined);
     try {
       const r = unwrap(
         await api.PUT("/integrations/{kind}", {
@@ -39,12 +48,12 @@ function Connection({
         }),
       );
       client.setQueryData(KEY, r);
-      setApiKey("");
+      // Discover shows its Requests tab, or stops showing it, without waiting.
+      void client.invalidateQueries({ queryKey: REQUESTS_KEY });
       toast.show({ message: m.integration_connected({ name: NAMES[kind] }) });
+      close();
     } catch (e) {
-      toast.show({
-        message: m.integration_failed({ name: NAMES[kind], reason: (e as Error).message }),
-      });
+      setProblem(m.integration_failed({ name: NAMES[kind], reason: (e as Error).message }));
     } finally {
       setBusy(false);
     }
@@ -52,46 +61,49 @@ function Connection({
 
   async function disconnect() {
     setBusy(true);
-    client.setQueryData(
-      KEY,
-      unwrap(await api.DELETE("/integrations/{kind}", { params: { path: { kind } } })),
-    );
-    setBusy(false);
+    try {
+      client.setQueryData(
+        KEY,
+        unwrap(await api.DELETE("/integrations/{kind}", { params: { path: { kind } } })),
+      );
+      void client.invalidateQueries({ queryKey: REQUESTS_KEY });
+      close();
+    } catch {
+      toast.show({ message: m.settings_save_failed() });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <Form
-      className="flex flex-col gap-3 rounded-xl bg-raised p-4"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void connect();
       }}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="t-label">{NAMES[kind]}</span>
-        <span className={`t-meta ${c.connected ? "text-accent" : "text-ink-muted"}`}>
-          {c.connected ? m.integration_on() : m.integration_off()}
-        </span>
-      </div>
       <TextField
         label={m.integration_url()}
-        hint={
-          kind === "seerr"
-            ? "https://seerr.example.lan"
-            : kind === "radarr"
-              ? "http://192.168.1.10:7878"
-              : "http://192.168.1.10:8989"
-        }
+        hint={EXAMPLES[kind]}
         value={url}
-        onChange={setUrl}
+        onChange={(v) => {
+          setUrl(v);
+          setProblem(undefined);
+        }}
         type="url"
         isRequired
+        error={problem}
       />
       <TextField
         label={m.integration_key()}
-        hint={c.connected ? m.channel_secret_kept() : m.integration_key_hint()}
+        // The stored key is not sent to an address that may be a new one.
+        hint={c.connected ? m.settings_key_again() : m.integration_key_hint()}
         value={apiKey}
-        onChange={setApiKey}
+        onChange={(v) => {
+          setApiKey(v);
+          setProblem(undefined);
+        }}
         type="password"
         autoComplete="off"
       />
@@ -104,38 +116,78 @@ function Connection({
           <Toggle label={m.integration_shared()} isSelected={shared} onChange={setShared} />
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary" isDisabled={busy || !url || apiKey.length < 8}>
-          {c.connected ? m.integration_update() : m.integration_connect()}
-        </Button>
+      <FormActions
+        label={c.connected ? m.integration_update() : m.integration_connect()}
+        isBusy={busy}
+        isDisabled={!url || apiKey.length < 8}
+      >
         {c.connected && (
           <Button variant="quiet" isDisabled={busy} onPress={() => void disconnect()}>
             {m.integration_disconnect()}
           </Button>
         )}
-      </div>
+      </FormActions>
     </Form>
+  );
+}
+
+function ConnectionRow({ kind, c }: { kind: Kind; c: Connected }) {
+  return (
+    <FormRow
+      id={kind}
+      title={NAMES[kind]}
+      hint={
+        c.connected ? (
+          <>
+            <span className="text-accent">{m.integration_on()}</span>
+            {c.url ? ` · ${c.url}` : ""}
+          </>
+        ) : (
+          m.integration_off()
+        )
+      }
+      action={c.connected ? m.settings_change() : m.settings_set_up()}
+    >
+      <Connection kind={kind} c={c} />
+    </FormRow>
   );
 }
 
 /**
  * The admin's connections to Seerr, Sonarr and Radarr: requests and "on your server" on title
- * pages. A connection is kept only when it answers; keys are never shown again. With Seerr, the
- * requests waiting for approval follow.
+ * pages. A connection is kept only when it answers; keys are never shown again. With Seerr, a link
+ * leads to the requests waiting for approval.
  */
 export function Integrations() {
   const q = useQuery({
     queryKey: KEY,
     queryFn: async () => unwrap(await api.GET("/integrations")),
   });
-  if (!q.data) return <Skeleton className="h-40 w-full" />;
+  if (!q.data) {
+    if (q.isError) return <ErrorState body={m.link_error()} onRetry={() => void q.refetch()} />;
+    return <Skeleton className="h-40 w-full" />;
+  }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <p className="t-secondary text-ink-muted">{m.integration_body()}</p>
-      {(["seerr", "sonarr", "radarr"] as const).map((k) => (
-        <Connection key={k} kind={k} c={q.data[k]} />
-      ))}
-      {q.data.seerr.connected && <PendingRequests />}
+      <Group title={m.settings_group_asking()}>
+        <ConnectionRow kind="seerr" c={q.data.seerr} />
+      </Group>
+      <Group title={m.settings_group_downloads()}>
+        <ConnectionRow kind="sonarr" c={q.data.sonarr} />
+        <ConnectionRow kind="radarr" c={q.data.radarr} />
+      </Group>
+      {q.data.seerr.connected && (
+        <p>
+          <Link
+            to="/discover"
+            search={{ tab: "requests" }}
+            className="inline-flex min-h-[var(--size-tap)] items-center t-label text-accent outline-hidden hover:underline focus-visible:underline"
+          >
+            {m.requests_manage_link()}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

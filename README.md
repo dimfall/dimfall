@@ -62,12 +62,16 @@ a paywall.
 - **Friends**, each with their own account: **watched together**, shared lists, comments behind
   the spoiler veil, public links, and quick user switching on a shared screen.
 - **Imports** from Trakt, TV Time, Netflix, Letterboxd, IMDb, Simkl, another Dimfall, or any CSV.
+- **On my server** helps you choose tonight's film or series from what is on your own media server:
+  one suggestion with its reason, the best rated titles you have not seen, filters for mood and length.
+  Open a title there with one tap, and hear when something from your watchlist arrives.
 - **Jellyfin, Emby and Plex** (with Tautulli) fill in what you watched by themselves, and can get
   your marks written back. **Seerr, Sonarr and Radarr** for requests and their status.
 - **Notifications** in the app, by web push, ntfy, e-mail or a webhook.
 - **Installable and offline:** add it to your phone's home screen; marks made offline sync later.
-- A **REST API** with an OpenAPI description, and a [Dimfall theme for
-  Jellyfin](https://github.com/dimfall/dimfall-jellyfin-theme).
+- A **REST API** with an OpenAPI description. For Jellyfin there are a
+  [plugin](https://github.com/dimfall/dimfall-jellyfin-plugin), which reports what you watch
+  within seconds, and a [theme](https://github.com/dimfall/dimfall-jellyfin-theme).
 
 All of it, with screenshots, is on the [docs site](https://dimfall.github.io/dimfall/about/).
 
@@ -89,7 +93,7 @@ posters and air dates. For HTTPS, put your reverse proxy or a tunnel in front of
 On Proxmox VE, one command on the host creates a container and installs the latest release:
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.9/proxmox.sh)"
+bash -c "$(curl -fsSL https://github.com/dimfall/dimfall/releases/download/v1.0.0-beta.14/proxmox.sh)"
 ```
 
 The installer comes from the release itself, listed in its `SHA256SUMS` and signed with a build

@@ -102,6 +102,13 @@
     margin: 0;
     min-height: 100dvh;
   }
+  /* With a mouse or touchpad the page does not bounce past its end: the fixed sidebar would stay
+     behind. On a touch screen it does, as people expect there. Scrolling itself is untouched. */
+  @media (hover: hover) and (pointer: fine) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
   :focus-visible {
     outline: 2px solid var(--c-accent);
     outline-offset: 2px;
@@ -366,7 +373,8 @@
 }
 ::view-transition-group(app-tabs),
 ::view-transition-group(app-rail),
-::view-transition-group(app-top) {
+::view-transition-group(app-top),
+::view-transition-group(settings-list) {
   animation: none;
 }
 
@@ -905,5 +913,88 @@
 @media (prefers-reduced-motion: reduce) {
   .panel-in {
     animation: none;
+  }
+}
+
+/* The Library from a tablet up: the panel beside the list and the bar over a selection come in
+   (base, enter), transform and opacity only. */
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.details-panel {
+  animation: details-in var(--duration-base) var(--ease-enter);
+}
+.selection-bar {
+  animation: bar-in var(--duration-base) var(--ease-enter);
+}
+/* A toast stands above the selection bar, not over it. */
+body:has([data-selection-bar]) [data-toast] {
+  margin-bottom: 4.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes details-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* The title page from a tablet up: its picture runs to the top, so the top bar is clear until the
+   page scrolls, and Back and the bell carry their own dark ground over a light picture. */
+.app-top {
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+:root[data-picture-top] .app-top {
+  background-color: transparent;
+  backdrop-filter: none;
+}
+:root[data-picture-top] :is(.back-button, .app-top > button, .app-top > a) {
+  background-color: color-mix(in srgb, var(--c-ground) 85%, transparent);
+}
+
+/* Dark enough behind the small muted words even on a white picture, fading out around them. It
+   runs on to the edge of the window, and only fades at that side where there is room for it. */
+.words-veil {
+  --veil-side: calc(var(--spacing) * 5);
+  --veil-fade: 0rem;
+  position: absolute;
+  inset: -4rem calc(-1 * var(--veil-side)) -2rem -4rem;
+  z-index: -5;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--c-ground) 86%, transparent);
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      #000 4rem,
+      #000 calc(100% - var(--veil-fade)),
+      transparent
+    ),
+    linear-gradient(to bottom, transparent, #000 4rem, #000 calc(100% - 2rem), transparent);
+  mask-composite: intersect;
+}
+@media (min-width: 1024px) {
+  .words-veil {
+    --veil-side: calc(var(--spacing) * 10);
+  }
+}
+@media (min-width: 1536px) {
+  .words-veil {
+    --veil-side: 10rem;
+    --veil-fade: 10rem;
   }
 }

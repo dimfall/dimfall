@@ -18,10 +18,12 @@ import { ErrorState } from "../../ui/ErrorState.tsx";
 import { useFlip } from "../../ui/flip.ts";
 import { MarkButton } from "../../ui/MarkButton.tsx";
 import { duration } from "../../ui/motion-tokens.ts";
+import { PillSelect } from "../../ui/PillSelect.tsx";
 import { imageUrl, Poster } from "../../ui/Poster.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
+import { useMedia } from "../../ui/useMedia.ts";
 import { type CalendarFilter, useCalendar, usePreferences } from "../tracking/queries.ts";
 import { useMark } from "../tracking/useMark.tsx";
 import { CalendarLink } from "./CalendarLink.tsx";
@@ -31,6 +33,7 @@ const STEP_DAYS = 30;
 const MAX_DAYS = 90;
 /** Storage key: the list or the month. */
 const VIEW = "calendar-view";
+const FILTER = "calendar-filter";
 
 type ApiEntry = NonNullable<ReturnType<typeof useCalendar>["data"]>["entries"][number];
 type Entry = CalendarEntry & { posterPath: string | null; watched: boolean };
@@ -270,7 +273,10 @@ const weekdays = () =>
     ),
   );
 
-/** A month in squares, Monday first; a day's titles open below the grid when it is chosen. */
+/**
+ * A month in squares, Monday first. The titles of the chosen day are below it, or beside it on a
+ * wide screen; until one is chosen that is today, or the month's first day with something on it.
+ */
 function MonthView({
   first,
   entries,
@@ -289,11 +295,15 @@ function MonthView({
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
   const byDay = new Map(groupByDay(entries, tz).map((g) => [g.day, bundleBySeries(g.entries)]));
   const [chosen, setChosen] = useState<string | null>(null);
-  const shown = chosen ?? (today.startsWith(first.slice(0, 7)) ? today : null);
   const month = first.slice(0, 7);
+  const shown =
+    chosen ??
+    (today.startsWith(month)
+      ? today
+      : (cells.find((d) => d.startsWith(month) && byDay.has(d)) ?? null));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 min-[90rem]:grid min-[90rem]:grid-cols-[minmax(0,1fr)_20rem] min-[90rem]:items-start min-[90rem]:gap-8">
       <div className="card-sheen overflow-hidden rounded-2xl border border-hairline bg-surface-card">
         <div aria-hidden="true" className="grid grid-cols-7 border-b border-hairline">
           {weekdays().map((w) => (
@@ -302,7 +312,8 @@ function MonthView({
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7">
+        {/* Another month fades in; the buttons that change it are outside, so focus stays. */}
+        <div key={month} className="fade-in grid grid-cols-7">
           {cells.map((day) => {
             const bundles = byDay.get(day) ?? [];
             const outside = !day.startsWith(month);
@@ -314,9 +325,12 @@ function MonthView({
                 type="button"
                 onClick={() => setChosen(day)}
                 aria-pressed={isShown}
-                aria-label={`${dayLabel(day, today)}: ${bundles.length === 0 ? m.calendar_cell_none() : bundles.length === 1 ? m.calendar_cell_one() : m.calendar_cell({ count: bundles.length })}`}
-                className={`flex min-h-16 flex-col gap-1.5 border-b border-r border-hairline p-1.5 text-left hover:bg-hover lg:min-h-28 lg:p-2 [&:nth-child(7n)]:border-r-0 ${isShown ? "bg-accent-soft" : ""} ${focus}`}
+                className={`relative flex min-h-16 flex-col gap-1.5 border-b border-r border-hairline p-1.5 text-left hover:bg-hover lg:min-h-28 lg:p-2 [&:nth-child(7n)]:border-r-0 ${isShown ? "bg-accent-soft" : ""} ${focus}`}
               >
+                {/* Beside the visible words, not instead of them: voice control goes by what is seen. */}
+                <span className="sr-only">
+                  {`${dayLabel(day, today)}: ${bundles.length === 0 ? m.calendar_cell_none() : bundles.length === 1 ? m.calendar_cell_one() : m.calendar_cell({ count: bundles.length })}`}
+                </span>
                 <span
                   className={`flex size-6 items-center justify-center rounded-full t-micro ${isToday ? "bg-accent text-on-accent" : outside ? "text-ink-dim" : "text-ink-muted"}`}
                 >
@@ -378,12 +392,15 @@ function MonthView({
       </div>
 
       {shown && (
-        <section aria-label={dayLabel(shown, today)} className="flex flex-col gap-1">
+        <section
+          aria-label={dayLabel(shown, today)}
+          className="flex min-w-0 flex-col gap-1 min-[90rem]:sticky min-[90rem]:top-20"
+        >
           <h2 className="t-section-title">{dayLabel(shown, today)}</h2>
           {(byDay.get(shown) ?? []).length === 0 ? (
             <p className="t-secondary text-ink-muted">{m.calendar_nothing_that_day()}</p>
           ) : (
-            <ul className="grid gap-x-6 lg:grid-cols-2">
+            <ul className="grid gap-x-6 lg:grid-cols-2 min-[90rem]:grid-cols-1">
               {(byDay.get(shown) ?? []).map((b) => (
                 <BundleRow key={b.key} b={b} tz={tz} today={today} />
               ))}
@@ -405,13 +422,22 @@ export function CalendarPage() {
   const prefs = usePreferences();
   const tz = prefs.data?.timezone ?? deviceTimeZone() ?? null;
   const today = todayIn(tz);
-  const [filter, setFilter] = useState<CalendarFilter>("all");
-  const [view, setView] = useState<"list" | "month">(() =>
-    storage.get(VIEW) === "month" ? "month" : "list",
-  );
+  const [filter, setFilterState] = useState<CalendarFilter>(() => {
+    const kept = storage.get(FILTER);
+    return kept === "watching" || kept === "watchlist" ? kept : "all";
+  });
+  const setFilter = (next: CalendarFilter) => {
+    setFilterState(next);
+    storage.set(FILTER, next);
+  };
   const [days, setDays] = useState(STEP_DAYS);
   const [month, setMonth] = useState(monthStart(today));
   const [subscribing, setSubscribing] = useState(false);
+  // A phone has no room for the filter's three words beside the switch: it gets a menu.
+  const roomy = useMedia("(min-width: 768px)");
+  // Until one is picked on this device: the month where it fits, the list on a phone.
+  const [picked, setPicked] = useState(() => storage.get(VIEW));
+  const view = picked === "month" || picked === "list" ? picked : roomy ? "month" : "list";
 
   // The list runs from today; the month covers its six weeks of squares.
   const gridStart = addDays(month, -((new Date(`${month}T12:00:00Z`).getUTCDay() + 6) % 7));
@@ -429,53 +455,86 @@ export function CalendarPage() {
     setMonth(d.toISOString().slice(0, 10));
   };
 
+  const filterLabels: Record<CalendarFilter, string> = {
+    all: m.calendar_all(),
+    watching: m.calendar_watching(),
+    watchlist: m.calendar_watchlist(),
+  };
+  const filterSwitch = (
+    <Segmented
+      label={m.calendar_filter()}
+      value={filter}
+      onChange={setFilter}
+      options={(["all", "watching", "watchlist"] as const).map((value) => ({
+        value,
+        label: filterLabels[value],
+      }))}
+    />
+  );
+  const viewSwitch = (
+    <fieldset className="m-0 flex rounded-full border-0 bg-raised p-1">
+      <legend className="sr-only">{m.calendar_view()}</legend>
+      {(
+        [
+          ["list", m.calendar_view_list(), List],
+          ["month", m.calendar_view_month(), CalendarDays],
+        ] as const
+      ).map(([value, label, Icon]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={view === value}
+          aria-label={label}
+          title={label}
+          onClick={() => {
+            setPicked(value);
+            storage.set(VIEW, value);
+          }}
+          className={`flex size-[var(--size-tap)] items-center justify-center rounded-full ${view === value ? "bg-raised-2 text-ink" : "text-ink-muted hover:text-ink"} ${focus}`}
+        >
+          <Icon size={18} aria-hidden="true" />
+        </button>
+      ))}
+    </fieldset>
+  );
+  const subscribe = (
+    <Button variant={roomy ? "secondary" : "quiet"} onPress={() => setSubscribing(true)}>
+      {m.calendar_subscribe()}
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="t-large-title">{m.calendar_title()}</h1>
-        <div className="flex items-center gap-2">
-          <fieldset className="m-0 flex rounded-full border-0 bg-raised p-1">
-            <legend className="sr-only">{m.calendar_view()}</legend>
-            {(
-              [
-                ["list", m.calendar_view_list(), List],
-                ["month", m.calendar_view_month(), CalendarDays],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={view === value}
-                aria-label={label}
-                title={label}
-                onClick={() => {
-                  setView(value);
-                  storage.set(VIEW, value);
-                }}
-                className={`flex size-[var(--size-tap)] items-center justify-center rounded-full ${view === value ? "bg-raised-2 text-ink" : "text-ink-muted hover:text-ink"} ${focus}`}
-              >
-                <Icon size={18} aria-hidden="true" />
-              </button>
-            ))}
-          </fieldset>
-          <Button variant="secondary" onPress={() => setSubscribing(true)}>
-            {m.calendar_subscribe()}
-          </Button>
-        </div>
+        {roomy ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {filterSwitch}
+            {viewSwitch}
+            {subscribe}
+          </div>
+        ) : (
+          subscribe
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented
-          label={m.calendar_filter()}
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: "all", label: m.calendar_all() },
-            { value: "watching", label: m.calendar_watching() },
-            { value: "watchlist", label: m.calendar_watchlist() },
-          ]}
-        />
-      </div>
+      {!roomy && (
+        <div className="flex flex-wrap items-center gap-2">
+          {viewSwitch}
+          <PillSelect
+            aria-label={m.calendar_filter()}
+            value={filter}
+            active={filter !== "all"}
+            onChange={(e) => setFilter(e.target.value as CalendarFilter)}
+          >
+            {(["all", "watching", "watchlist"] as const).map((value) => (
+              <option key={value} value={value}>
+                {filterLabels[value]}
+              </option>
+            ))}
+          </PillSelect>
+        </div>
+      )}
 
       {view === "month" && (
         <div className="flex items-center gap-2">

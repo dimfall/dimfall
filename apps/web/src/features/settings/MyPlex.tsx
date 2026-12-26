@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
 import { Button } from "../../ui/Button.tsx";
+import { ErrorState } from "../../ui/ErrorState.tsx";
+import { Skeleton } from "../../ui/Skeleton.tsx";
 import { useToast } from "../../ui/Toast.tsx";
-import { Toggle } from "../../ui/Toggle.tsx";
+import { dropServerLabels } from "../browse/serverLabels.ts";
+import { ActionRow, Group, ToggleRow, useInstantSave } from "./blocks.tsx";
 import { ImportAgain } from "./ImportAgain.tsx";
 import { SignInServer } from "./MySignIn.tsx";
 
@@ -41,46 +44,42 @@ type Mine = {
  */
 function WriteBack({ s }: { s: Mine }) {
   const client = useQueryClient();
-  const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const save = useInstantSave();
+  const set = async (on: boolean) => {
+    setBusy(true);
+    try {
+      client.setQueryData(
+        KEY,
+        unwrap(
+          await api.PUT("/me/media-servers/{id}/write-back", {
+            params: { path: { id: s.id } },
+            body: { on },
+          }),
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
   if (!s.link) return null;
   // A managed Home user linked by the admin: the server's history is read for them, but nothing
   // can be marked for their account without their own Plex sign-in (ADR 0008).
   if (!s.link.canWriteBack) {
     return (
-      <p className="t-meta text-ink-muted">{m.plex_write_back_needs_sign_in({ name: s.name })}</p>
+      <p className="py-3 t-meta text-ink-muted">
+        {m.plex_write_back_needs_sign_in({ name: s.name })}
+      </p>
     );
   }
   return (
-    <div className="flex items-start gap-4">
-      <div className="flex flex-1 flex-col gap-1 pt-2">
-        <span className="t-label">{m.media_write_back({ name: s.name })}</span>
-        <p className="t-meta text-ink-muted">{m.media_write_back_hint()}</p>
-      </div>
-      <Toggle
-        label={m.media_write_back({ name: s.name })}
-        isSelected={s.link.writeBack}
-        isDisabled={busy}
-        onChange={async (on) => {
-          setBusy(true);
-          try {
-            client.setQueryData(
-              KEY,
-              unwrap(
-                await api.PUT("/me/media-servers/{id}/write-back", {
-                  params: { path: { id: s.id } },
-                  body: { on },
-                }),
-              ),
-            );
-          } catch {
-            toast.show({ message: m.media_link_failed() });
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-    </div>
+    <ToggleRow
+      title={m.media_write_back({ name: s.name })}
+      hint={m.media_write_back_hint()}
+      isSelected={s.link.writeBack}
+      isDisabled={busy}
+      onChange={(on) => void save(on, s.link?.writeBack ?? !on, set)}
+    />
   );
 }
 
@@ -114,6 +113,7 @@ function PlexServer({ s }: { s: Mine }) {
           setPin(null);
           toast.show({ message: m.plex_linked({ name: s.name }) });
           void client.invalidateQueries({ queryKey: KEY });
+          dropServerLabels(client);
           return;
         }
       } catch (e) {
@@ -153,8 +153,8 @@ function PlexServer({ s }: { s: Mine }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
+    <>
+      <div className="flex min-h-16 flex-col justify-center gap-1 py-3">
         <span className="t-label">{s.name}</span>
         <span className="t-meta text-ink-muted">
           {s.link
@@ -170,7 +170,7 @@ function PlexServer({ s }: { s: Mine }) {
       {s.link && <ImportAgain s={s} />}
       {s.link ? (
         sure ? (
-          <div role="alert" className="flex flex-col gap-2 rounded-lg bg-raised p-3">
+          <div role="alert" className="my-3 flex flex-col gap-2 rounded-lg bg-raised p-3">
             <p className="t-secondary">{m.plex_unlink_confirm()}</p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -181,6 +181,7 @@ function PlexServer({ s }: { s: Mine }) {
                     params: { path: { id: s.id } },
                   });
                   if (r.data) client.setQueryData(KEY, r.data);
+                  dropServerLabels(client);
                 }}
               >
                 {m.media_unlink()}
@@ -191,14 +192,10 @@ function PlexServer({ s }: { s: Mine }) {
             </div>
           </div>
         ) : (
-          <div>
-            <Button variant="quiet" onPress={() => setSure(true)}>
-              {m.media_unlink()}
-            </Button>
-          </div>
+          <ActionRow title={m.media_unlink()} action="" onPress={() => setSure(true)} />
         )
       ) : pin ? (
-        <div role="status" className="flex flex-col gap-2">
+        <div role="status" className="flex flex-col gap-2 py-3">
           <p className="t-secondary text-ink-muted">{m.plex_waiting()}</p>
           <div className="flex flex-wrap gap-2">
             <a
@@ -216,7 +213,7 @@ function PlexServer({ s }: { s: Mine }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 py-3">
           <p className="t-meta text-ink-muted">{m.plex_hint()}</p>
           <div>
             <Button variant="secondary" onPress={() => void start()}>
@@ -225,7 +222,7 @@ function PlexServer({ s }: { s: Mine }) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -235,7 +232,7 @@ function PlexServer({ s }: { s: Mine }) {
  * (ADR 0008); Jellyfin and Emby by signing in there once (ADR 0007). Nothing shows when there is
  * no server (or on a public instance).
  */
-export function MyPlex() {
+export function MyPlex({ empty }: { empty?: string } = {}) {
   const q = useQuery({
     queryKey: KEY,
     queryFn: async () => unwrap(await api.GET("/me/media-servers")),
@@ -245,21 +242,31 @@ export function MyPlex() {
       query.state.data?.servers.some((x) => x.link && !x.link.importedAt) ? 3000 : false,
   });
   const servers = q.data?.servers ?? [];
-  if (servers.length === 0) return null;
+  // On its own page an answer is owed; elsewhere (welcome) nothing is shown without a server.
+  if (empty && q.isError) {
+    return <ErrorState body={m.link_error()} onRetry={() => void q.refetch()} />;
+  }
+  if (servers.length === 0) {
+    if (!empty) return null;
+    if (q.isPending) return <Skeleton className="h-24 w-full" />;
+    return <p className="t-body text-ink-muted">{empty}</p>;
+  }
   return (
-    <div className="flex flex-col gap-4 border-t border-hairline pt-5">
+    <div className="flex flex-col gap-4">
       <p className="t-body text-ink-muted">{m.my_media_body()}</p>
-      {servers.map((s) =>
-        s.kind === "plex" ? (
-          <PlexServer key={s.id} s={s} />
-        ) : (
-          // Signing in links me; once linked, write back can be turned on.
-          <SignInServer key={s.id} s={s}>
-            <WriteBack s={s} />
-            <ImportAgain s={s} />
-          </SignInServer>
-        ),
-      )}
+      {servers.map((s) => (
+        <Group key={s.id}>
+          {s.kind === "plex" ? (
+            <PlexServer s={s} />
+          ) : (
+            // Signing in links me; once linked, write back can be turned on.
+            <SignInServer s={s}>
+              <WriteBack s={s} />
+              <ImportAgain s={s} />
+            </SignInServer>
+          )}
+        </Group>
+      ))}
     </div>
   );
 }

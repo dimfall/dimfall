@@ -36,13 +36,15 @@ export const titleQuery = (key: string) =>
 /** A title's facts. */
 export const useTitle = (key: string) => useQuery(titleQuery(key));
 
-/** My state of a title. */
-export const useTitleState = (key: string) =>
-  useQuery({
+/** My state of a title, also asked for outside a screen (the Library's batch marking). */
+export const titleStateQuery = (key: string) =>
+  queryOptions({
     queryKey: keys.titleState(key),
     queryFn: async () =>
       unwrap(await api.GET("/library/titles/{key}", { params: { path: { key } } })),
   });
+/** My state of a title. */
+export const useTitleState = (key: string) => useQuery(titleStateQuery(key));
 
 /** My titles, by kind and sort order. */
 export const useLibrary = (kind: "all" | "movie" | "tv" = "all", sort = "status") =>
@@ -233,8 +235,9 @@ export const useCollection = (id: number | null) =>
 export type CalendarFilter = "all" | "watching" | "watchlist";
 
 /** Episodes and films in a range of days (my time zone). */
-export const useCalendar = (from: string, to: string, filter: CalendarFilter) =>
+export const useCalendar = (from: string, to: string, filter: CalendarFilter, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: keys.calendar(from, to, filter),
     queryFn: async () =>
       unwrap(await api.GET("/calendar", { params: { query: { from, to, filter } } })),

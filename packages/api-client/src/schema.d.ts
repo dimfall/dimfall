@@ -6041,6 +6041,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What I hear about my own media server */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            watchlist: boolean;
+                            weekly: boolean;
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Change what I hear about my own media server */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        watchlist: boolean;
+                        weekly: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            watchlist: boolean;
+                            weekly: boolean;
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push/key": {
         parameters: {
             query?: never;
@@ -6873,11 +6980,18 @@ export interface paths {
                                 update: {
                                     version: string;
                                 } | null;
+                                server: {
+                                    films: number;
+                                    series: number;
+                                    titles: string[];
+                                } | null;
+                                fromWatchlist: boolean;
                                 moderation: {
                                     action: string;
                                     reason: string;
                                     days: number | null;
                                 } | null;
+                                watched: boolean;
                                 createdAt: string;
                                 readAt: string | null;
                             }[];
@@ -9407,6 +9521,184 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-server/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether there is something to choose from on my media server */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            state: components["schemas"]["MyServerState"];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is on my media server and left to watch */
+        get: {
+            parameters: {
+                query?: {
+                    type?: "all" | "movie" | "tv";
+                    mood?: components["schemas"]["MyServerMood"];
+                    maxMinutes?: number;
+                    sort?: "top" | "new" | "shortest" | "name";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of titles */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyServerList"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-server/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggestions and rails from what is on my media server */
+        get: {
+            parameters: {
+                query?: {
+                    type?: "all" | "movie" | "tv";
+                    mood?: components["schemas"]["MyServerMood"];
+                    maxMinutes?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suggestions and rails */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyServerHome"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -12997,6 +13289,7 @@ export interface paths {
                             connected: boolean;
                             /** @enum {string|null} */
                             source: "seerr" | "local" | null;
+                            seerrDown: boolean;
                             items: {
                                 id: number | null;
                                 titleKey: string;
@@ -14651,6 +14944,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -14751,6 +15047,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -14878,6 +15177,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -15057,6 +15359,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media-servers/{id}/open-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin: the address people open this server with; null for the one the app uses */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        url: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Servers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            servers: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "jellyfin" | "emby" | "plex";
+                                url: string;
+                                name: string;
+                                version: string | null;
+                                lastOkAt: string | null;
+                                lastError: string | null;
+                                links: {
+                                    userId: string;
+                                    userName: string;
+                                    remoteUserId: string;
+                                    remoteName: string;
+                                    importedAt: string | null;
+                                    polledAt: string | null;
+                                    writeBack: boolean;
+                                    canWriteBack: boolean;
+                                }[];
+                                unmatched: number;
+                                webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
+                                tautulli: {
+                                    url: string;
+                                    error: string | null;
+                                } | null;
+                                jellystat: {
+                                    url: string;
+                                    error: string | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Admins only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description No such Jellyfin or Emby server */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not a web address (`invalid`) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/titles/{key}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where I can open this title on my own media servers */
+        get: {
+            parameters: {
+                query?: {
+                    episode?: number;
+                };
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One place per server I can see it on; none without a linked server */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            linked: boolean;
+                            places: {
+                                serverId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "jellyfin" | "emby" | "plex";
+                                url: string | null;
+                                hasSeason: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media-servers/{id}/link-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin: what people who link from now on start with; existing links do not change */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        writeBack: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Servers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            servers: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "jellyfin" | "emby" | "plex";
+                                url: string;
+                                name: string;
+                                version: string | null;
+                                lastOkAt: string | null;
+                                lastError: string | null;
+                                links: {
+                                    userId: string;
+                                    userName: string;
+                                    remoteUserId: string;
+                                    remoteName: string;
+                                    importedAt: string | null;
+                                    polledAt: string | null;
+                                    writeBack: boolean;
+                                    canWriteBack: boolean;
+                                }[];
+                                unmatched: number;
+                                webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
+                                tautulli: {
+                                    url: string;
+                                    error: string | null;
+                                } | null;
+                                jellystat: {
+                                    url: string;
+                                    error: string | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Admins only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description No such server */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media-servers/{id}/links/{userId}": {
         parameters: {
             query?: never;
@@ -15112,6 +15772,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -15244,6 +15907,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -15828,6 +16494,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -15959,6 +16628,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16084,6 +16756,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16232,6 +16907,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16367,6 +17045,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16498,6 +17179,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16623,6 +17307,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16771,6 +17458,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -16901,6 +17591,9 @@ export interface paths {
                                 }[];
                                 unmatched: number;
                                 webhook: boolean;
+                                writeBackDefault: boolean;
+                                openUrl: string | null;
+                                opens: boolean;
                                 tautulli: {
                                     url: string;
                                     error: string | null;
@@ -17087,6 +17780,776 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plugins/jellyfin/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pair the Jellyfin plugin with a code; answers with its key, once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        server: {
+                            id: string;
+                            name: string;
+                            version: string;
+                            url: string;
+                        };
+                        apiKey: string;
+                        pluginVersion: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The key */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            key: string;
+                            name: string;
+                            keepApiKey: boolean;
+                        };
+                    };
+                };
+                /** @description `invalid_request` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description `pairing_code_invalid`: wrong, used or expired */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description `server_unreachable`, `server_mismatch`, `server_key_refused`, `server_url_blocked` or `server_moved` (known at another address that did not confirm it); the code stays valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Too many wrong codes (`rate_limited`) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** The plugin's Disconnect */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Disconnected */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not connected (`plugin_key_invalid`) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Too many calls (`rate_limited`) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plugins/jellyfin/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The plugin's status and what plays; answers with the linked users */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        sentAt: string;
+                        serverVersion: string;
+                        pluginVersion: string;
+                        waiting: number;
+                        playing: {
+                            sessionId: string;
+                            userId: string;
+                            itemId: string;
+                            /** Format: date-time */
+                            startedAt: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The linked Jellyfin users */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            users: string[];
+                            minPluginVersion: string;
+                            serverTime: string;
+                        };
+                    };
+                };
+                /** @description `invalid_request` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not connected (`plugin_key_invalid`) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Too many calls (`rate_limited`) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plugins/jellyfin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sessions and marks by hand, at most 100 at a time
+         * @description Every event: `id` (UUIDv7), `type` (`session`, `marked`, `unmarked`), `userId`, `itemId`, `at` and `item`. Each is judged on its own, so one bad event refuses only itself.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        events: unknown[];
+                    };
+                };
+            };
+            responses: {
+                /** @description A verdict per event, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "accepted" | "refused";
+                                code?: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description `invalid_request` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not connected (`plugin_key_invalid`) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description More than 256 kB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description `plugin_too_old` */
+                426: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Too many calls (`rate_limited`) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media-servers/jellyfin-plugin/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin: a new pairing code for the Jellyfin plugin, shown once
+         * @description Valid for ten minutes, for one use. It replaces the one before. With `serverId`, the code also lets that server come back at another address.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        serverId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The code */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            expiresAt: string;
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Admins only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Admin: revoke the open pairing code */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No code is open */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Admins only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media-servers/jellyfin-plugin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin: the paired plugins and how they are doing */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plugins */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plugins: {
+                                serverId: string;
+                                pluginVersion: string;
+                                serverVersion: string | null;
+                                pairedAt: string;
+                                statusAt: string | null;
+                                lastEventAt: string | null;
+                                waiting: number;
+                                unhandled: number;
+                                playing: number;
+                                clockSkewSeconds: number | null;
+                                /** @enum {string|null} */
+                                problem: "outdated" | "silent" | "clock" | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Admins only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media-servers/{id}/jellyfin-plugin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin: disconnect a server's plugin; the server and its history stay */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plugins */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plugins: {
+                                serverId: string;
+                                pluginVersion: string;
+                                serverVersion: string | null;
+                                pairedAt: string;
+                                statusAt: string | null;
+                                lastEventAt: string | null;
+                                waiting: number;
+                                unhandled: number;
+                                playing: number;
+                                clockSkewSeconds: number | null;
+                                /** @enum {string|null} */
+                                problem: "outdated" | "silent" | "clock" | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Admins only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            code: string;
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -17671,7 +19134,73 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        /** @enum {string} */
+        MyServerState: "none" | "building" | "ready" | "down";
+        MyServerList: {
+            state: components["schemas"]["MyServerState"];
+            asOf: string | null;
+            servers: string[];
+            count: number;
+            items: components["schemas"]["MyServerItem"][];
+            nextCursor: string | null;
+        };
+        MyServerItem: {
+            key: string;
+            /** @enum {string} */
+            kind: "movie" | "tv";
+            title: string;
+            year: number | null;
+            posterPath: string | null;
+            score: number | null;
+            minutes: number | null;
+            addedAt: string | null;
+            progress: number | null;
+            next: {
+                episodeId: number;
+                season: number;
+                number: number;
+                onServer: boolean;
+            } | null;
+            onWatchlist: boolean;
+        };
+        /** @enum {string} */
+        MyServerMood: "funny" | "exciting" | "tense" | "scary" | "touching" | "otherWorlds" | "family" | "trueStories";
+        MyServerHome: {
+            state: components["schemas"]["MyServerState"];
+            asOf: string | null;
+            servers: string[];
+            count: number;
+            suggestions: components["schemas"]["MyServerSuggestion"][];
+            rails: {
+                top: components["schemas"]["MyServerItem"][];
+                watchlist: components["schemas"]["MyServerItem"][];
+                started: components["schemas"]["MyServerItem"][];
+                new: components["schemas"]["MyServerItem"][];
+                because: {
+                    because: components["schemas"]["MyServerBecause"];
+                    items: components["schemas"]["MyServerItem"][];
+                }[];
+            };
+            moods: components["schemas"]["MyServerMood"][];
+        };
+        MyServerSuggestion: {
+            item: components["schemas"]["MyServerItem"];
+            reason: components["schemas"]["MyServerReason"];
+            backdropPath: string | null;
+        };
+        MyServerReason: {
+            /** @enum {string} */
+            code: "watchlist" | "liked" | "started" | "top" | "short" | "new";
+            because: components["schemas"]["MyServerBecause"];
+            since: string | null;
+        };
+        MyServerBecause: {
+            key: string;
+            title: string;
+            stars: number;
+        } | null;
+    };
     responses: never;
     parameters: never;
     requestBodies: never;

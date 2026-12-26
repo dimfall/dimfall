@@ -397,7 +397,8 @@ function SimpleStats() {
             </Panel>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          {/* A last panel without a neighbour takes the whole row. */}
+          <div className="grid gap-4 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2">
             <Panel title={m.stats_per_month()}>
               <AreaChart
                 key={drawn}
@@ -469,6 +470,20 @@ function SimpleStats() {
                 />
               </Panel>
             )}
+            {s.topNetworks.length > 0 && (
+              <Panel title={m.stats_networks()}>
+                <RankBars
+                  key={drawn}
+                  items={s.topNetworks.map((n) => ({
+                    id: n.name,
+                    label: n.name,
+                    share: n.minutes / Math.max(1, s.totals.minutes),
+                    text: duration(n.minutes),
+                  }))}
+                  animate={animate}
+                />
+              </Panel>
+            )}
           </div>
 
           {s.topTitles.length > 0 && (
@@ -504,45 +519,27 @@ function SimpleStats() {
             </Panel>
           )}
 
-          {(s.topNetworks.length > 0 || s.ratings.count > 0) && (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {s.topNetworks.length > 0 && (
-                <Panel title={m.stats_networks()}>
-                  <ol className="flex flex-col gap-2">
-                    {s.topNetworks.map((n) => (
-                      <li key={n.name} className="flex items-baseline justify-between gap-3">
-                        <span className="t-secondary truncate">{n.name}</span>
-                        <span className="t-meta flex-none text-ink-muted">
-                          {duration(n.minutes)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </Panel>
-              )}
-              {s.ratings.count > 0 && s.ratings.average !== null && (
-                <Panel title={m.stats_ratings()}>
-                  <p className="t-secondary text-ink-muted">
-                    {m.stats_ratings_line({
-                      average: s.ratings.average.toFixed(1),
-                      count: s.ratings.count,
-                    })}
-                  </p>
-                  <BarChart
-                    key={drawn}
-                    data={s.ratings.distribution.map((value, i) => ({
-                      id: `r${i}`,
-                      label: stars[i] ?? "",
-                      value,
-                    }))}
-                    caption={m.stats_ratings_alt()}
-                    format={(count) => m.stats_ratings_count({ count })}
-                    animate={animate}
-                    height={130}
-                  />
-                </Panel>
-              )}
-            </div>
+          {s.ratings.count > 0 && s.ratings.average !== null && (
+            <Panel title={m.stats_ratings()}>
+              <p className="t-secondary text-ink-muted">
+                {m.stats_ratings_line({
+                  average: s.ratings.average.toFixed(1),
+                  count: s.ratings.count,
+                })}
+              </p>
+              <BarChart
+                key={drawn}
+                data={s.ratings.distribution.map((value, i) => ({
+                  id: `r${i}`,
+                  label: stars[i] ?? "",
+                  value,
+                }))}
+                caption={m.stats_ratings_alt()}
+                format={(count) => m.stats_ratings_count({ count })}
+                animate={animate}
+                height={130}
+              />
+            </Panel>
           )}
 
           {s.undated > 0 && (
@@ -587,10 +584,11 @@ function AdvancedStatsView() {
       facets={known ?? { sources: [], genres: [], networks: [], languages: [], friends: [] }}
       years={q.data?.years ?? []}
       today={today}
-      viewings={q.data ? q.data.totals.episodes + q.data.totals.films : 0}
+      viewings={
+        q.data && !q.isPlaceholderData ? q.data.totals.episodes + q.data.totals.films : undefined
+      }
       genreName={genreName}
       onChange={change}
-      onClear={clear}
       open={sheet}
       onOpenChange={setSheet}
     />

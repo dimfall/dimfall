@@ -1,4 +1,5 @@
 import {
+  foreignKey,
   index,
   integer,
   primaryKey,
@@ -643,6 +644,8 @@ export const mediaServers = sqliteTable("media_servers", {
    * it only makes the poll run now (ADR 0007, ADR 0008).
    */
   hookSealed: text("hook_sealed"),
+  /** What a new link starts with for write back; the admin's choice, off unless turned on. */
+  writeBackDefault: integer("write_back_default", { mode: "boolean" }).notNull().default(false),
   /**
    * Plex: the Tautulli that watches this server, `{ url, apiKey }` sealed; null without one. Its
    * history is then where a person's history comes from (ADR 0008).
@@ -657,6 +660,11 @@ export const mediaServers = sqliteTable("media_servers", {
   jellystatSealed: text("jellystat_sealed"),
   /** Why Jellystat could not be read the last time; null when it worked or was not asked. */
   jellystatError: text("jellystat_error"),
+  /**
+   * Where people open this server in a browser, when that is not the address the app itself uses;
+   * null for the same address. Plex always opens through app.plex.tv.
+   */
+  openUrl: text("open_url"),
 });
 
 /**
@@ -716,8 +724,70 @@ export const mediaItemState = sqliteTable(
     itemId: text("item_id").notNull(),
     playCount: integer("play_count").notNull(),
     lastPlayedAt: integer("last_played_at"),
+    /** Jellyfin: when write back last wrote this item and what, to know its echo (ADR 0024). */
+    writtenAt: integer("written_at"),
+    writtenPlayed: integer("written_played", { mode: "boolean" }),
   },
   (t) => [primaryKey({ columns: [t.serverId, t.userId, t.itemId] })],
+);
+
+/** The Jellyfin plugin paired with a server (ADR 0024). Of its key only the hash is kept. */
+export const jellyfinPlugins = sqliteTable(
+  "jellyfin_plugins",
+  {
+    serverId: text("server_id")
+      .primaryKey()
+      .references(() => mediaServers.id, { onDelete: "cascade" }),
+    keyHash: text("key_hash").notNull(),
+    pluginVersion: text("plugin_version").notNull(),
+    serverVersion: text("server_version"),
+    pairedAt: integer("paired_at").notNull(),
+    /** The last status call, and what it said. */
+    statusAt: integer("status_at"),
+    lastEventAt: integer("last_event_at"),
+    waiting: integer().notNull().default(0),
+    playing: text({ mode: "json" })
+      .$type<{ userId: string; itemId: string; startedAt: number }[]>()
+      .notNull()
+      .default([]),
+    /** The plugin's clock minus ours, in milliseconds. */
+    clockSkewMs: integer("clock_skew_ms"),
+  },
+  (t) => [uniqueIndex("jellyfin_plugins_key").on(t.keyHash)],
+);
+
+/**
+ * What the plugin reported, per linked person: sessions (kept: they decide what the poll and an
+ * import may count) and marks by hand. Item IDs are written without dashes, in lower case.
+ */
+export const jellyfinEvents = sqliteTable(
+  "jellyfin_events",
+  {
+    serverId: text("server_id")
+      .notNull()
+      .references(() => mediaServers.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    id: text().notNull(),
+    type: text({ enum: ["session", "marked", "unmarked"] }).notNull(),
+    itemId: text("item_id").notNull(),
+    at: integer().notNull(),
+    /** Sessions only: the start, and whether it was a viewing. */
+    startedAt: integer("started_at"),
+    counted: integer({ mode: "boolean" }).notNull().default(false),
+    /** An unfinished session that a later mark by hand overrides. */
+    lifted: integer({ mode: "boolean" }).notNull().default(false),
+    /** What the event said the item is, for when the server no longer has it. */
+    item: text({ mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    handledAt: integer("handled_at"),
+    /** Marks only: the viewings the poll recorded because of it, so a slip can be undone. */
+    viewings: text({ mode: "json" }).$type<string[]>(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.id] }),
+    index("jellyfin_events_item").on(t.serverId, t.userId, t.itemId),
+  ],
 );
 
 /**
@@ -761,4 +831,113 @@ export const mediaMatches = sqliteTable(
     chosenAt: integer("chosen_at").notNull(),
   },
   (t) => [primaryKey({ columns: [t.serverId, t.ref] })],
+);
+
+/**
+ * A film or series on a media server, as anyone linked to it may see it (engineering §7). Who may
+ * see it is in `media_index_access`; an item nobody can see is removed.
+ */
+export const mediaIndexItems = sqliteTable(
+  "media_index_items",
+  {
+    serverId: text("server_id")
+      .notNull()
+      .references(() => mediaServers.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    kind: text({ enum: ["movie", "tv"] }).notNull(),
+    /** The matcher's reference, the same one a viewing of it has. */
+    ref: text().notNull(),
+    /** What to ask the matcher again: name, year and the server's provider IDs. */
+    lookup: text({ mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    name: text().notNull(),
+    year: integer(),
+    titleKey: text("title_key"),
+    /** When it was added to the server; null when the server does not say. */
+    addedAt: integer("added_at"),
+    seenAt: integer("seen_at").notNull(),
+    /** When a title was last searched for, for an item its IDs did not settle. */
+    matchedAt: integer("matched_at"),
+    /** When the title's facts were last asked for. */
+    factsAt: integer("facts_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.itemId] }),
+    index("media_index_items_title").on(t.titleKey),
+    index("media_index_items_ref").on(t.serverId, t.ref),
+  ],
+);
+
+/** Which items a linked person can see, read through their own access to the server. */
+export const mediaIndexAccess = sqliteTable(
+  "media_index_access",
+  {
+    serverId: text("server_id").notNull(),
+    userId: text("user_id").notNull(),
+    itemId: text("item_id").notNull(),
+    /** A series: the seasons this person can see. */
+    seasons: text({ mode: "json" }).$type<number[]>().notNull(),
+    /** When it was first listed; null for what was there at the first complete look. */
+    arrivedAt: integer("arrived_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.serverId, t.itemId] }),
+    index("media_index_access_item").on(t.serverId, t.itemId),
+    foreignKey({
+      columns: [t.serverId, t.userId],
+      foreignColumns: [mediaLinks.serverId, mediaLinks.userId],
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.serverId, t.itemId],
+      foreignColumns: [mediaIndexItems.serverId, mediaIndexItems.itemId],
+    }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * Titles a person has had on their servers, kept when a file goes: a replaced file is a new item
+ * there, and must not count as something new here.
+ */
+export const serverTitles = sqliteTable(
+  "server_titles",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    titleKey: text("title_key").notNull(),
+    /** Null for what was there before anyone looked: that is never announced. */
+    arrivedAt: integer("arrived_at"),
+    /** When the person was told that it is there. */
+    toldAt: integer("told_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.titleKey] }),
+    index("server_titles_arrived").on(t.userId, t.arrivedAt),
+  ],
+);
+
+/** How the looks at a linked person's libraries went. */
+export const mediaIndexState = sqliteTable(
+  "media_index_state",
+  {
+    serverId: text("server_id").notNull(),
+    userId: text("user_id").notNull(),
+    /** The last complete look. */
+    fullAt: integer("full_at"),
+    /** The last try of any kind. */
+    lookedAt: integer("looked_at").notNull(),
+    /** The latest date added seen, by the server's clock: the next short look starts there. */
+    newest: integer(),
+    error: text(),
+    /** Full looks in a row that found nothing where there was something, since when, the last. */
+    emptyCount: integer("empty_count").notNull().default(0),
+    emptySince: integer("empty_since"),
+    emptyAt: integer("empty_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.userId] }),
+    foreignKey({
+      columns: [t.serverId, t.userId],
+      foreignColumns: [mediaLinks.serverId, mediaLinks.userId],
+    }).onDelete("cascade"),
+  ],
 );

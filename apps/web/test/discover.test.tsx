@@ -72,6 +72,11 @@ function renderPage(ui: React.ReactElement) {
   return render(<RouterProvider router={router} />);
 }
 
+const openFilters = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: /^Filters/ }));
+/** The grid's heading names the list shown; it stays readable behind an open sheet. */
+const shownList = () => screen.getByRole("heading", { level: 2, hidden: true, name: /^[^F]/ });
+
 describe("Discover with search", () => {
   test("shows the lists first, with a search field above them", async () => {
     renderPage(<DiscoverPage />);
@@ -158,12 +163,12 @@ describe("where to watch", () => {
     const user = userEvent.setup();
     renderPage(<DiscoverPage />);
     await seeAll(user, "Trending");
+    await openFilters(user);
     const where = await screen.findByRole("combobox", { name: "Where to watch" });
-    expect(screen.getByRole("radio", { name: "Trending" })).toBeChecked();
+    expect(shownList()).toHaveTextContent("Trending");
     await user.selectOptions(where, "On my services");
     // Trending cannot be filtered, so the grid moves to Popular.
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Popular" })).toBeChecked());
-    expect(screen.getByRole("radio", { name: "Trending" })).not.toBeChecked();
+    await waitFor(() => expect(shownList()).toHaveTextContent("Popular"));
   });
 
   test("a single service can be picked from the ones I have", async () => {
@@ -171,6 +176,7 @@ describe("where to watch", () => {
     const user = userEvent.setup();
     renderPage(<DiscoverPage />);
     await seeAll(user, "Trending");
+    await openFilters(user);
     const where = await screen.findByRole("combobox", { name: "Where to watch" });
     await screen.findByRole("option", { name: "Disney Plus" });
     discoverQueries.length = 0;
@@ -185,6 +191,7 @@ describe("where to watch", () => {
     const user = userEvent.setup();
     renderPage(<DiscoverPage />);
     await seeAll(user, "Trending");
+    await openFilters(user);
     expect(await screen.findByRole("link", { name: "Choose your services" })).toHaveAttribute(
       "href",
       "/profile",
@@ -260,8 +267,8 @@ describe("the rails", () => {
     renderPage(<DiscoverPage />);
     await seeAll(user, "Popular series");
     expect(await screen.findByRole("radio", { name: "Series" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Popular" })).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Back to Discover" }));
+    expect(shownList()).toHaveTextContent("Popular");
+    await user.click(screen.getByRole("link", { name: "Back to Discover" }));
     expect(await screen.findByRole("region", { name: "Popular films" })).toBeInTheDocument();
   });
 
@@ -303,11 +310,9 @@ describe("the rails", () => {
         expect.objectContaining({ list: "popular", kind: "tv", network: "213" }),
       ),
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Show everything, not only Netflix" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Remove filter: Netflix" }));
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: /not only Netflix/ })).toBeNull(),
+      expect(screen.queryByRole("button", { name: /Remove filter: Netflix/ })).toBeNull(),
     );
     // Popular series without a network is the grid again (it may come from the cache).
     expect(screen.getByRole("radio", { name: "Series" })).toBeChecked();
@@ -350,6 +355,7 @@ describe("year and rating filters", () => {
     const user = userEvent.setup();
     renderPage(<DiscoverPage />);
     await seeAll(user, "Trending");
+    await openFilters(user);
     await user.selectOptions(await screen.findByRole("combobox", { name: "Year" }), "2019");
     await user.selectOptions(screen.getByRole("combobox", { name: "Rating" }), "7+ rating");
     await waitFor(() =>
@@ -357,7 +363,7 @@ describe("year and rating filters", () => {
         expect.objectContaining({ list: "popular", year: "2019", minRating: "7" }),
       ),
     );
-    expect(screen.getByRole("radio", { name: "Popular" })).toBeChecked();
+    expect(shownList()).toHaveTextContent("Popular");
   });
 });
 
@@ -378,6 +384,7 @@ describe("language and seen filters", () => {
     const user = userEvent.setup();
     renderPage(<DiscoverPage />);
     await seeAll(user, "Trending");
+    await openFilters(user);
     await user.selectOptions(
       await screen.findByRole("combobox", { name: "Original language" }),
       "ko",
@@ -386,7 +393,7 @@ describe("language and seen filters", () => {
       expect(queries).toContainEqual(expect.objectContaining({ list: "popular", language: "ko" })),
     );
     expect(await screen.findByText("Seen film")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Hide what I've seen" }));
+    await user.click(screen.getByRole("switch", { name: "Hide what I've seen" }));
     await waitFor(() => expect(screen.queryByText("Seen film")).toBeNull());
     expect(screen.getByText("New film")).toBeInTheDocument();
   });

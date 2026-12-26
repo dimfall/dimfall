@@ -28,11 +28,13 @@ import { migrateAll } from "./db/migrate.ts";
 import { APP_DB, openDatabases } from "./db/open.ts";
 import type { outgoing } from "./http/outgoing.ts";
 import { createArr } from "./integrations/arr.ts";
+import { createJellyfinPlugin } from "./integrations/jellyfin-plugin.ts";
 import { createMediaServers } from "./integrations/mediaservers.ts";
-import { createQueue } from "./jobs/queue.ts";
+import { createQueue, RescheduleJob } from "./jobs/queue.ts";
 import { createMailer, type Mailer } from "./mail/mailer.ts";
 import { createChannels } from "./notifications/channels.ts";
 import { createNotifications } from "./notifications/notifications.ts";
+import { createServerNews } from "./notifications/server-news.ts";
 import { ensureSecretKey } from "./secret-key.ts";
 import { getSetting } from "./settings.ts";
 import { createComments } from "./social/comments.ts";
@@ -43,6 +45,7 @@ import { createDiary } from "./tracking/diary.ts";
 import { createFollows } from "./tracking/follows.ts";
 import { createForYou } from "./tracking/foryou.ts";
 import { createLists } from "./tracking/lists.ts";
+import { createMyServer } from "./tracking/my-server.ts";
 import { createStats } from "./tracking/stats.ts";
 import { createTracking, type Tracking, type ViewingChange } from "./tracking/tracking.ts";
 import { SERVER_VERSION } from "./version.ts";
@@ -164,7 +167,19 @@ export async function start(config: Config, opts: StartOptions = {}) {
     ...(config.TMDB_API_BASE ? { baseUrl: config.TMDB_API_BASE } : {}),
   });
   const metadataKey = createMetadataKey({ db: dbs.appDb, config, secretKey });
+  /** Titles on a media server that nobody tracks: the catalog keeps them fresh only slowly. */
+  const libraryOnly = () =>
+    new Set(
+      (
+        dbs.app
+          .prepare(
+            "SELECT DISTINCT title_key AS k FROM media_index_items i WHERE title_key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_titles u WHERE u.title_key = i.title_key AND u.deleted_at IS NULL)",
+          )
+          .all() as { k: string }[]
+      ).map((r) => r.k),
+    );
   const catalog = createCatalog({
+    libraryOnly,
     db: dbs.catalogDb,
     tmdb,
     now,
@@ -308,6 +323,12 @@ export async function start(config: Config, opts: StartOptions = {}) {
           ...(opts.log ? { log: opts.log } : {}),
           queueWriteBack: (userId, titleKey, episodeId, o) =>
             enqueueWriteBack(userId, titleKey, episodeId, o),
+          onLinked: (serverId: string, userId: string) =>
+            queue.enqueue(
+              "media.index",
+              { serverId, userId },
+              { key: `media.index:${serverId}:${userId}`, replaceFailed: true },
+            ),
           // One pending poll per server: a burst of webhook calls polls once (ADR 0007).
           onNudge: (serverId: string) =>
             queue.enqueue(
@@ -320,9 +341,28 @@ export async function start(config: Config, opts: StartOptions = {}) {
             ),
         })
       : undefined;
+  const jellyfinPlugin = media
+    ? createJellyfinPlugin({
+        dbs,
+        config,
+        secretKey,
+        now,
+        tracking,
+        media,
+        ...(opts.channelSend ? { send: opts.channelSend } : {}),
+        ...(opts.log ? { log: opts.log } : {}),
+        onWork: (serverId) =>
+          queue.enqueue(
+            "media.plugin",
+            { serverId },
+            { key: `media.plugin:${serverId}`, replaceFailed: true },
+          ),
+      })
+    : undefined;
   // Sign in with Jellyfin asks the same servers.
   authService.bindMedia(media);
   const forYou = createForYou({ dbs, browse, languages: catalog.languages });
+  const myServer = createMyServer({ dbs, browse, media, now, languages: catalog.languages });
   const people = createPeople(tmdb, catalog.languages, now);
   const follows = createFollows({
     dbs,
@@ -346,6 +386,7 @@ export async function start(config: Config, opts: StartOptions = {}) {
   });
   // Exact air times from TVmaze; derived tracking rows follow when they change.
   const airtimes = createAirtimes({
+    libraryOnly,
     db: dbs.catalogDb,
     tvmaze: createTvmaze({
       now,
@@ -431,21 +472,51 @@ export async function start(config: Config, opts: StartOptions = {}) {
     "arr.available",
     async () => {
       await arr.newlyAvailable(async (r) => {
-        await notifications.announceOnServer(r.userId, r.titleKey);
+        await notifications.announceOnServer(r.userId, r.titleKey, r.requestedAt);
       });
     },
     { next: (t) => t + 10 * 60_000 },
   );
   queue.enqueue("arr.available", null, { key: "arr.available", runAt: now() + 4 * 60_000 });
+  const serverNews = media
+    ? createServerNews({
+        dbs,
+        now,
+        timeZone: (userId) => tracking.prefs(userId).timezone,
+        notifications,
+      })
+    : undefined;
   // Jellyfin and Emby: what linked users played since the last look (ADR 0007).
   if (media) {
+    // What arrived on people's servers, after the index and its matching had their turn.
+    queue.register("media.news", async () => void (await serverNews?.run()), {
+      next: (t) => t + 10 * 60_000,
+    });
+    queue.enqueue("media.news", null, { key: "media.news", runAt: now() + 8 * 60_000 });
     queue.register(
       "media.poll",
       async () => {
+        // Also what the plugin's own job did not get to, or could not do while a server was away.
+        await jellyfinPlugin?.handle();
         await media.poll();
+        // What is on the servers: each link at most every half hour, all of it once a day.
+        await media.look();
       },
       { next: (t) => t + 5 * 60_000 },
     );
+    queue.register("media.index", async (job) => {
+      const p = (job.payload ?? {}) as { serverId?: string; userId?: string };
+      if (p.serverId && p.userId) await media.lookNow(p.serverId, p.userId);
+    });
+    // Searches and catalog facts for what the index found, a small batch at a time.
+    queue.register(
+      "media.catalog",
+      async () => {
+        await media.library.fill();
+      },
+      { next: (t) => t + 60_000 },
+    );
+    queue.enqueue("media.catalog", null, { key: "media.catalog", runAt: now() + 6 * 60_000 });
     queue.enqueue("media.poll", null, { key: "media.poll", runAt: now() + 5 * 60_000 });
     // Marks the person made (never imports, never viewings that came from a media server, so
     // nothing echoes and no history is replayed) go to the servers they turned write back on for:
@@ -465,6 +536,11 @@ export async function start(config: Config, opts: StartOptions = {}) {
       if (p.userId && p.titleKey) {
         await media.writeBack(p.userId, p.titleKey, p.episodeId ?? null, { all: p.all === true });
       }
+    });
+    queue.register("media.plugin", async (job) => {
+      const { serverId } = (job.payload ?? {}) as { serverId?: string };
+      const waiting = await jellyfinPlugin?.handle(serverId);
+      if (waiting) throw new RescheduleJob(waiting, 30_000);
     });
     // A webhook asked for a server's poll now; first imports stay with the scheduled poll.
     queue.register("media.hook", async (job) => {
@@ -545,12 +621,14 @@ export async function start(config: Config, opts: StartOptions = {}) {
     calendar,
     diary,
     notifications,
+    serverNews,
     accounts,
     admin,
     ratings,
     people,
     follows,
     media,
+    jellyfinPlugin,
     stats,
     lists,
     social,
@@ -561,6 +639,7 @@ export async function start(config: Config, opts: StartOptions = {}) {
     arr,
     switching,
     forYou,
+    myServer,
     updates,
     system,
     // Backups on the System page: self-hosted only; on a public instance the operator runs them.

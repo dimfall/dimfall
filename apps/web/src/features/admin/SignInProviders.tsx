@@ -1,6 +1,6 @@
-// Manage: sign in with Jellyfin and OIDC providers (ADR 0009).
+// Settings: sign in with Jellyfin and OIDC providers (ADR 0009).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Form } from "react-aria-components";
 import { api, problemCode, unwrap } from "../../app/api.ts";
 import { useOnline } from "../../app/online.ts";
@@ -9,13 +9,22 @@ import { copyText } from "../../platform/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ErrorState } from "../../ui/ErrorState.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
-import { Select } from "../../ui/Select.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
 import { useToast } from "../../ui/Toast.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
-import { scrollToSection } from "../shell/sections.tsx";
+import {
+  FormActions,
+  FormRow,
+  Group,
+  LinkRow,
+  MenuRow,
+  ToggleRow,
+  useFormRow,
+  useInstantSave,
+} from "../settings/blocks.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 
 const KEY = ["admin", "sign-in"] as const;
 
@@ -100,48 +109,52 @@ function JellyfinPart({ data }: { data: Overview }) {
   const none = data.servers.length === 0;
   // The server in use, or the first one when none is chosen yet.
   const serverId = j.serverId ?? data.servers[0]?.id ?? null;
+  const instant = useInstantSave();
   const change = (patch: Partial<Overview["jellyfin"]>) =>
-    save.mutate({ ...j, serverId, ...patch });
+    void instant({ ...j, serverId, ...patch }, { ...j, serverId }, (v) => save.mutateAsync(v));
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="t-row-title">{m.sso_admin_jellyfin_title()}</h3>
-      <p className="t-body text-ink-muted">{m.sso_admin_jellyfin_intro()}</p>
-      {none ? (
-        <div className="flex flex-col items-start gap-1">
-          <p role="status" className="t-secondary text-ink-muted">
-            {m.sso_admin_jellyfin_none()}
-          </p>
-          <Button variant="quiet" onPress={() => scrollToSection("media")}>
-            {m.sso_admin_go_media()}
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className="flex items-center gap-4">
-            <span className="t-label flex-1">{m.sso_admin_jellyfin_switch()}</span>
-            <Toggle
-              label={m.sso_admin_jellyfin_switch()}
+    <div className="flex flex-col gap-2">
+      <Group title={m.sso_admin_jellyfin_title()}>
+        {none ? (
+          <LinkRow
+            title={m.sso_admin_go_media()}
+            hint={m.sso_admin_jellyfin_none()}
+            to="/settings/$page"
+            params={{ page: "media-servers" }}
+          />
+        ) : (
+          <>
+            <ToggleRow
+              title={m.sso_admin_jellyfin_switch()}
+              hint={m.sso_admin_jellyfin_intro()}
               isSelected={j.enabled}
               onChange={(enabled) => change({ enabled })}
               isDisabled={locked}
             />
-          </div>
-          <Select
-            label={m.sso_admin_jellyfin_server()}
-            value={serverId ?? ""}
-            onChange={(id) => change({ serverId: id })}
-            options={data.servers.map((s) => ({ value: s.id, label: s.name }))}
-            isDisabled={locked}
-          />
-          <NewAccounts
-            label={m.sso_admin_new_label()}
-            value={j.newAccounts}
-            onChange={(newAccounts) => change({ newAccounts })}
-            openLabel={m.sso_admin_new_open_jellyfin()}
-            isDisabled={locked}
-          />
-        </>
-      )}
+            <MenuRow
+              title={m.sso_admin_jellyfin_server()}
+              value={serverId ?? ""}
+              onChange={(id) => change({ serverId: id })}
+              isDisabled={locked}
+            >
+              {data.servers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </MenuRow>
+            <MenuRow
+              title={m.sso_admin_new_label()}
+              value={j.newAccounts}
+              onChange={(v) => change({ newAccounts: v as "open" | "invite" })}
+              isDisabled={locked}
+            >
+              <option value="invite">{m.sso_admin_new_invite()}</option>
+              <option value="open">{m.sso_admin_new_open_jellyfin()}</option>
+            </MenuRow>
+          </>
+        )}
+      </Group>
       {save.isError && (
         <p role="alert" className="t-secondary text-danger">
           {m.sso_admin_save_failed()}
@@ -178,12 +191,14 @@ function RedirectUri({ uri }: { uri: string }) {
 function ProviderForm({
   edit,
   callbackBase,
-  onClose,
+  children,
 }: {
   edit: Provider | null;
   callbackBase: string | null;
-  onClose: () => void;
+  /** Quiet actions under Save. */
+  children?: ReactNode;
 }) {
+  const { close: onClose } = useFormRow();
   const client = useQueryClient();
   const toast = useToast();
   const [id, setId] = useState(edit?.id ?? "");
@@ -196,6 +211,15 @@ function ProviderForm({
   const [issuerError, setIssuerError] = useState<string>();
   const [error, setError] = useState<string>();
   const slugOk = edit !== null || SLUG.test(id.trim());
+  const changed =
+    secret !== "" ||
+    id !== (edit?.id ?? "") ||
+    name !== (edit?.name ?? "") ||
+    issuer !== (edit?.issuer ?? "") ||
+    clientId !== (edit?.clientId ?? "") ||
+    newAccounts !== (edit?.newAccounts ?? "invite") ||
+    enabled !== (edit?.enabled ?? true);
+  useDirty(changed);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -255,7 +279,6 @@ function ProviderForm({
         onChange={setName}
         maxLength={60}
         isRequired
-        autoFocus
       />
       {edit === null && (
         <TextField
@@ -314,14 +337,13 @@ function ProviderForm({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" isDisabled={save.isPending || !ready}>
-          {save.isPending ? m.busy() : m.sso_admin_save()}
-        </Button>
-        <Button variant="quiet" onPress={onClose}>
-          {m.cancel()}
-        </Button>
-      </div>
+      <FormActions
+        label={m.sso_admin_save()}
+        isBusy={save.isPending}
+        isDisabled={!ready || !changed}
+      >
+        {children}
+      </FormActions>
     </Form>
   );
 }
@@ -366,7 +388,7 @@ function DeleteProvider({ p, onClose }: { p: Provider; onClose: () => void }) {
 function OidcPart({ data }: { data: Overview }) {
   const client = useQueryClient();
   const online = useOnline();
-  const [form, setForm] = useState<{ edit: Provider | null } | null>(null);
+  const instant = useInstantSave();
   const [removing, setRemoving] = useState<Provider | null>(null);
   const toggle = useMutation({
     mutationFn: async (p: Provider) =>
@@ -400,96 +422,72 @@ function OidcPart({ data }: { data: Overview }) {
   // Without the public address no provider can be reached: say why, and where to set it.
   const blocked = data.callbackBase === null;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="t-row-title">{m.sso_admin_oidc_title()}</h3>
-        <span className="t-meta rounded-full border border-hairline px-2 text-ink-muted">
-          {m.beta_tag()}
-        </span>
-      </div>
-      <p className="t-body text-ink-muted">{m.sso_admin_oidc_intro()}</p>
-      <p className="t-meta text-ink-muted">{m.sso_admin_oidc_beta()}</p>
-      {blocked && (
-        <div className="flex flex-col items-start gap-1">
-          <p role="status" className="t-secondary text-ink-muted">
-            {m.sso_admin_needs_url()}
-          </p>
-          <Button variant="quiet" onPress={() => scrollToSection("server")}>
-            {m.sso_admin_go_server()}
-          </Button>
+    <div className="flex flex-col gap-2">
+      <Group title={m.sso_admin_oidc_title()} tag={m.beta_tag()}>
+        <div className="flex flex-col gap-1 py-3">
+          <p className="t-secondary text-ink-muted">{m.sso_admin_oidc_intro()}</p>
+          <p className="t-meta text-ink-muted">{m.sso_admin_oidc_beta()}</p>
         </div>
-      )}
-      {data.oidc.length === 0 ? (
-        <p className="t-body text-ink-muted">{m.sso_admin_oidc_none()}</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-hairline">
-          {data.oidc.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 py-3">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="flex min-w-40 flex-1 flex-col">
-                  <span className="t-label break-words">{p.name}</span>
-                  <span className="t-meta break-all text-ink-muted">{p.issuer}</span>
-                  <span className="t-meta text-ink-muted">
-                    {p.enabled ? m.sso_admin_on() : m.sso_admin_off()}
-                    {" · "}
-                    {m.sso_admin_linked_count({ count: p.linkedAccounts })}
-                  </span>
-                </span>
-                <Toggle
-                  label={m.sso_admin_enabled_named({ name: p.name })}
-                  isSelected={p.enabled}
-                  onChange={() => toggle.mutate(p)}
-                  isDisabled={locked}
-                />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  isDisabled={locked}
-                  onPress={() => setForm({ edit: p })}
-                >
-                  {m.sso_admin_edit()}
-                </Button>
+        {blocked && (
+          <LinkRow
+            title={m.sso_admin_go_server()}
+            hint={m.sso_admin_needs_url()}
+            to="/settings/$page"
+            params={{ page: "address" }}
+          />
+        )}
+        {data.oidc.map((p) => (
+          <div key={p.id} className="flex flex-col divide-y divide-hairline">
+            <ToggleRow
+              title={m.sso_admin_enabled_named({ name: p.name })}
+              hint={
+                <>
+                  <span className="block break-all">{p.issuer}</span>
+                  {p.enabled ? m.sso_admin_on() : m.sso_admin_off()}
+                  {" · "}
+                  {m.sso_admin_linked_count({ count: p.linkedAccounts })}
+                </>
+              }
+              isSelected={p.enabled}
+              isDisabled={locked}
+              onChange={(on) =>
+                void instant(on, p.enabled, (v) => toggle.mutateAsync({ ...p, enabled: !v }))
+              }
+            />
+            <FormRow
+              id={`oidc-${p.id}`}
+              title={m.sso_admin_edit_title({ name: p.name })}
+              action={m.sso_admin_edit()}
+              isDisabled={locked}
+            >
+              <ProviderForm edit={p} callbackBase={data.callbackBase}>
                 <Button variant="quiet" isDisabled={locked} onPress={() => setRemoving(p)}>
                   {m.sso_admin_delete()}
                 </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              </ProviderForm>
+            </FormRow>
+          </div>
+        ))}
+        <FormRow
+          id="oidc-new"
+          title={m.sso_admin_add()}
+          hint={data.oidc.length === 0 ? m.sso_admin_oidc_none() : undefined}
+          action={m.settings_add()}
+          isDisabled={blocked || !online}
+        >
+          <ProviderForm edit={null} callbackBase={data.callbackBase} />
+        </FormRow>
+      </Group>
       {toggle.isError && (
         <p role="alert" className="t-secondary text-danger">
           {m.sso_admin_save_failed()}
         </p>
       )}
-      <div>
-        <Button
-          variant="secondary"
-          isDisabled={blocked || !online}
-          onPress={() => setForm({ edit: null })}
-        >
-          {m.sso_admin_add()}
-        </Button>
-      </div>
       {!online && (
         <p role="status" className="t-meta text-ink-muted">
           {m.sso_offline()}
         </p>
       )}
-      <Sheet
-        isOpen={form !== null}
-        onOpenChange={(o) => !o && setForm(null)}
-        title={form?.edit ? m.sso_admin_edit_title({ name: form.edit.name }) : m.sso_admin_add()}
-      >
-        {form && (
-          <ProviderForm
-            edit={form.edit}
-            callbackBase={data.callbackBase}
-            onClose={() => setForm(null)}
-          />
-        )}
-      </Sheet>
       <Sheet
         isOpen={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
@@ -501,7 +499,7 @@ function OidcPart({ data }: { data: Overview }) {
   );
 }
 
-/** Manage → Sign-in (self-hosted): Jellyfin and OIDC providers (ADR 0009). */
+/** Settings → Ways to sign in (self-hosted): Jellyfin and OIDC providers (ADR 0009). */
 export function SignInProviders() {
   const q = useQuery({
     queryKey: KEY,
@@ -510,7 +508,7 @@ export function SignInProviders() {
   if (q.isPending) return <Skeleton className="h-32 w-full" />;
   if (q.isError) return <ErrorState body={m.link_error()} onRetry={() => void q.refetch()} />;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <JellyfinPart data={q.data} />
       <OidcPart data={q.data} />
     </div>

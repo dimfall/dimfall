@@ -260,7 +260,8 @@ describe("watched together", () => {
         onOpenChange={() => {}}
         subject="S1E2"
         airDate={null}
-        canMarkEarlier={false}
+        titleKey="tv:9001"
+        earlier={0}
         viewings={0}
         onConfirm={onConfirm}
       />,

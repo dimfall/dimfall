@@ -2,7 +2,7 @@
 import { PRODUCT_NAME, type Reaction } from "@dimfall/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, RotateCcw, Users } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api, unwrap } from "../../app/api.ts";
 import { mutationKeys } from "../../app/query.ts";
 import { m } from "../../i18n.ts";
@@ -11,12 +11,14 @@ import { storage } from "../../platform/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { ErrorState } from "../../ui/ErrorState.tsx";
+import { FilterLine, FilterRow, FilterSheet } from "../../ui/FilterRow.tsx";
 import { PillSelect } from "../../ui/PillSelect.tsx";
 import { Poster } from "../../ui/Poster.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { useToast } from "../../ui/Toast.tsx";
+import { useMedia } from "../../ui/useMedia.ts";
 import { OpinionSheet } from "../opinions/OpinionSheet.tsx";
 import { keys } from "../tracking/keys.ts";
 import { useDiary, usePreferences } from "../tracking/queries.ts";
@@ -201,7 +203,10 @@ const sourceName = (s: string) => {
 };
 
 /** The diary of what I watched, for all titles, films or series. */
-export function DiaryView({ kind }: { kind: Kind }) {
+export function DiaryView({ kind, type }: { kind: Kind; type?: ReactNode }) {
+  // A phone has one row: the type and Filters; from a tablet up all of it fits in the row.
+  const roomy = useMedia("(min-width: 768px)");
+  const [filters, setFilters] = useState(false);
   const prefs = usePreferences();
   const tz = prefs.data?.timezone ?? null;
   const toast = useToast();
@@ -470,46 +475,78 @@ export function DiaryView({ kind }: { kind: Kind }) {
         : renderBinge(e.rows, `${dayKey}:${e.titleKey}`),
     );
 
+  const layoutSwitch = (
+    <Segmented
+      label={m.diary_layout()}
+      value={layout}
+      onChange={(v) => {
+        setLayout(v);
+        storage.set(DIARY_LAYOUT, v);
+      }}
+      options={[
+        { value: "list", label: m.diary_list() },
+        { value: "grid", label: m.diary_grid() },
+      ]}
+    />
+  );
+  const sourceSelect = sources.length > 1 && (
+    <PillSelect
+      aria-label={m.diary_source()}
+      value={source}
+      onChange={(e) => setSource(e.target.value)}
+      active={source !== "all"}
+    >
+      <option value="all">{m.diary_all_sources()}</option>
+      {sources.map((s) => (
+        <option key={s} value={s}>
+          {sourceName(s)}
+        </option>
+      ))}
+    </PillSelect>
+  );
+  const selectButton = !selecting && rows.length > 0 && (
+    <Button variant={roomy ? "secondary" : "quiet"} onPress={() => setSelecting(true)}>
+      {m.diary_select()}
+    </Button>
+  );
+
   const gridClass =
-    "grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 xl:grid-cols-7 2xl:grid-cols-9";
+    "grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-5 min-[72rem]:grid-cols-6 lg:gap-x-6 xl:grid-cols-7 2xl:grid-cols-9";
   const listClass = "grid gap-x-10 lg:grid-cols-2 2xl:grid-cols-3";
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented
-          label={m.diary_layout()}
-          value={layout}
-          onChange={(v) => {
-            setLayout(v);
-            storage.set(DIARY_LAYOUT, v);
-          }}
-          options={[
-            { value: "list", label: m.diary_list() },
-            { value: "grid", label: m.diary_grid() },
-          ]}
+      {roomy ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {type}
+          {sourceSelect}
+          <div className="ml-auto flex items-center gap-2">
+            {layoutSwitch}
+            {selectButton}
+          </div>
+        </div>
+      ) : (
+        <FilterRow
+          start={type}
+          chips={
+            source === "all"
+              ? []
+              : [{ id: "source", label: sourceName(source), onRemove: () => setSource("all") }]
+          }
+          onFilters={() => setFilters(true)}
+          onClear={() => setSource("all")}
         />
-        {sources.length > 1 && (
-          <PillSelect
-            aria-label={m.diary_source()}
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-            active={source !== "all"}
-          >
-            <option value="all">{m.diary_all_sources()}</option>
-            {sources.map((s) => (
-              <option key={s} value={s}>
-                {sourceName(s)}
-              </option>
-            ))}
-          </PillSelect>
-        )}
-        {!selecting && rows.length > 0 && (
-          <Button variant="secondary" onPress={() => setSelecting(true)}>
-            {m.diary_select()}
-          </Button>
-        )}
-      </div>
+      )}
+      {filters && !roomy && (
+        <FilterSheet
+          onClose={() => setFilters(false)}
+          onClear={source === "all" ? undefined : () => setSource("all")}
+          done={m.filters_done()}
+        >
+          {sourceSelect && <FilterLine label={m.diary_source()}>{sourceSelect}</FilterLine>}
+          <FilterLine label={m.diary_layout()}>{layoutSwitch}</FilterLine>
+        </FilterSheet>
+      )}
 
       {isPending && (
         <ul aria-label={m.diary_loading()} className="flex flex-col gap-2">
@@ -536,15 +573,19 @@ export function DiaryView({ kind }: { kind: Kind }) {
         />
       )}
 
-      {groups.map((g) => (
+      {groups.map((g, first) => (
         <section key={g.month} aria-label={monthName(g.month)} className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="t-section-title">{monthName(g.month)}</h2>
-            {summaries.get(g.month) && (
-              <span className="t-meta text-ink-muted">
-                {summary(summaries.get(g.month) as never)}
-              </span>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* On a phone the month's totals stand under its name, so Select fits beside them. */}
+            <div className="flex flex-1 flex-col md:flex-row md:items-baseline md:justify-between md:gap-2">
+              <h2 className="t-section-title">{monthName(g.month)}</h2>
+              {summaries.get(g.month) && (
+                <span className="t-meta text-ink-muted">
+                  {summary(summaries.get(g.month) as never)}
+                </span>
+              )}
+            </div>
+            {!roomy && first === 0 && selectButton}
           </div>
           {layout === "grid" ? (
             <ul className={gridClass}>
@@ -578,7 +619,10 @@ export function DiaryView({ kind }: { kind: Kind }) {
 
       {undated.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="t-section-title">{m.diary_unknown_title({ count: undated.length })}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="t-section-title">{m.diary_unknown_title({ count: undated.length })}</h2>
+            {!roomy && groups.length === 0 && selectButton}
+          </div>
           <p className="t-meta text-ink-muted">{m.diary_unknown_note()}</p>
           <ul className={layout === "grid" ? gridClass : listClass}>
             {undated.map((r) => renderRow(r))}

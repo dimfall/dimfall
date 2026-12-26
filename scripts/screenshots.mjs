@@ -12,7 +12,7 @@
 //   docs/images/screenshots/<name>-phone.jpg   430 × 932 at 3× (the 6.7" store size, 1290 × 2796)
 //   docs/images/screenshots/<name>-desktop.jpg 1440 × 900 at 2×
 //   docs/images/screenshots/story-card.jpg     a year-in-review story card as the app saves it
-//   apps/docs/src/assets/screenshots/<id>.png  the docs site's screenshots
+//   apps/docs/src/assets/screenshots/<id>.png  the docs site's screenshots (and some of the above as .jpg)
 //
 // Locally it uses the installed Chrome; in CI the Chromium Playwright installs. Motion is on, and
 // every shot waits for the animations to finish.
@@ -174,6 +174,19 @@ async function shot(page, name, size) {
   );
 }
 
+/** Full-set shots that the docs site shows as they are, and in which size. */
+const DOCS_COPIES = {
+  "up-next": "phone",
+  "title-series": "desktop",
+  "calendar-month": "desktop",
+  "my-server": "desktop",
+  statistics: "desktop",
+};
+
+function docsCopy(name, size) {
+  save(join(OUT.docs, `${name}.jpg`), readFileSync(join(OUT.shots, `${name}-${size}.jpg`)));
+}
+
 /** A docs shot: CSS pixels (the site shows it at about half its width), cropped to `box`. */
 async function docsShot(page, id, locator, pad = 32, to = null) {
   const view = page.viewportSize();
@@ -266,6 +279,16 @@ const seeded = await seedDemo(BASE, {
   jellyfin: `http://localhost:${JELLYFIN_PORT}`,
   log: (l) => console.log(l),
 });
+// An address people can open, so the buttons that open a title on the server show.
+const asRobin = pages.desktop.context().request;
+const { servers } = await (await asRobin.get(`${BASE}/api/v1/media-servers`)).json();
+for (const { id } of servers) {
+  const saved = await asRobin.put(`${BASE}/api/v1/media-servers/${id}/open-url`, {
+    data: { url: "https://jellyfin.example.com" },
+    headers: { origin: BASE },
+  });
+  if (!saved.ok()) throw new Error(`The server's address: ${saved.status()}`);
+}
 
 // ------------------------------------------------------------------ the screens
 
@@ -277,13 +300,19 @@ const SCREENS = [
     name: "episode-sheet",
     path: "/title/tv:101",
     act: async (page) => {
-      await page.getByRole("button", { name: "Details of S2E6" }).first().click();
+      const details = page.getByRole("button", { name: "Details of S2E6" }).first();
+      // A wide page folds what was watched into one line; open it when the episode is in there.
+      const folded = page.getByRole("button", { name: /watched.*Show/ }).first();
+      await details.or(folded).first().waitFor();
+      if (!(await details.isVisible())) await folded.click();
+      await details.click();
       await page.getByRole("dialog").waitFor();
     },
   },
   { name: "calendar-month", path: "/calendar", act: (page) => view(page, "Month") },
   { name: "calendar-list", path: "/calendar", act: (page) => view(page, "List") },
   { name: "discover", path: "/discover" },
+  { name: "my-server", path: "/discover?tab=server" },
   { name: "library", path: "/library" },
   { name: "statistics", path: "/stats" },
   {
@@ -344,31 +373,37 @@ for (const s of SCREENS) {
       await settle(page, 500);
     }
     if (wanted(s.name)) await shot(page, s.name, size);
+    if (wanted(s.name) && DOCS_COPIES[s.name] === size) docsCopy(s.name, size);
     if (s.name === "up-next") heroShots[size] = await page.screenshot();
   });
   console.log(`  ${s.name}`);
 }
 
-// Manage: the update that is waiting, and the Jellyfin server with its two linked people.
+// Settings, the admin's pages: the update that is waiting, and the Jellyfin server with its two
+// linked people.
 if (wanted("manage")) {
   const page = pages.desktop;
-  await go(page, "/manage");
-  for (const [id, name] of [
-    ["manage-updates", "Updates"],
-    ["manage-media-servers", "Media servers"],
+  for (const [id, path, name] of [
+    ["manage-updates", "/settings/updates", "Updates"],
+    ["manage-media-servers", "/settings/media-servers", "Media servers"],
   ]) {
+    await go(page, path);
     const section = page.getByRole("region", { name, exact: true });
     await section.scrollIntoViewIfNeeded();
     await settle(page);
     await shot(page, id, "desktop");
+    // The crop is taller than the window, and the search bar above it does not belong in it.
+    const view = page.viewportSize();
+    await page.setViewportSize({ width: view.width, height: 1100 });
+    const bar = await page.addStyleTag({ content: "header { visibility: hidden !important }" });
+    await settle(page, 300);
     await docsShot(page, id, section);
+    await bar.evaluate((el) => el.remove());
+    await page.setViewportSize(view);
   }
   await both(async (p, size) => {
     if (size !== "phone") return;
-    await go(p, "/manage");
-    const section = p.getByRole("region", { name: "Updates", exact: true });
-    await section.scrollIntoViewIfNeeded();
-    await settle(p);
+    await go(p, "/settings/updates");
     await shot(p, "manage-updates", size);
   });
   console.log("  manage");
@@ -593,9 +628,7 @@ async function recordDemo() {
   await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });
   const start = Date.now() / 1000;
   await page.waitForTimeout(2000);
-  const mark = page
-    .getByRole("button", { name: /^Mark S\d+E\d+ of The Lantern Keepers as watched$/ })
-    .first();
+  const mark = page.getByRole("button", { name: /^Watched S\d+E\d+/ }).first();
   await tap(mark);
   await page.waitForTimeout(3200);
   const undo = page.getByRole("button", { name: "Undo" }).first();

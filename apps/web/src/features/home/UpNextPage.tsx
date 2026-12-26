@@ -24,10 +24,13 @@ import { Skeleton } from "../../ui/Skeleton.tsx";
 import { Spoiler } from "../../ui/Spoiler.tsx";
 import { SwipeToMark } from "../../ui/SwipeToMark.tsx";
 import { useToast } from "../../ui/Toast.tsx";
+import { useMedia } from "../../ui/useMedia.ts";
 import { type Dating, MarkSheet } from "../title/MarkSheet.tsx";
 import { FinishedMoment, type Moment } from "../tracking/FinishedMoment.tsx";
 import { useCalendar, useLibrary, usePreferences, useUpNext } from "../tracking/queries.ts";
 import { useMark } from "../tracking/useMark.tsx";
+import { byDay, nextPerSeries } from "./comingUp.ts";
+import { HeroMore, useHeroServer } from "./HeroSecond.tsx";
 import { NowWatching, useNowWatching } from "./NowWatching.tsx";
 
 type UpNext = NonNullable<ReturnType<typeof useUpNext>["data"]>;
@@ -61,7 +64,7 @@ interface Row {
  * and Trakt show it; the series' wide image without a still, its poster without either. Continue
  * rows carry the series' progress on the bottom edge.
  */
-function RowArt({ row, shield }: { row: Row; shield: boolean }) {
+function RowArt({ row, shield, small }: { row: Row; shield: boolean; small: boolean }) {
   const still = imageUrl(row.episode.stillPath, "w185");
   const src = still ?? imageUrl(row.backdropPath, "w780");
   if (!src) {
@@ -75,7 +78,9 @@ function RowArt({ row, shield }: { row: Row; shield: boolean }) {
     );
   }
   return (
-    <span className="relative block aspect-video w-20 flex-none overflow-hidden rounded-md bg-raised-2 sm:w-32">
+    <span
+      className={`relative block aspect-video w-20 flex-none overflow-hidden rounded-md bg-raised-2 ${small ? "sm:w-24" : "sm:w-32"}`}
+    >
       <FadeImg
         key={src}
         src={src}
@@ -158,56 +163,90 @@ function FilmsToWatch() {
 }
 
 /**
- * Coming up (TV Time): the next new episode of each series I follow in the coming two weeks, as
- * posters with how far away it is. Today's are in Up Next already.
+ * Coming up (TV Time): the next new episode of each series I follow in the coming two weeks.
+ * Today's are in Up Next already.
  */
-function ComingUp({ timeZone }: { timeZone: string | null }) {
+function useComingUp(timeZone: string | null, enabled: boolean) {
   const today = todayIn(timeZone);
   const until = new Date(Date.parse(`${today}T12:00:00Z`) + 14 * 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const { data } = useCalendar(today, until, "watching");
-  const firsts = new Map<string, NonNullable<typeof data>["entries"][number]>();
-  for (const e of data?.entries ?? []) {
-    if (e.kind !== "episode" || e.watched) continue;
-    const day = e.airDate;
-    if (day <= today) continue;
-    const seen = firsts.get(e.titleKey);
-    if (!seen || day < seen.airDate) firsts.set(e.titleKey, e);
-  }
-  const next = [...firsts.values()].sort((a, b) => a.airDate.localeCompare(b.airDate));
+  const { data } = useCalendar(today, until, "watching", enabled);
+  return { today, next: nextPerSeries(data?.entries ?? [], today) };
+}
+
+type ComingUp = ReturnType<typeof useComingUp>;
+
+const comingCode = (e: ComingUp["next"][number]) =>
+  `${episodeCode(e.season ?? 0, e.number ?? 0)}${e.premiere ? ` · ${m.calendar_season_premiere()}` : ""}`;
+
+const away = (day: string, today: string) => relativeDay(day, new Date(`${today}T12:00:00`));
+
+/** Below the rows: posters in a row, each with how far away it is. */
+function ComingUpRail({ today, next }: ComingUp) {
   if (next.length === 0) return null;
   return (
     <section aria-label={m.upnext_coming_up()} className="flex flex-col gap-3">
       <h2 className="t-section-title">{m.upnext_coming_up()}</h2>
       <ul className="-mx-5 -mt-1 -mb-1 flex gap-3 overflow-x-auto px-5 pt-1 pb-3 lg:-mx-1 lg:px-1">
-        {next.map((e) => {
-          const code = episodeCode(e.season ?? 0, e.number ?? 0);
-          return (
-            <li key={e.titleKey} className="w-28 flex-none">
-              <Link
-                to="/title/$key"
-                params={{ key: e.titleKey }}
-                className="flex flex-col gap-2 rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <span className="relative block">
-                  <Poster path={e.posterPath} title={e.title} size="grid" />
-                  <span className="absolute inset-x-1 bottom-1 rounded-full bg-ground/80 px-2 py-0.5 text-center t-micro text-ink backdrop-blur-sm">
-                    {relativeDay(e.airDate, new Date(`${today}T12:00:00`))}
-                  </span>
+        {next.map((e) => (
+          <li key={e.titleKey} className="w-28 flex-none">
+            <Link
+              to="/title/$key"
+              params={{ key: e.titleKey }}
+              className="flex flex-col gap-2 rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span className="relative block">
+                <Poster path={e.posterPath} title={e.title} size="grid" />
+                <span className="absolute inset-x-1 bottom-1 rounded-full bg-ground/80 px-2 py-0.5 text-center t-micro text-ink backdrop-blur-sm">
+                  {away(e.airDate, today)}
                 </span>
-                <span className="flex flex-col">
-                  <span className="t-row-title line-clamp-1">{e.title}</span>
-                  <span className="t-meta text-ink-muted">
-                    {code}
-                    {e.premiere ? ` · ${m.calendar_season_premiere()}` : ""}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+              </span>
+              <span className="flex flex-col">
+                <span className="t-row-title line-clamp-1">{e.title}</span>
+                <span className="t-meta text-ink-muted">{comingCode(e)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
       </ul>
+    </section>
+  );
+}
+
+/** Beside the rows on a desktop: the same episodes, listed by day. */
+function ComingUpColumn({ today, next }: ComingUp) {
+  return (
+    <section
+      aria-label={m.upnext_coming_up()}
+      className="flex flex-col gap-3 self-start rounded-2xl bg-surface-card p-5"
+    >
+      <h2 className="t-section-title">{m.upnext_coming_up()}</h2>
+      {byDay(next).map(({ day, entries }) => (
+        <div key={day} className="flex flex-col border-t border-hairline pt-3">
+          <h3 className="t-meta text-ink-muted first-letter:uppercase">{away(day, today)}</h3>
+          <ul className="flex flex-col">
+            {entries.map((e) => (
+              <li key={e.titleKey}>
+                <Link
+                  to="/title/$key"
+                  params={{ key: e.titleKey }}
+                  className="-mx-2 flex min-h-[var(--size-tap)] flex-col justify-center rounded-lg px-2 py-1 outline-hidden hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span className="t-row-title line-clamp-2 break-words">{e.title}</span>
+                  <span className="t-meta text-ink-muted">{comingCode(e)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <Link
+        to="/calendar"
+        className="-mx-2 inline-flex min-h-[var(--size-tap)] items-center self-start rounded-full px-2 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        {m.upnext_open_calendar()}
+      </Link>
     </section>
   );
 }
@@ -237,9 +276,15 @@ const leaveUp = (p: Phase | "gone" | undefined) =>
     ? "-translate-y-2 opacity-0 transition-[opacity,transform,translate] duration-[var(--duration-fast)] ease-[var(--ease-exit)]"
     : "";
 
-/** The mark choreography (motion.json): fill and check at once, the text leaves, then the row. */
+/** The mark choreography: fill and check at once, a moment of rest, the text leaves, then the row. */
 type Phase = "filled" | "leaving";
-const LEAVE_AFTER_MS = 100;
+/**
+ * A marked episode stays in its place this long before the next one takes over, so a second tap
+ * lands on what was marked (and takes it back) instead of marking the next.
+ */
+const HOLD_MS = 1500;
+/** The second tap of a double tap is not a change of mind. */
+const DOUBLE_TAP_MS = 500;
 const GONE_AFTER_MS = 250;
 /** Offline the next episode is not known, so the marked card would stay empty: it returns, done. */
 const BACK_AFTER_MS = 1500;
@@ -258,11 +303,15 @@ function finishes(it: UpNext["items"][number]): Row["finishes"] {
 /**
  * Up Next: Continue (the next episode of every series being watched), New episodes since the last
  * visit, and Start watching, with one tap to mark. The episode title is behind the spoiler veil
- * until tapped when the shield is on. A marked row stays put with its filled button,
- * then leaves; a second tap cannot add a second viewing.
+ * until tapped when the shield is on. A marked row stays put with its filled button for a moment,
+ * then leaves; pressing it again takes the mark back.
  */
 export function UpNextPage() {
-  const { data, isPending, isError, refetch } = useUpNext();
+  const { data: live, isPending, isError, refetch } = useUpNext();
+  // While a marked episode rests, the screen is drawn from the list as it was: nothing moves
+  // under the finger when the server answers.
+  const [still, setStill] = useState<UpNext | null>(null);
+  const data = still ?? live;
   const prefs = usePreferences();
   const shield = prefs.data?.spoilerShield ?? true;
   // A new account with nothing in it starts with the welcome step (pick what you watch).
@@ -272,12 +321,13 @@ export function UpNextPage() {
   useEffect(() => {
     if (fresh) void navigate({ to: "/welcome", replace: true });
   }, [fresh, navigate]);
-  const { mark } = useMark();
+  const { mark, takeBack } = useMark();
   // Episode IDs marked on this screen. The list follows the server when it answers.
   const [marked, setMarked] = useState<Map<number, Phase | "gone">>(new Map());
   const [dismissed, setDismissed] = useState<Set<number>>(new Set());
   const toast = useToast();
   const [moment, setMoment] = useState<Moment | null>(null);
+  const coming = useComingUp(prefs.data?.timezone ?? null, data !== undefined);
   const shownEpisode = useRef(new Map<string, number>());
   // Rows whose words came in as a swap: the class stays so the entrance is never cut short by a
   // later render (the animation runs once, when the keyed words mount).
@@ -285,7 +335,11 @@ export function UpNextPage() {
   // The row whose mark button had focus when it was marked: focus follows to the next episode's.
   const refocus = useRef<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
-  useFlip(page);
+  // From 1024 px Coming up stands beside the rest, unless nothing is coming.
+  const desktop = useMedia("(min-width: 1024px)");
+  // The list change motion measures the direct parent of the sections: the column on a desktop.
+  const column = useRef<HTMLDivElement>(null);
+  useFlip(desktop ? column : page);
   const phase = (id: number, p: Phase | "gone" | null) =>
     setMarked((cur) => {
       const n = new Map(cur);
@@ -293,6 +347,46 @@ export function UpNextPage() {
       else n.set(id, p);
       return n;
     });
+
+  // The episodes at rest, and every mark made here with its viewings, to take it back by itself.
+  const resting = useRef(new Set<number>());
+  const made = useRef(new Map<number, { titleKey: string; ids: string[]; at: number }>());
+  const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** All that rests leaves together; each new mark starts the time again. */
+  const rest = () => {
+    clearTimeout(restTimer.current);
+    restTimer.current = setTimeout(() => {
+      const ids = [...resting.current];
+      resting.current.clear();
+      const all = (from: Phase | "gone", to: Phase | "gone", which = ids) =>
+        setMarked((cur) => {
+          const n = new Map(cur);
+          for (const id of which) if (n.get(id) === from) n.set(id, to);
+          return n;
+        });
+      all("filled", "leaving");
+      setTimeout(() => {
+        all("leaving", "gone");
+        if (resting.current.size === 0) setStill(null);
+      }, GONE_AFTER_MS);
+      setTimeout(() => {
+        const shown = [...shownEpisode.current.values()];
+        all(
+          "gone",
+          "filled",
+          ids.filter((id) => shown.includes(id)),
+        );
+      }, GONE_AFTER_MS + BACK_AFTER_MS);
+    }, HOLD_MS);
+  };
+  /** A mark taken back: the row is open again, and what waits moves on a moment later. */
+  const reopen = (id: number) => {
+    resting.current.delete(id);
+    made.current.delete(id);
+    phase(id, null);
+    setMoment((cur) => (cur?.id === id ? null : cur));
+    rest();
+  };
 
   // Leaving Up Next counts as a visit: later, only episodes that aired after now are new.
   useEffect(
@@ -310,6 +404,7 @@ export function UpNextPage() {
   const startPress = (row: Row) => {
     longPressed.current = false;
     cancelPress();
+    if (marked.has(row.episode.id)) return;
     pressTimer.current = setTimeout(() => {
       longPressed.current = true;
       setDating(row);
@@ -318,7 +413,12 @@ export function UpNextPage() {
 
   const markRow = (row: Row, when?: Dating, withIds: string[] = []) => {
     const id = row.episode.id;
-    if (marked.has(id)) return;
+    if (marked.has(id)) {
+      const mine = made.current.get(id);
+      if (!mine || Date.now() - mine.at < DOUBLE_TAP_MS) return;
+      takeBack(mine.titleKey, mine.ids);
+      return reopen(id);
+    }
     const box = row.id === hero?.id ? "hero" : row.id;
     // A keyboard mark that finishes a season hands focus to the finished card instead (it can be
     // rated from there), so focus does not also follow to the next episode.
@@ -335,20 +435,10 @@ export function UpNextPage() {
       refocus.current = box;
     }
     phase(id, "filled");
-    setTimeout(() => phase(id, "leaving"), LEAVE_AFTER_MS);
-    setTimeout(
-      () => setMarked((cur) => (cur.has(id) ? new Map(cur).set(id, "gone") : cur)),
-      GONE_AFTER_MS + LEAVE_AFTER_MS,
-    );
-    setTimeout(
-      () =>
-        setMarked((cur) => {
-          const stillThere = [...shownEpisode.current.values()].includes(id);
-          return cur.get(id) === "gone" && stillThere ? new Map(cur).set(id, "filled") : cur;
-        }),
-      GONE_AFTER_MS + LEAVE_AFTER_MS + BACK_AFTER_MS,
-    );
-    mark({
+    resting.current.add(id);
+    setStill((cur) => cur ?? live ?? null);
+    rest();
+    const ids = mark({
       ...(withIds.length ? { with: withIds } : {}),
       titleKey: row.titleKey,
       items: [
@@ -362,11 +452,9 @@ export function UpNextPage() {
         code: episodeCode(row.episode.season, row.episode.number),
         title: row.title,
       }),
-      onUndo: () => {
-        phase(id, null);
-        setMoment((cur) => (cur?.id === id ? null : cur));
-      },
+      onUndo: () => reopen(id),
     });
+    made.current.set(id, { titleKey: row.titleKey, ids, at: Date.now() });
     if (row.finishes) {
       const message =
         row.finishes === "season"
@@ -392,6 +480,7 @@ export function UpNextPage() {
 
   // A series being continued keeps its place when its episode is marked: the next episode takes
   // the old one's place in the same row (or the hero) once the list knows it.
+  const seen = (it: UpNext["items"][number]) => it.watchedCount + (marked.has(it.next.id) ? 1 : 0);
   const continueRows: Row[] = (data?.items ?? []).map((it) => ({
     id: `continue:${it.key}`,
     titleKey: it.key,
@@ -400,8 +489,9 @@ export function UpNextPage() {
     backdropPath: it.backdropPath,
     state: it.state,
     episode: it.next,
-    progress: it.airedCount ? it.watchedCount / it.airedCount : 0,
-    watched: it.watchedCount,
+    // One further as soon as it is marked.
+    progress: it.airedCount ? seen(it) / it.airedCount : 0,
+    watched: seen(it),
     aired: it.airedCount,
     left: it.airedCount - it.watchedCount - 1,
     finishes: finishes(it),
@@ -482,6 +572,9 @@ export function UpNextPage() {
       refocus.current = null;
     }
   });
+  const heroDone = hero !== undefined && marked.has(hero.episode.id);
+  const pickHeroDate = () => hero && !heroDone && setDating(hero);
+  const heroServer = useHeroServer(hero ?? null, pickHeroDate);
   const heroCode = hero ? episodeCode(hero.episode.season, hero.episode.number) : "";
   // Something playing or stopped halfway on a media server is something to watch next: then the
   // empty state would only push those rows down.
@@ -490,10 +583,12 @@ export function UpNextPage() {
     ? (imageUrl(hero.backdropPath, "w1280") ?? imageUrl(hero.episode.stillPath, "w780"))
     : null;
 
-  return (
-    <div ref={page} className="rise relative flex flex-col gap-8">
-      <h1 className="t-large-title">{m.upnext_title()}</h1>
+  const beside = desktop && data !== undefined && coming.next.length > 0;
+  // Beside the column the rows go by the room there is, not by the window.
+  const columns = beside ? "@2xl:grid-cols-2 @7xl:grid-cols-3" : "lg:grid-cols-2 2xl:grid-cols-3";
 
+  const main = (
+    <>
       {isPending && (
         // The hero's shape first, so nothing moves down when Up Next arrives.
         <Skeleton className="min-h-[300px] w-full rounded-2xl" />
@@ -554,7 +649,7 @@ export function UpNextPage() {
           episode's come up in their place. */}
           <div
             key={`${hero.titleKey}:${hero.episode.id}`}
-            className={`flex min-h-[300px] flex-col justify-end gap-3 p-6 lg:min-h-[380px] lg:max-w-[60%] lg:p-10 ${swapIn(hero)} ${leaveUp(marked.get(hero.episode.id))}`}
+            className={`flex min-h-[300px] flex-col justify-end gap-3 p-6 xl:min-h-[380px] xl:p-10 ${beside ? "@2xl:max-w-[60%]" : "lg:max-w-[60%]"} ${swapIn(hero)} ${leaveUp(marked.get(hero.episode.id))}`}
           >
             <h2 className="t-micro uppercase tracking-[0.12em] text-accent">
               {m.upnext_continue()}
@@ -586,37 +681,55 @@ export function UpNextPage() {
               </div>
             ) : null}
             <p className="t-meta text-ink-muted">
-              {[
-                hero.left && hero.left > 0 ? m.upnext_more_aired({ count: hero.left }) : "",
-                hero.episode.runtime ? minutesLabel(hero.episode.runtime) : "",
-                formatDate(hero.episode.airDate),
-                showStateLabel(hero.state),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              {heroServer.line ??
+                [
+                  hero.left && hero.left > 0 ? m.upnext_more_aired({ count: hero.left }) : "",
+                  hero.episode.runtime ? minutesLabel(hero.episode.runtime) : "",
+                  formatDate(hero.episode.airDate),
+                  showStateLabel(hero.state),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            {/* Beside each other, also where the words above keep to part of the card. */}
+            <div className="mt-2 flex flex-wrap items-center gap-2 md:w-max md:gap-3">
               {/* biome-ignore lint/a11y/noStaticElementInteractions: right-click shortcut on top of the real button, as on the rows */}
               <span
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setDating(hero);
+                  pickHeroDate();
                 }}
               >
                 <Button
                   data-mark=""
-                  aria-label={m.upnext_mark_label({ code: heroCode, title: hero.title })}
+                  variant={heroDone ? "secondary" : "primary"}
+                  className="max-md:!px-4"
+                  // The spoken name starts with what is written on the button.
+                  aria-label={
+                    heroDone
+                      ? m.upnext_hero_done_label({ code: heroCode, title: hero.title })
+                      : m.upnext_hero_label({ code: heroCode, title: hero.title })
+                  }
                   onPress={() => markRow(hero)}
                 >
-                  <Check size={20} strokeWidth={2.5} aria-hidden="true" />
-                  {m.upnext_hero_mark({ code: heroCode })}
+                  <Check
+                    key={heroDone ? "done" : "todo"}
+                    size={20}
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                    className={heroDone ? "check-in text-accent" : ""}
+                  />
+                  {heroDone
+                    ? m.upnext_hero_done({ code: heroCode })
+                    : m.upnext_hero_mark({ code: heroCode })}
                 </Button>
               </span>
-              <Button variant="secondary" onPress={() => setDating(hero)}>
-                {m.upnext_hero_other_day()}
-              </Button>
+              {heroServer.second && (
+                <span className="fade-in inline-flex">{heroServer.second}</span>
+              )}
             </div>
           </div>
+          {heroServer.date === "menu" && <HeroMore title={hero.title} onPickDate={pickHeroDate} />}
         </section>
       )}
 
@@ -631,9 +744,15 @@ export function UpNextPage() {
       )}
 
       {groups.map((g) => (
-        <section key={g.id} data-flip={g.id} aria-label={g.label} className="flex flex-col gap-2">
+        <section
+          key={g.id}
+          data-flip={g.id}
+          // Named as its heading reads: the card above is already "Continue watching".
+          aria-label={g.id === "continue" ? m.upnext_also() : g.label}
+          className="flex flex-col gap-2"
+        >
           <h2 className="t-section-title">{g.id === "continue" ? m.upnext_also() : g.label}</h2>
-          <FlipList className="grid gap-x-10 gap-y-2 lg:grid-cols-2 2xl:grid-cols-3">
+          <FlipList className={`grid gap-x-10 gap-y-2 ${columns}`}>
             {g.rows.map((row) => {
               const p = marked.get(row.episode.id);
               const code = episodeCode(row.episode.season, row.episode.number);
@@ -660,7 +779,7 @@ export function UpNextPage() {
                       aria-hidden="true"
                       className="flex-none"
                     >
-                      <RowArt row={row} shield={shield} />
+                      <RowArt row={row} shield={shield} small={beside} />
                     </Link>
                     <div
                       key={row.episode.id}
@@ -688,7 +807,8 @@ export function UpNextPage() {
                           row.left && row.left > 0 ? m.upnext_more_aired({ count: row.left }) : "",
                           row.episode.runtime ? minutesLabel(row.episode.runtime) : "",
                           formatDate(row.episode.airDate),
-                          showStateLabel(row.state),
+                          // A desktop row has no room to say that a series goes on.
+                          desktop && row.state === "returning" ? "" : showStateLabel(row.state),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -715,12 +835,16 @@ export function UpNextPage() {
                       onContextMenu={(e) => {
                         e.preventDefault();
                         cancelPress();
-                        setDating(row);
+                        if (p === undefined) setDating(row);
                       }}
                     >
                       <MarkButton
                         done={p !== undefined}
-                        label={m.upnext_mark_label({ code, title: row.title })}
+                        label={
+                          p === undefined
+                            ? m.upnext_mark_label({ code, title: row.title })
+                            : m.upnext_done_label({ code, title: row.title })
+                        }
                         onPress={() => {
                           if (longPressed.current) {
                             longPressed.current = false;
@@ -741,7 +865,29 @@ export function UpNextPage() {
       {data && <NowWatching />}
       {data && <FilmsToWatch />}
 
-      {data && <ComingUp timeZone={prefs.data?.timezone ?? null} />}
+      {data && !desktop && <ComingUpRail {...coming} />}
+    </>
+  );
+
+  return (
+    <div ref={page} className="rise relative flex flex-col gap-8">
+      <h1 className="t-large-title">{m.upnext_title()}</h1>
+
+      {desktop ? (
+        <div
+          className={`grid gap-6 xl:gap-8 ${beside ? "grid-cols-[minmax(0,1fr)_--spacing(72)] xl:grid-cols-[minmax(0,1fr)_--spacing(80)]" : "grid-cols-[minmax(0,1fr)]"}`}
+        >
+          <div
+            ref={column}
+            className={`relative flex min-w-0 flex-col gap-8 ${beside ? "@container" : ""}`}
+          >
+            {main}
+          </div>
+          {beside && <ComingUpColumn {...coming} />}
+        </div>
+      ) : (
+        main
+      )}
 
       {moment && <FinishedMoment key={moment.id} moment={moment} onDone={() => setMoment(null)} />}
 
@@ -749,10 +895,11 @@ export function UpNextPage() {
         <MarkSheet
           isOpen
           onOpenChange={(o) => !o && setDating(null)}
+          titleKey={dating.titleKey}
           subject={episodeCode(dating.episode.season, dating.episode.number)}
           airDate={dating.episode.airDate ?? null}
           timeZone={prefs.data?.timezone ?? null}
-          canMarkEarlier={false}
+          earlier={0}
           viewings={0}
           onConfirm={(v) => {
             const row = dating;

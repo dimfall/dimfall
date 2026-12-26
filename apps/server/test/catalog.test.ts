@@ -318,6 +318,8 @@ describe("catalog", () => {
       "catalog.changes",
       "catalog.refresh",
       "comments.sweep",
+      "media.catalog",
+      "media.news",
       "media.poll",
       "notifications.run",
       "notifications.year-review",

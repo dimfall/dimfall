@@ -40,6 +40,7 @@ const item = (over: Record<string, unknown>) => ({
   number: 2,
   createdAt: "2026-10-18T10:00:00.000Z",
   readAt: null,
+  watched: false,
   ...over,
 });
 
@@ -204,7 +205,7 @@ describe("the list", () => {
     renderWith(<NotificationsPage />);
     expect(await screen.findByText("Dimfall 1.4.0 is available")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "See the update" });
-    expect(link).toHaveAttribute("href", "/manage#updates");
+    expect(link).toHaveAttribute("href", "/settings/updates");
   });
 
   test("a ban says for how long, or that it has no end", async () => {
@@ -233,6 +234,13 @@ describe("the list", () => {
     expect(
       screen.getByText("A moderator stopped you from writing comments for everyone: Spam."),
     ).toBeInTheDocument();
+  });
+
+  test("an episode I already watched says so, and is not offered for a second mark", async () => {
+    list = { unread: 0, nextCursor: null, items: [item({ id: "a", watched: true })] };
+    renderWith(<NotificationsPage />);
+    expect(await screen.findByText(/^Watched · /)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Mark S1E2/ })).toBeNull();
   });
 
   test("a new episode is marked right from its notification", async () => {
@@ -275,6 +283,12 @@ describe("the list", () => {
 });
 
 describe("notification settings", () => {
+  async function pushSwitch() {
+    const toggle = await screen.findByRole("switch", { name: "Push on this device" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    return toggle;
+  }
+
   test("turning push on asks the browser, then tells the server about this device", async () => {
     push.subscribeResult = {
       endpoint: "https://fcm.googleapis.com/fcm/send/x",
@@ -282,7 +296,7 @@ describe("notification settings", () => {
     };
     const user = userEvent.setup();
     renderWith(<NotificationSettings />);
-    await user.click(await screen.findByRole("button", { name: "Turn on push on this device" }));
+    await user.click(await pushSwitch());
     await waitFor(() =>
       expect(calls).toContainEqual({
         path: "subscribe",
@@ -299,7 +313,7 @@ describe("notification settings", () => {
     push.subscribeResult = "denied";
     const user = userEvent.setup();
     renderWith(<NotificationSettings />);
-    await user.click(await screen.findByRole("button", { name: "Turn on push on this device" }));
+    await user.click(await pushSwitch());
     expect(await screen.findByText(/blocked notifications/i)).toBeInTheDocument();
   });
 
@@ -307,13 +321,13 @@ describe("notification settings", () => {
     push.state = "unsupported";
     renderWith(<NotificationSettings />);
     expect(await screen.findByText(/Add to Home Screen/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Turn on push on this device" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Push on this device" })).toBeNull();
   });
 
   test("timing: a daily digest at a chosen time", async () => {
     const user = userEvent.setup();
     renderWith(<NotificationSettings />);
-    await user.selectOptions(await screen.findByLabelText("When"), "digest");
+    await user.selectOptions(await screen.findByLabelText("Send them"), "digest");
     await waitFor(() =>
       expect(calls).toContainEqual({
         path: "rules",
@@ -343,6 +357,16 @@ describe("notification settings", () => {
     const row = (await screen.findByText("Firefox on Android")).closest("li") as HTMLElement;
     await user.click(screen.getByRole("button", { name: "Send a test" }));
     await waitFor(() => expect(calls).toContainEqual({ path: "test" }));
+    expect(await screen.findByText(/Test sent/)).toBeInTheDocument();
+    // A second one within the minute is refused: that is not a broken connection.
+    server.use(
+      http.post("*/api/v1/push/test", () =>
+        HttpResponse.json({ code: "too_many_tests", title: "Wait" }, { status: 429 }),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Send a test" }));
+    expect(await screen.findByText(/One test a minute/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
     await user.click(within(row).getByRole("button", { name: "Remove" }));
     await waitFor(() =>
       expect(calls).toContainEqual({
@@ -357,7 +381,7 @@ describe("notification settings", () => {
     push.unsubscribed = "https://fcm.googleapis.com/fcm/send/x";
     const user = userEvent.setup();
     renderWith(<NotificationSettings />);
-    await user.click(await screen.findByRole("button", { name: "Turn off push on this device" }));
+    await user.click(await pushSwitch());
     await waitFor(() =>
       expect(calls).toContainEqual({
         path: "unsubscribe",

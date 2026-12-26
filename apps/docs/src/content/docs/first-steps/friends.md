@@ -12,7 +12,7 @@ you share what you watched together and the lists you keep.
 
 | Where | How |
 | --- | --- |
-| Your own server | Everyone is connected by default, so there is nobody to ask. An admin can turn this off in **Settings → Manage → Friends** ("Everyone here is connected"); people then send requests and can search for each other on the server by name |
+| Your own server | Everyone is connected by default, so there is nobody to ask. An admin can turn this off in **Settings → Accounts and invitations** ("Everyone here is connected"); people then send requests and can search for each other on the server by name |
 | Public instance (`MODE=public`) | Add someone by their exact **username**, by their **e-mail address** (only when they allow being found by e-mail), or send an **invite link**. There is no directory and no partial search, so nobody can browse who has an account |
 
 An invite link works once and for a week; whoever opens it and accepts becomes your friend.

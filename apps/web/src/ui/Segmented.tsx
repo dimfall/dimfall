@@ -12,6 +12,10 @@ export interface SegmentedProps<T extends string> {
   options: { value: T; label: string; icon?: ReactNode }[];
   /** One joined control with a single outline (a view switch such as List / Grid), not chips. */
   joined?: boolean;
+  /** Icons alone, with the words for screen readers. */
+  iconOnly?: boolean;
+  /** Less room around the words, to fit a row on a phone. */
+  compact?: boolean;
   isDisabled?: boolean;
 }
 
@@ -26,6 +30,8 @@ export function Segmented<T extends string>({
   onChange,
   options,
   joined = false,
+  iconOnly = false,
+  compact = false,
   isDisabled = false,
 }: SegmentedProps<T>) {
   return (
@@ -45,7 +51,7 @@ export function Segmented<T extends string>({
         <Radio
           key={o.value}
           value={o.value}
-          className={`relative isolate flex min-h-[var(--size-tap)] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full ${joined ? "border-0" : "border border-hairline bg-raised"} px-4 t-label text-ink-muted outline-hidden transition-transform duration-[var(--duration-instant)] hover:text-ink ${joined ? "" : "hover:border-ink-muted"} pressed:scale-95 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent selected:text-ink ${joined ? "selected:ring-1 selected:ring-ink-muted selected:ring-inset" : "selected:border-ink-muted"}`}
+          className={`relative isolate flex min-h-[var(--size-tap)] cursor-pointer items-center gap-1.5 overflow-hidden rounded-full ${joined ? "border-0" : "border border-hairline bg-raised"} ${iconOnly ? "min-w-[var(--size-tap)] justify-center px-3" : compact ? "px-3 md:px-2.5 xl:px-4" : "px-4"} t-label text-ink-muted outline-hidden transition-transform duration-[var(--duration-instant)] hover:text-ink ${joined ? "" : "hover:border-ink-muted"} pressed:scale-95 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-accent selected:text-ink ${joined ? "selected:ring-1 selected:ring-ink-muted selected:ring-inset" : "selected:border-ink-muted"}`}
         >
           {({ isSelected }) => (
             <>
@@ -58,7 +64,7 @@ export function Segmented<T extends string>({
                 (isSelected && (
                   <Check size={16} strokeWidth={2.5} aria-hidden="true" className="icon-in" />
                 ))}
-              {o.label}
+              {iconOnly ? <span className="sr-only">{o.label}</span> : o.label}
             </>
           )}
         </Radio>

@@ -7,7 +7,7 @@ sidebar:
 
 The server's `restore` command puts a backup back in the data folder while the app is stopped.
 There is no restore button in the app on purpose: a broken database may not start the app.
-**Settings → Manage → Backups** lists the backups with their date and kind, which helps to pick
+**Settings → Backups** lists the backups with their date and kind, which helps to pick
 one; the command lists them too.
 
 Before it replaces anything, the command:

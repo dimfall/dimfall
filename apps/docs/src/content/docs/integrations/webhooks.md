@@ -10,7 +10,7 @@ that happen within about ten seconds of the end of playback. It is optional.
 
 ## Turn it on
 
-1. In **Settings → Manage → Media servers**, open the server and turn on **Webhook**.
+1. In **Settings → Media servers**, open the server and turn on **Webhook**.
 2. **Copy the address.** It looks like `https://tv.example.com/hooks/media/<id>/<secret>`. It needs
    the public address under **Server**; until that is set, put your own address in front of it.
 3. Add it in the media server:

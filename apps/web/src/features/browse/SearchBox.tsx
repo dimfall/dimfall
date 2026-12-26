@@ -91,7 +91,7 @@ export function SearchResults({ query }: { query: string }) {
       {search.isPending && query !== "" && (
         <ul
           aria-label={m.search_loading()}
-          className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6 lg:gap-6 xl:grid-cols-7 2xl:grid-cols-9"
+          className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5 min-[72rem]:grid-cols-6 lg:gap-6 xl:grid-cols-7 2xl:grid-cols-9"
         >
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <li key={i} className="flex flex-col gap-2">

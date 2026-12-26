@@ -10,7 +10,7 @@ gets their own account, with their own history, ratings and lists.
 
 ## Make an invitation
 
-1. Open **Settings → Manage → Invitations**.
+1. Open **Settings → Accounts and invitations**.
 2. Optionally enter the person's e-mail address: then only that address can use the link.
 3. Choose **Make link**, copy it, and send it to the person in any way you like.
 
@@ -36,8 +36,8 @@ others on the shared device cannot open their account by switching.
 
 | Your server has | What to do |
 | --- | --- |
-| E-mail set up (`SMTP_URL`) | The person uses **Forgot password** on the sign-in page, or an admin chooses **Send reset mail** in Manage → Accounts |
-| No e-mail | An admin chooses **Make reset link** in Manage → Accounts and passes the link on. It works once and expires in 24 hours |
+| E-mail set up (`SMTP_URL`) | The person uses **Forgot password** on the sign-in page, or an admin chooses **Send reset mail** in Settings → Accounts and invitations |
+| No e-mail | An admin chooses **Make reset link** in Settings → Accounts and invitations and passes the link on. It works once and expires in 24 hours |
 
 What to do when the only admin forgets their password is in the
 [FAQ](/help/faq/#i-forgot-the-admin-password).

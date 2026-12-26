@@ -5,7 +5,11 @@
  */
 export function announceScreen(productName: string, delay = 150): void {
   setTimeout(() => {
-    const h1 = document.querySelector<HTMLElement>("main h1") ?? document.querySelector("h1");
+    // Where a screen's h1 names something larger (Settings beside its list), the page marks its own.
+    const h1 =
+      document.querySelector<HTMLElement>("main [data-screen-heading]") ??
+      document.querySelector<HTMLElement>("main h1") ??
+      document.querySelector("h1");
     if (!h1) return;
     const text = h1.textContent?.trim();
     document.title = text ? `${text} · ${productName}` : productName;

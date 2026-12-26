@@ -14,6 +14,7 @@ import { ConfirmButton } from "../../ui/ConfirmButton.tsx";
 import { ErrorState } from "../../ui/ErrorState.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { TextField } from "../../ui/TextField.tsx";
+import { useDirty } from "../settings/unsaved.tsx";
 import { useSession } from "../tracking/queries.ts";
 import { addPasskey, type PasskeyOutcome } from "./passkeys.ts";
 
@@ -30,7 +31,8 @@ function AdminAddressLink() {
   if (!role.split(",").includes("admin")) return null;
   return (
     <Link
-      to="/manage"
+      to="/settings/$page"
+      params={{ page: "address" }}
       className="inline-flex min-h-[var(--size-tap)] items-center self-start t-label text-accent outline-hidden hover:underline focus-visible:underline"
     >
       {m.passkey_set_address()}
@@ -55,6 +57,7 @@ export function PasskeySettings() {
   const [name, setName] = useState(() => deviceLabel());
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  useDirty(password !== "");
   const add = useMutation({
     mutationFn: ({ n, pw }: { n: string; pw: string }) => addPasskey(n, pw),
     onSuccess: (outcome: PasskeyOutcome) => {

@@ -85,7 +85,7 @@ const schema = z.object({
   TRUSTED_PROXIES: csv.optional().meta(
     doc({
       group: "core",
-      unset: "The list saved in the wizard or Manage (none at first)",
+      unset: "The list saved in the wizard or Settings (none at first)",
       description:
         "Comma-separated addresses or ranges of your reverse proxy, such as `10.0.0.2` or `172.18.0.0/16`. Only these may set `X-Forwarded-For`, which the per-address limits rely on. When set, it wins over the stored list.",
     }),
@@ -100,7 +100,7 @@ const schema = z.object({
         group: "core",
         unset: "One process serves the app and runs the background jobs",
         description:
-          "`off` starts the server without the background jobs: no scheduled backups, metadata refresh, imports, polling or notifications until it is started again without it. For troubleshooting and tests; the System page in Manage then says the jobs are paused. There is no jobs-only process: the server is one process.",
+          "`off` starts the server without the background jobs: no scheduled backups, metadata refresh, imports, polling or notifications until it is started again without it. For troubleshooting and tests; the System page in Settings then says the jobs are paused. There is no jobs-only process: the server is one process.",
       }),
     ),
   LOG_LEVEL: z
@@ -144,9 +144,9 @@ const schema = z.object({
     .meta(
       doc({
         group: "metadata",
-        unset: "None: enter a key in Manage",
+        unset: "None: enter a key in Settings",
         description:
-          "Your free TMDB key: the API Read Access Token (starts with `eyJ`) or the short v3 key. Titles, posters and air dates come from TMDB. A key entered in Manage, under Titles (TMDB), wins over this one.",
+          "Your free TMDB key: the API Read Access Token (starts with `eyJ`) or the short v3 key. Titles, posters and air dates come from TMDB. A key entered in Settings, under Titles (TMDB), wins over this one.",
       }),
     ),
   MDBLIST_API_KEY: z

@@ -14,7 +14,7 @@ Proxmox. Use the same version (or a newer one) on the new machine.
    stop it once so the volume exists: `docker compose up -d && docker compose stop`. On Proxmox, run
    the installer and then `systemctl stop dimfall` in the container.
 2. **On the old machine, stop the app** and copy a backup folder off it: make one first with
-   **Run backup now** in **Settings → Manage → Backups**, then take the newest folder from
+   **Run backup now** in **Settings → Backups**, then take the newest folder from
    `backups/` (it holds `app.db`, `catalog.db`, `secret.key` and `avatars`). Stop the app after
    the backup, so nothing changes after it was made.
 3. **On the new machine, restore that folder** with `restore --from`, which checks it and puts it
@@ -33,7 +33,7 @@ Proxmox. Use the same version (or a newer one) on the new machine.
 
 4. **Start the app** and sign in with your usual account.
 5. **Point your reverse proxy and DNS** at the new machine. If the address changed, update the
-   public address in **Settings → Manage → Server**: invitation links, the calendar links people
+   public address in **Settings → Address and proxies**: invitation links, the calendar links people
    added to their calendar apps and media server webhooks all use it.
 
 The copied `secret.key` is what lets the new server read the stored media server and integration

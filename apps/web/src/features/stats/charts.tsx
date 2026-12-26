@@ -434,21 +434,24 @@ export function Donut({
 }
 
 /**
- * A ranked list with a bar each (favourite genres): the bar slides in from the left of its track
- * (translate, so its rounded end keeps its shape), the share beside it.
+ * A ranked list with a bar each (favourite genres, networks): the bar slides in from the left of its track
+ * (translate, so its rounded end keeps its shape), the share beside it, or `text` instead.
  */
 export function RankBars({
   items,
   animate,
 }: {
-  items: { id: string; label: string; share: number }[];
+  items: { id: string; label: string; share: number; text?: string }[];
   animate: boolean;
 }) {
   const top = Math.max(0.01, ...items.map((i) => i.share));
   return (
     <ol className="flex flex-col gap-3">
       {items.map((it, i) => (
-        <li key={it.id} className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3">
+        <li
+          key={it.id}
+          className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center sm:grid-cols-[minmax(0,9rem)_1fr_auto] gap-3"
+        >
           <span className="t-secondary truncate">{it.label}</span>
           <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-track">
             <span
@@ -459,7 +462,9 @@ export function RankBars({
               }}
             />
           </span>
-          <span className="t-meta w-10 text-right text-ink-muted">{percent.format(it.share)}</span>
+          <span className="t-meta min-w-10 text-right text-ink-muted">
+            {it.text ?? percent.format(it.share)}
+          </span>
         </li>
       ))}
     </ol>

@@ -1,28 +1,14 @@
 // The Advanced statistics filters, as a bar or a sheet on phones.
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import {
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { m } from "../../i18n.ts";
-import { watchMedia } from "../../platform/index.ts";
+import { type FilterChip, FilterRow, FilterSheet } from "../../ui/FilterRow.tsx";
+import { KindSwitch } from "../../ui/KindSwitch.tsx";
 import { PillSelect } from "../../ui/PillSelect.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
-import { Sheet } from "../../ui/Sheet.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
-import { activeCount, compareRange, type Filters, isChanged } from "./filters.ts";
-
-const phoneQuery = watchMedia("(max-width: 639px)");
-
-/** Whether the screen is a phone's width: the filters then move into a sheet. */
-export function usePhone() {
-  return useSyncExternalStore(phoneQuery.subscribe, phoneQuery.matches, () => false);
-}
+import { useMedia } from "../../ui/useMedia.ts";
+import { compareRange, type Filters } from "./filters.ts";
 
 /** The values the filters can offer, from the data. */
 export interface Facets {
@@ -34,7 +20,7 @@ export interface Facets {
 }
 
 const chip = (set: boolean) =>
-  `flex min-h-[var(--size-tap)] max-w-full flex-none cursor-pointer items-center gap-2 rounded-full border px-4 t-label outline-hidden hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${set ? "border-transparent bg-accent-soft text-ink" : "border-hairline text-ink"}`;
+  `flex min-h-[var(--size-tap)] max-w-full flex-none cursor-pointer items-center gap-2 rounded-full border px-3 xl:px-4 t-label outline-hidden hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${set ? "border-transparent bg-accent-soft text-ink" : "border-hairline text-ink"}`;
 
 const dateInput =
   "min-h-[var(--size-tap)] rounded-lg bg-field px-3 t-body text-ink outline-hidden focus-visible:outline-2 focus-visible:outline-accent";
@@ -209,7 +195,8 @@ function PeriodControl({
       width="w-[min(22rem,calc(100vw-2rem))]"
       trigger={
         <>
-          <span className="text-ink-muted">{m.stats_f_period()}</span>
+          {/* Below a desktop the row has no room for the word: the years say enough. */}
+          <span className="text-ink-muted max-xl:sr-only">{m.stats_f_period()}</span>
           <span className="max-w-[16rem] truncate" title={periodText(filters, today)}>
             {periodText(filters, today)}
           </span>
@@ -402,45 +389,77 @@ function Measure({ filters, onChange }: { filters: Filters; onChange: (f: Filter
         { value: "plays", label: m.stats_f_plays() },
       ]}
       joined
+      compact
     />
   );
 }
 
-/** Type, source, genre, network, language, watched with and rewatches. */
+function languageName(code: string) {
+  try {
+    return new Intl.DisplayNames(undefined, { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** What is on behind Filters, one chip each with the way to take it off. */
+function chipsOf(
+  filters: Filters,
+  facets: Facets,
+  genreName: (id: number) => string,
+  onChange: (f: Filters) => void,
+): FilterChip[] {
+  const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  const chip = (id: string, label: string, patch: Partial<Filters>) => ({
+    id,
+    label,
+    onRemove: () => set(patch),
+  });
+  return [
+    ...filters.sources.map((v) =>
+      chip(`src-${v}`, sourceLabel(v), { sources: filters.sources.filter((x) => x !== v) }),
+    ),
+    ...filters.genres.map((v) =>
+      chip(`genre-${v}`, genreName(v) || m.stats_f_genre(), {
+        genres: filters.genres.filter((x) => x !== v),
+      }),
+    ),
+    ...filters.networks.map((v) =>
+      chip(`net-${v}`, v, { networks: filters.networks.filter((x) => x !== v) }),
+    ),
+    ...(filters.language
+      ? [chip("language", languageName(filters.language), { language: "" })]
+      : []),
+    ...(filters.withId
+      ? [
+          chip(
+            "with",
+            `${m.stats_f_with()}: ${facets.friends.find((f) => f.id === filters.withId)?.name ?? "…"}`,
+            { withId: "" },
+          ),
+        ]
+      : []),
+    ...(filters.rewatches
+      ? []
+      : [chip("rewatches", m.stats_f_no_rewatches(), { rewatches: true })]),
+  ];
+}
+
+/** What sits behind Filters: source, genre, network, language, watched with and rewatches. */
 function Fields({
   filters,
   facets,
   genreName,
   onChange,
-  stacked,
 }: {
   filters: Filters;
   facets: Facets;
   genreName: (id: number) => string;
   onChange: (f: Filters) => void;
-  stacked: boolean;
 }) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
-  const names = new Intl.DisplayNames(undefined, { type: "language" });
-  const language = (code: string) => {
-    try {
-      return names.of(code) ?? code;
-    } catch {
-      return code;
-    }
-  };
   return (
     <>
-      <Segmented
-        label={m.stats_f_type()}
-        value={filters.type}
-        onChange={(type) => set({ type })}
-        options={[
-          { value: "all", label: m.stats_f_type_all() },
-          { value: "tv", label: m.kind_series() },
-          { value: "movie", label: m.kind_films() },
-        ]}
-      />
       <MultiFilter
         label={m.stats_f_source()}
         options={sourceOptions(facets.sources)}
@@ -465,7 +484,7 @@ function Fields({
         label={m.stats_f_language()}
         value={filters.language}
         onChange={(language) => set({ language })}
-        options={facets.languages.map((l) => ({ value: l, label: language(l) }))}
+        options={facets.languages.map((l) => ({ value: l, label: languageName(l) }))}
         all={m.stats_f_any()}
       />
       <SelectFilter
@@ -475,7 +494,7 @@ function Fields({
         options={facets.friends.map((f) => ({ value: f.id, label: f.name }))}
         all={m.stats_f_anyone()}
       />
-      <div className={`flex items-center gap-2 ${stacked ? "justify-between" : ""}`}>
+      <div className="flex w-full items-center justify-between gap-2">
         <span className="t-label">{m.stats_f_rewatches()}</span>
         <Toggle
           label={m.stats_f_rewatches()}
@@ -488,9 +507,8 @@ function Fields({
 }
 
 /**
- * The filter bar above the Advanced cards. On a desktop it is one wrapping row; on a phone the
- * period, comparison and measure stay in the row and the rest moves into one "Filters · n" sheet
- * with Clear and "Show n viewings".
+ * The filters above the Advanced cards: the period, the type and hours or plays stay in view, the
+ * rest is behind Filters, and what is on stands under the row. One row from 768 px, two on a phone.
  */
 export function FilterBar({
   filters,
@@ -500,7 +518,6 @@ export function FilterBar({
   viewings,
   genreName,
   onChange,
-  onClear,
   open,
   onOpenChange,
 }: {
@@ -508,84 +525,76 @@ export function FilterBar({
   facets: Facets;
   years: number[];
   today: string;
-  /** How many viewings the filters leave, for the sheet's button. */
-  viewings: number;
+  /** How many viewings the filters leave, for the sheet's button; unknown while loading. */
+  viewings: number | undefined;
   genreName: (id: number) => string;
   onChange: (f: Filters) => void;
-  onClear: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const phone = usePhone();
-  const n = activeCount(filters);
-  const clear = isChanged(filters) && (
-    <button
-      type="button"
-      onClick={onClear}
-      className="min-h-[var(--size-tap)] rounded-full px-2 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-    >
-      {m.stats_f_clear()}
-    </button>
+  const phone = !useMedia("(min-width: 768px)");
+  const chips = chipsOf(filters, facets, genreName, onChange);
+  // Clearing what is behind Filters leaves what is in view.
+  const clear = () =>
+    onChange({
+      ...filters,
+      sources: [],
+      genres: [],
+      networks: [],
+      language: "",
+      withId: "",
+      rewatches: true,
+    });
+  const type = (
+    <KindSwitch value={filters.type} onChange={(t) => onChange({ ...filters, type: t })} />
   );
-  if (phone) {
-    return (
-      // biome-ignore lint/a11y/useSemanticElements: a labelled row of controls, not a form group
-      <div
-        role="group"
-        aria-label={m.stats_f_filters()}
-        className="flex flex-wrap items-center gap-2"
-      >
-        <button
-          type="button"
-          onClick={() => onOpenChange(true)}
-          className={`${chip(n > 0)} bg-raised`}
-        >
-          <SlidersHorizontal size={16} aria-hidden="true" />
-          {n > 0 ? m.stats_f_filters_n({ count: n }) : m.stats_f_filters()}
-        </button>
-        <PeriodControl filters={filters} years={years} today={today} onChange={onChange} />
-        <Measure filters={filters} onChange={onChange} />
-        <Sheet isOpen={open} onOpenChange={onOpenChange} title={m.stats_f_filters()}>
-          <div className="flex flex-col items-start gap-4">
-            <Fields
-              filters={filters}
-              facets={facets}
-              genreName={genreName}
-              onChange={onChange}
-              stacked
-            />
-            <div className="flex w-full items-center justify-between gap-3 pt-2">
-              {clear || <span />}
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="min-h-[var(--size-tap)] rounded-full bg-accent px-5 t-label text-on-accent outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {m.stats_f_show({ viewings: m.count_viewings({ count: viewings }) })}
-              </button>
-            </div>
-          </div>
-        </Sheet>
-      </div>
-    );
-  }
+  const period = (
+    <PeriodControl filters={filters} years={years} today={today} onChange={onChange} />
+  );
+  const measure = <Measure filters={filters} onChange={onChange} />;
+  const shown =
+    viewings === undefined
+      ? ""
+      : m.stats_f_show({ viewings: m.count_viewings({ count: viewings }) });
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled row of controls, not a form group
-    <div
-      role="group"
-      aria-label={m.stats_f_filters()}
-      className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-card p-3"
-    >
-      <PeriodControl filters={filters} years={years} today={today} onChange={onChange} />
-      <Fields
-        filters={filters}
-        facets={facets}
-        genreName={genreName}
-        onChange={onChange}
-        stacked={false}
+    <div role="group" aria-label={m.stats_f_filters()}>
+      <FilterRow
+        start={
+          phone ? (
+            type
+          ) : (
+            <>
+              {period}
+              {type}
+              {measure}
+            </>
+          )
+        }
+        second={
+          phone ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {period}
+              {measure}
+            </div>
+          ) : null
+        }
+        chips={chips}
+        onFilters={() => onOpenChange(true)}
+        onClear={clear}
       />
-      <Measure filters={filters} onChange={onChange} />
-      {clear}
+      {open && (
+        <FilterSheet
+          onClose={() => onOpenChange(false)}
+          onClear={chips.length ? clear : undefined}
+          done={shown || m.stats_f_show_unknown()}
+          announce={shown}
+        >
+          <div className="flex flex-col items-start gap-4">
+            <Fields filters={filters} facets={facets} genreName={genreName} onChange={onChange} />
+          </div>
+        </FilterSheet>
+      )}
     </div>
   );
 }

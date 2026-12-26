@@ -163,7 +163,7 @@ export function Wizard({
           await api.PATCH("/instance/updates", { body: { enabled: true } });
         }
       } catch {
-        // Set again in Manage.
+        // Set again in Settings.
       }
       // A key TMDB refuses is not kept; say so once, then the next press goes on to the app.
       const key = draft.tmdbKey.trim();

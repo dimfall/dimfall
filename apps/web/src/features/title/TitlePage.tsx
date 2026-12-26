@@ -6,40 +6,27 @@ import {
   type Mark,
   progress as seriesProgress,
 } from "@dimfall/core";
-import { useMutation } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import {
-  Bookmark,
-  BookmarkCheck,
-  CalendarClock,
-  Check,
-  ChevronDown,
-  ExternalLink,
-  MoreHorizontal,
-  Star,
-} from "lucide-react";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bookmark, BookmarkCheck, CalendarClock, Check, ChevronDown } from "lucide-react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Button as AriaButton } from "react-aria-components";
+import { api, unwrap } from "../../app/api.ts";
 import { mutationKeys } from "../../app/query.ts";
 import { m } from "../../i18n.ts";
 import {
   dayToIso,
   episodeCode,
-  formatDate,
   minutesLabel,
   relativeDay,
   showStateLabel,
   todayIn,
 } from "../../lib.ts";
-import { prefersReducedMotion } from "../../platform/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Collapsible } from "../../ui/Collapsible.tsx";
 import { FadeImg } from "../../ui/FadeImg.tsx";
-import { MarkButton } from "../../ui/MarkButton.tsx";
 import { imageUrl, Poster } from "../../ui/Poster.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
-import { Spoiler } from "../../ui/Spoiler.tsx";
 import { Stars } from "../../ui/Stars.tsx";
 import {
   handedBackdrop,
@@ -48,11 +35,13 @@ import {
   SHARED_POSTER,
 } from "../../ui/sharedPoster.ts";
 import { useToast } from "../../ui/Toast.tsx";
+import { useMedia } from "../../ui/useMedia.ts";
 import { Comments } from "../comments/Comments.tsx";
 import { FriendReviews, WatchedTogether } from "../friends/FriendReviews.tsx";
 import { AddToList } from "../lists/AddToList.tsx";
 import { OpinionSheet } from "../opinions/OpinionSheet.tsx";
 import { FinishedMoment, type Moment } from "../tracking/FinishedMoment.tsx";
+import { keys } from "../tracking/keys.ts";
 import {
   filmStatusLabels,
   type Status,
@@ -67,27 +56,34 @@ import { type MarkRequest, useMark } from "../tracking/useMark.tsx";
 import { useOpinion } from "../tracking/useOpinion.ts";
 import { useStatusChange } from "../tracking/useStatus.ts";
 import { EpisodeSheet } from "./EpisodeSheet.tsx";
+import { openingSeason } from "./layout.ts";
 import { type Dating, type EarlierDating, MarkSheet, type Period } from "./MarkSheet.tsx";
+import { type Episode, SeasonBlock, SeasonRail } from "./Seasons.tsx";
 import { ServerStatus } from "./ServerStatus.tsx";
 import { Facts, Franchise, MoreLikeThis, Scores, Videos } from "./TitleExtras.tsx";
+import { About, Cast, WhereToWatch } from "./TitleSections.tsx";
+import { WatchedSheet } from "./WatchedSheet.tsx";
+import { Overview, SeasonTabs, WideFrame } from "./WideTitle.tsx";
 
-type Episode = TitleView["seasons"][number]["episodes"][number];
-
-const PROVIDER_TYPE = {
-  flatrate: () => m.provider_flatrate(),
-  free: () => m.provider_free(),
-  ads: () => m.provider_ads(),
-  rent: () => m.provider_rent(),
-  buy: () => m.provider_buy(),
-} as const;
+/** From a tablet up the page has two columns. */
+const WIDE = "(min-width: 768px)";
 
 /** The title page's poster, which the tapped card's poster grows into. */
-function HeroPoster({ path, title }: { path: string | null | undefined; title: string }) {
+function HeroPoster({
+  path,
+  title,
+  fill = false,
+}: {
+  path: string | null | undefined;
+  title: string;
+  /** Fills its column instead of the phone's size. */
+  fill?: boolean;
+}) {
   return (
     <div
       data-shared-poster
       style={{ viewTransitionName: SHARED_POSTER }}
-      className="w-[var(--size-poster-rail)] flex-none lg:w-52"
+      className={fill ? "w-full" : "w-[var(--size-poster-rail)] flex-none lg:w-52"}
     >
       <Poster path={path} title={title} size="grid" eager className="shadow-poster" />
     </div>
@@ -98,6 +94,36 @@ function HeroPoster({ path, title }: { path: string | null | undefined; title: s
 function Loading({ titleKey }: { titleKey: string }) {
   const poster = handedPoster(titleKey);
   const wide = imageUrl(handedBackdrop(titleKey), "w780");
+  const columns = useMedia(WIDE);
+  if (columns) {
+    return (
+      <div aria-label={m.title_loading()} role="status">
+        <WideFrame
+          backdrop={wide}
+          column={
+            <>
+              <div className="mx-auto w-[min(100%,30dvh)]">
+                {poster !== undefined ? (
+                  <HeroPoster path={poster} title="" fill />
+                ) : (
+                  <Skeleton className="w-full" style={{ aspectRatio: "2 / 3" }} />
+                )}
+              </div>
+              <Skeleton className="h-[var(--size-tap)] w-full rounded-full" />
+            </>
+          }
+          words={
+            <>
+              <Skeleton className="h-12 w-2/3" />
+              <Skeleton className="h-5 w-1/3" />
+            </>
+          }
+        >
+          <Skeleton className="h-24 w-full" />
+        </WideFrame>
+      </div>
+    );
+  }
   return (
     <div aria-label={m.title_loading()} role="status" className="flex flex-col gap-6">
       <div className="relative -mx-5 -mt-6 lg:mx-0 lg:mt-0">
@@ -216,6 +242,9 @@ function Loaded({
   const [sheet, setSheet] = useState<{ episode: Episode | null; season: number | null } | null>(
     null,
   );
+  // The watched episode whose check was pressed.
+  const [seen, setSeen] = useState<{ episode: Episode; season: number } | null>(null);
+  const client = useQueryClient();
   const today = useToday(timeZone);
 
   const episodes: CatalogEpisode[] = useMemo(
@@ -251,6 +280,10 @@ function Loaded({
   const includeSpecials = state?.includeSpecials ?? false;
   const viewingsOf = (e: Episode | null) =>
     e ? (state?.items[`episode:${e.id}`]?.count ?? 0) : (state?.items[view.key]?.count ?? 0);
+
+  const viewingDates = (e: Episode) =>
+    state?.items[`episode:${e.id}`]?.viewings ??
+    Array.from({ length: viewingsOf(e) }, () => ({ watchedAt: null, precision: "unknown" }));
 
   // "Now" is read when a button is pressed, not when the page last drew.
   const nowDating = (): Dating => ({ at: new Date().toISOString(), precision: "exact" });
@@ -332,6 +365,39 @@ function Loaded({
   const markFilm = (d: Dating, message: string, withIds?: string[]) =>
     request([{ episodeId: null, watchedAt: d.at, precision: d.precision }], message, withIds);
 
+  /** Aired before this episode and not watched yet. */
+  const earlierThan = (ep: Episode) => {
+    const ids = expandMark(
+      { kind: "upTo", episodeId: ep.id },
+      episodes,
+      watched,
+      todayIn(timeZone),
+      { includeSpecials },
+    );
+    return episodes.filter((e) => e.id !== ep.id && ids.includes(e.id));
+  };
+
+  /** This episode now (unless it was watched already) and the earlier ones by their air dates. */
+  const markUpTo = (ep: Episode) => {
+    setSheet(null);
+    const items: MarkRequest["items"] = catchUp(earlierThan(ep), { mode: "airDates" }).map((c) => ({
+      episodeId: c.episodeId,
+      watchedAt: c.watchedAt === null ? null : new Date(c.watchedAt).toISOString(),
+      precision: c.precision,
+    }));
+    if (!watched.has(ep.id)) {
+      const now = nowDating();
+      items.push({ episodeId: ep.id, watchedAt: now.at, precision: now.precision });
+    }
+    request(
+      items,
+      m.title_marked_up_to({
+        episodes: m.count_episodes({ count: items.length }),
+        code: episodeCode(byId.get(ep.id)?.season ?? 0, ep.number),
+      }),
+    );
+  };
+
   const confirm = (v: {
     date: Dating;
     earlier: boolean;
@@ -347,14 +413,7 @@ function Loaded({
     if (!ep) return;
     const code = episodeCode(byId.get(ep.id)?.season ?? 0, ep.number);
     if (v.earlier) {
-      const ids = expandMark(
-        { kind: "upTo", episodeId: ep.id },
-        episodes,
-        watched,
-        todayIn(timeZone),
-        { includeSpecials },
-      ).filter((id) => id !== ep.id);
-      const before = episodes.filter((e) => ids.includes(e.id));
+      const before = earlierThan(ep);
       const dated =
         v.earlierDating === "air"
           ? catchUp(before, { mode: "airDates" })
@@ -389,6 +448,7 @@ function Loaded({
   const removeViewings = (ep: Episode | null) => {
     const ids = state?.items[ep ? `episode:${ep.id}` : view.key]?.eventIds ?? [];
     setSheet(null);
+    setSeen(null);
     if (ids.length) {
       remove.mutate({ ids, titleKeys: [view.key] });
       toast.show({
@@ -396,6 +456,20 @@ function Loaded({
         actionLabel: m.undo(),
         onAction: () => restore.mutate({ ids, titleKeys: [view.key] }),
       });
+    }
+  };
+
+  const changeDate = async (ep: Episode, watchedAt: string) => {
+    const ids = state?.items[`episode:${ep.id}`]?.eventIds ?? [];
+    setSeen(null);
+    try {
+      unwrap(await api.PATCH("/events", { body: { ids, watchedAt, precision: "day" } }));
+      toast.show({ message: m.diary_changed({ viewings: m.count_viewings({ count: 1 }) }) });
+    } catch {
+      toast.show({ message: m.watched_sheet_change_failed() });
+    }
+    for (const k of [keys.titleState(view.key), keys.diary, keys.library, keys.upNext]) {
+      void client.invalidateQueries({ queryKey: k });
     }
   };
 
@@ -408,9 +482,6 @@ function Loaded({
   // Against what has aired, plus a premiere seen early: never "4 of 3".
   const progress = prog.reached ? prog.watched / prog.reached : 0;
   const statusLabels = isSeries ? seriesStatusLabels() : filmStatusLabels();
-  const providers = view.providers;
-  // TMDB's watch page for this title in my country: JustWatch's links to each service are there.
-  const watchPage = `https://www.themoviedb.org/${view.kind}/${view.key.split(":")[1]}/watch?locale=${country ?? ""}`;
   const network = view.extras?.networks?.find((n) => n.logoPath);
   // The next episode still to air, for the countdown under the progress.
   const upcoming = isSeries
@@ -422,6 +493,8 @@ function Loaded({
     : undefined;
   // A season picked on the poster rail: its block opens and comes into view.
   const [picked, setPicked] = useState<{ season: number; at: number } | null>(null);
+  const columns = useMedia(WIDE);
+  const [moreOpen, setMoreOpen] = useState(false);
   const backdrop = imageUrl(view.backdropPath, "w780");
   const manual = (state?.manualStatus ?? null) as Status | null;
   const current = (state?.status ?? null) as Status | null;
@@ -451,6 +524,466 @@ function Loaded({
         : m.title_status_removed(),
     );
   };
+
+  const markButton = (
+    <>
+      {isSeries ? (
+        next ? (
+          <Button
+            onPress={() =>
+              markEpisodes(
+                [next.id],
+                nowDating(),
+                m.title_marked_episode({ code: episodeCode(next.season, next.number) }),
+              )
+            }
+          >
+            {m.title_mark_next({ code: episodeCode(next.season, next.number) })}
+          </Button>
+        ) : null
+      ) : (
+        <Button
+          onPress={() =>
+            filmWatched
+              ? setSheet({ episode: null, season: null })
+              : markFilm(nowDating(), m.title_marked_film({ title: view.title }))
+          }
+        >
+          {filmWatched ? m.sheet_watch_again() : m.sheet_mark_watched()}
+        </Button>
+      )}
+    </>
+  );
+  const statusControl = (
+    <>
+      {current === null ? (
+        <Button variant="secondary" onPress={() => chooseStatus("want")}>
+          <Bookmark size={18} aria-hidden="true" />
+          {m.status_want()}
+        </Button>
+      ) : choices.length > 0 ? (
+        <Button
+          variant="secondary"
+          aria-label={m.title_status_menu({ status: statusLabels[current] ?? current })}
+          onPress={() => setStatusOpen(true)}
+        >
+          {current === "want" ? <BookmarkCheck size={18} aria-hidden="true" /> : null}
+          {statusLabels[current] ?? current}
+          <ChevronDown size={16} aria-hidden="true" />
+        </Button>
+      ) : (
+        <span className="inline-flex min-h-[var(--size-tap)] items-center justify-center gap-2 rounded-full bg-accent-soft px-5 t-label text-accent">
+          <Check size={18} aria-hidden="true" />
+          {statusLabels[current] ?? current}
+        </span>
+      )}
+    </>
+  );
+  const progressBlock = (row: boolean) => (
+    <>
+      {isSeries && prog.aired > 0 && (
+        <div className={row ? "flex items-center gap-3" : "flex flex-col gap-2"}>
+          <p className="t-secondary text-ink-muted">
+            {m.title_progress_count({ watched: prog.watched, aired: prog.reached })}
+          </p>
+          <div
+            className={`h-1 overflow-hidden rounded-full bg-track ${row ? "flex-1" : ""}`}
+            role="img"
+            aria-label={m.title_progress_percent({ percent: Math.round(progress * 100) })}
+          >
+            <div
+              className="h-full origin-left bg-accent transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]"
+              style={{ transform: `scaleX(${progress})`, width: "100%" }}
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const upcomingLine = (
+    <>
+      {upcoming?.airDate && (
+        <p className="t-secondary flex items-center gap-2">
+          <CalendarClock size={18} aria-hidden="true" className="flex-none text-accent" />
+          {m.title_next_airs({
+            code: episodeCode(upcoming.season, upcoming.number),
+            when: relativeDay(upcoming.airDate),
+          })}
+        </p>
+      )}
+    </>
+  );
+  const stateNotice = (
+    <>
+      {!stateReady && !stateFailed && (
+        <div role="status" aria-label={m.title_progress_loading()} className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-[var(--size-tap)] w-56 rounded-full" />
+        </div>
+      )}
+      {stateFailed && (
+        <p role="alert" className="t-secondary text-ink-muted">
+          {m.title_progress_failed()}
+        </p>
+      )}
+    </>
+  );
+  const opinionLine = (
+    <p className="flex w-full min-w-0 items-baseline gap-2 t-secondary text-ink-muted">
+      {state?.opinions?.[view.key]?.reaction && (
+        <>
+          <span aria-hidden="true" className="flex-none text-[1.25em] leading-none">
+            {EMOJI[state.opinions[view.key]?.reaction as keyof typeof EMOJI]}
+          </span>
+          <span className="sr-only">
+            {reactionName(state.opinions[view.key]?.reaction as keyof typeof EMOJI)}
+          </span>
+        </>
+      )}
+      {state?.opinions?.[view.key]?.review && (
+        <span className="line-clamp-2 italic">{state.opinions[view.key]?.review?.text}</span>
+      )}
+    </p>
+  );
+  const ratingSection = (
+    <>
+      {stateReady && (
+        <section aria-label={m.opinion_my_rating()} className="flex flex-wrap items-center gap-4">
+          <Stars
+            label={m.opinion_my_rating()}
+            value={mine(view.key)?.rating ?? null}
+            onChange={(rating) => setOpinionFields(view.key, view.key, { rating })}
+          />
+          <Button
+            variant="quiet"
+            onPress={() => setOpinion({ target: view.key, subject: view.title })}
+          >
+            {m.opinion_edit()}
+          </Button>
+          {/* What I said about it, at a glance: my reaction and the start of my review. */}
+          {(state?.opinions?.[view.key]?.reaction || state?.opinions?.[view.key]?.review) &&
+            opinionLine}
+        </section>
+      )}
+    </>
+  );
+  const addToList = (
+    <AddToList
+      titleKey={view.key}
+      title={view.title}
+      isOpen={listsOpen}
+      onOpenChange={setListsOpen}
+    />
+  );
+  const sheets = (
+    <>
+      <Sheet
+        isOpen={statusOpen}
+        onOpenChange={setStatusOpen}
+        title={current ? (statusLabels[current] ?? current) : m.title_my_status()}
+      >
+        <p className="t-secondary -mt-2 text-ink-muted">
+          {current === "want" ? m.title_status_want_hint() : m.title_status_auto_hint()}
+        </p>
+        <ul className="flex flex-col">
+          {choices.map((c) => (
+            <li key={c.label} className="border-b border-hairline last:border-b-0">
+              <AriaButton
+                onPress={() => chooseStatus(c.value)}
+                className="flex min-h-[var(--size-tap)] w-full items-center py-2 text-left t-body outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {c.label}
+              </AriaButton>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+
+      {opinion && (
+        <OpinionSheet
+          isOpen
+          onOpenChange={(o) => !o && setOpinion(null)}
+          titleKey={view.key as `tv:${number}`}
+          target={opinion.target}
+          subject={opinion.subject}
+        />
+      )}
+
+      {details && (
+        <EpisodeSheet
+          isOpen
+          onOpenChange={(o) => !o && setDetails(null)}
+          episode={details.episode}
+          titleKey={view.key}
+          code={episodeCode(details.season, details.episode.number)}
+          series={view.title}
+          gated={shield && !watched.has(details.episode.id)}
+          aired={Boolean(details.episode.airDate && details.episode.airDate <= today)}
+          viewings={viewingDates(details.episode)}
+          rating={mine(`episode:${details.episode.id}`)?.rating ?? null}
+          onRate={(rating) =>
+            setOpinionFields(`episode:${details.episode.id}`, view.key, { rating })
+          }
+          cast={view.cast}
+          character={mine(`episode:${details.episode.id}`)?.character ?? null}
+          onVote={(character) =>
+            setOpinionFields(`episode:${details.episode.id}`, view.key, { character })
+          }
+          onOpinion={() => {
+            const d = details;
+            setDetails(null);
+            setOpinion({
+              target: `episode:${d.episode.id}`,
+              subject: episodeCode(d.season, d.episode.number),
+            });
+          }}
+          onMark={() => {
+            const d = details;
+            markEpisodes(
+              [d.episode.id],
+              nowDating(),
+              m.title_marked_episode({ code: episodeCode(d.season, d.episode.number) }),
+            );
+          }}
+          onOptions={() => {
+            const d = details;
+            setDetails(null);
+            setSheet({ episode: d.episode, season: d.season });
+          }}
+        />
+      )}
+
+      {moment && <FinishedMoment key={moment.id} moment={moment} onDone={() => setMoment(null)} />}
+
+      {sheet && (
+        <MarkSheet
+          isOpen
+          titleKey={view.key}
+          onOpenChange={(o) => !o && setSheet(null)}
+          subject={
+            sheet.episode ? episodeCode(sheet.season ?? 0, sheet.episode.number) : view.title
+          }
+          airDate={sheet.episode?.airDate ?? (isSeries ? null : view.firstDate)}
+          timeZone={timeZone}
+          earlier={sheet.episode ? earlierThan(sheet.episode).length : 0}
+          onUpTo={() => sheet.episode && markUpTo(sheet.episode)}
+          viewings={viewingsOf(sheet.episode)}
+          onConfirm={confirm}
+          onRemove={() => removeViewings(sheet.episode)}
+        />
+      )}
+
+      {seen && (
+        <WatchedSheet
+          subject={episodeCode(seen.season, seen.episode.number)}
+          viewings={viewingDates(seen.episode)}
+          timeZone={timeZone}
+          onClose={() => setSeen(null)}
+          onRemove={() => removeViewings(seen.episode)}
+          onChangeDate={(iso) => void changeDate(seen.episode, iso)}
+          onAgain={() => {
+            setSeen(null);
+            setSheet(seen);
+          }}
+        />
+      )}
+    </>
+  );
+  const seasonHandlers = (season: number) => ({
+    onMarkEpisode: (e: Episode) =>
+      markEpisodes(
+        [e.id],
+        nowDating(),
+        m.title_marked_episode({ code: episodeCode(season, e.number) }),
+      ),
+    onOptions: (e: Episode) => setSheet({ episode: e, season }),
+    onSeen: (e: Episode) => setSeen({ episode: e, season }),
+    onDetails: (e: Episode) => setDetails({ episode: e, season }),
+  });
+
+  if (columns) {
+    // What the phone has as buttons of its own and is rarely needed goes in More.
+    const extras: { label: string; run: () => void }[] = [
+      { label: m.lists_add_button(), run: () => setListsOpen(true) },
+    ];
+    if (stateReady && !isSeries) {
+      extras.push({
+        label: m.title_mark_with_date(),
+        run: () => setSheet({ episode: null, season: null }),
+      });
+    } else if (stateReady && next) {
+      extras.push({
+        label: m.title_code_with_date({ code: episodeCode(next.season, next.number) }),
+        run: () => setSheet({ episode: next, season: next.season }),
+      });
+    }
+    if (stateReady) {
+      extras.push({
+        label: m.opinion_edit(),
+        run: () => setOpinion({ target: view.key, subject: view.title }),
+      });
+    }
+    const said = state?.opinions?.[view.key];
+    const rest = (
+      <>
+        <Franchise view={view} />
+        <About view={view} bare />
+        <Cast view={view} />
+        <WatchedTogether titleKey={view.key} />
+        {!isSeries && (
+          <Comments
+            titleKey={view.key}
+            target={view.key}
+            gated={shield && !filmWatched}
+            watched={filmWatched}
+          />
+        )}
+        <FriendReviews titleKey={view.key} />
+        <Videos view={view} />
+        <Facts view={view} />
+        <MoreLikeThis view={view} />
+      </>
+    );
+    return (
+      <article>
+        <WideFrame
+          backdrop={backdrop}
+          column={
+            <>
+              <div className="mx-auto w-[min(100%,30dvh)] flex-none">
+                <HeroPoster path={view.posterPath} title={view.title} fill />
+              </div>
+              <section
+                aria-label={m.title_progress()}
+                className="title-part flex flex-col gap-3"
+                style={{ "--i": 1 } as CSSProperties}
+              >
+                {stateNotice}
+                {stateReady && (
+                  <>
+                    {markButton}
+                    {statusControl}
+                  </>
+                )}
+                <Button variant="secondary" onPress={() => setMoreOpen(true)}>
+                  {m.title_more()}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </Button>
+              </section>
+              {stateReady && (
+                <section
+                  aria-label={m.opinion_my_rating()}
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                >
+                  <span aria-hidden="true" className="t-label">
+                    {m.title_your_rating()}
+                  </span>
+                  <Stars
+                    label={m.opinion_my_rating()}
+                    value={mine(view.key)?.rating ?? null}
+                    onChange={(rating) => setOpinionFields(view.key, view.key, { rating })}
+                  />
+                  {(said?.reaction || said?.review) && opinionLine}
+                </section>
+              )}
+            </>
+          }
+          words={
+            <>
+              <header
+                className="title-part flex flex-col gap-2"
+                style={{ "--i": 0 } as CSSProperties}
+              >
+                <h1 className="t-large-title xl:t-display-hero break-words">{view.title}</h1>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <p className="t-secondary flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-muted">
+                    {network?.logoPath && (
+                      <span className="inline-flex h-6 items-center rounded-md bg-ink px-1.5">
+                        <img
+                          src={`/api/images/w92${network.logoPath}`}
+                          alt={network.name}
+                          className="h-3.5 w-auto max-w-20 object-contain"
+                        />
+                      </span>
+                    )}
+                    {[
+                      view.year,
+                      isSeries
+                        ? m.count_seasons({
+                            count: view.seasons.filter((x) => x.number > 0).length,
+                          })
+                        : minutesLabel(view.runtime),
+                      showStateLabel(view.state),
+                      view.genres.map((g) => g.name).join(", "),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <Scores view={view} />
+                </div>
+              </header>
+              <div className="title-part flex flex-col gap-3" style={{ "--i": 1 } as CSSProperties}>
+                {view.overview && <Overview text={view.overview} />}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  {stateReady && upcomingLine}
+                  <section aria-label={m.title_where()} className="flex min-w-0 items-center gap-3">
+                    <h2 className="sr-only">{m.title_where()}</h2>
+                    <WhereToWatch view={view} country={country} oneLine />
+                  </section>
+                  <ServerStatus titleKey={view.key} />
+                </div>
+                {stateReady && progressBlock(true)}
+              </div>
+            </>
+          }
+        >
+          {isSeries && view.seasons.length > 0 ? (
+            <SeasonTabs
+              seasons={view.seasons}
+              opening={openingSeason(view.seasons, next?.season, upcoming?.season)}
+              ready={stateReady}
+              more={rest}
+              watched={watched}
+              today={today}
+              shield={shield}
+              canMark={stateReady}
+              seriesId={seriesId}
+              onMarkSeason={markSeason}
+              mine={mine}
+              onOpinion={(target, subject) => setOpinion({ target, subject })}
+              onMarkEpisode={(e) => seasonHandlers(byId.get(e.id)?.season ?? 0).onMarkEpisode(e)}
+              onOptions={(e) => seasonHandlers(byId.get(e.id)?.season ?? 0).onOptions(e)}
+              onSeen={(e) => seasonHandlers(byId.get(e.id)?.season ?? 0).onSeen(e)}
+              onDetails={(e) => seasonHandlers(byId.get(e.id)?.season ?? 0).onDetails(e)}
+            />
+          ) : (
+            <div className="title-part flex flex-col gap-8" style={{ "--i": 2 } as CSSProperties}>
+              {rest}
+            </div>
+          )}
+        </WideFrame>
+        <Sheet isOpen={moreOpen} onOpenChange={setMoreOpen} title={m.title_more()}>
+          <ul className="flex flex-col">
+            {extras.map((x) => (
+              <li key={x.label} className="border-b border-hairline last:border-b-0">
+                <AriaButton
+                  onPress={() => {
+                    setMoreOpen(false);
+                    x.run();
+                  }}
+                  className="flex min-h-[var(--size-tap)] w-full items-center py-2 text-left t-body outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {x.label}
+                </AriaButton>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+        {addToList}
+        {sheets}
+      </article>
+    );
+  }
 
   return (
     <article className="flex flex-col gap-8">
@@ -513,96 +1046,14 @@ function Loaded({
         className="title-part flex flex-col gap-4"
         style={{ "--i": 1 } as CSSProperties}
       >
-        {!stateReady && !stateFailed && (
-          <div
-            role="status"
-            aria-label={m.title_progress_loading()}
-            className="flex flex-col gap-3"
-          >
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-[var(--size-tap)] w-56 rounded-full" />
-          </div>
-        )}
-        {stateFailed && (
-          <p role="alert" className="t-secondary text-ink-muted">
-            {m.title_progress_failed()}
-          </p>
-        )}
+        {stateNotice}
         {stateReady && (
           <>
-            {isSeries && prog.aired > 0 && (
-              <div className="flex flex-col gap-2">
-                <p className="t-secondary text-ink-muted">
-                  {m.title_progress_count({ watched: prog.watched, aired: prog.reached })}
-                </p>
-                <div
-                  className="h-1 overflow-hidden rounded-full bg-track"
-                  role="img"
-                  aria-label={m.title_progress_percent({ percent: Math.round(progress * 100) })}
-                >
-                  <div
-                    className="h-full origin-left bg-accent transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]"
-                    style={{ transform: `scaleX(${progress})`, width: "100%" }}
-                  />
-                </div>
-              </div>
-            )}
-            {upcoming?.airDate && (
-              <p className="t-secondary flex items-center gap-2">
-                <CalendarClock size={18} aria-hidden="true" className="flex-none text-accent" />
-                {m.title_next_airs({
-                  code: episodeCode(upcoming.season, upcoming.number),
-                  when: relativeDay(upcoming.airDate),
-                })}
-              </p>
-            )}
+            {progressBlock(false)}
+            {upcomingLine}
             <div className="flex flex-wrap gap-3">
-              {isSeries ? (
-                next ? (
-                  <Button
-                    onPress={() =>
-                      markEpisodes(
-                        [next.id],
-                        nowDating(),
-                        m.title_marked_episode({ code: episodeCode(next.season, next.number) }),
-                      )
-                    }
-                  >
-                    {m.title_mark_next({ code: episodeCode(next.season, next.number) })}
-                  </Button>
-                ) : null
-              ) : (
-                <Button
-                  onPress={() =>
-                    filmWatched
-                      ? setSheet({ episode: null, season: null })
-                      : markFilm(nowDating(), m.title_marked_film({ title: view.title }))
-                  }
-                >
-                  {filmWatched ? m.sheet_watch_again() : m.sheet_mark_watched()}
-                </Button>
-              )}
-              {current === null ? (
-                <Button variant="secondary" onPress={() => chooseStatus("want")}>
-                  <Bookmark size={18} aria-hidden="true" />
-                  {m.status_want()}
-                </Button>
-              ) : choices.length > 0 ? (
-                <Button
-                  variant="secondary"
-                  aria-label={m.title_status_menu({ status: statusLabels[current] ?? current })}
-                  onPress={() => setStatusOpen(true)}
-                >
-                  {current === "want" ? <BookmarkCheck size={18} aria-hidden="true" /> : null}
-                  {statusLabels[current] ?? current}
-                  <ChevronDown size={16} aria-hidden="true" />
-                </Button>
-              ) : (
-                <span className="inline-flex min-h-[var(--size-tap)] items-center gap-2 rounded-full bg-accent-soft px-5 t-label text-accent">
-                  <Check size={18} aria-hidden="true" />
-                  {statusLabels[current] ?? current}
-                </span>
-              )}
+              {markButton}
+              {statusControl}
               <Button
                 variant="secondary"
                 onPress={() => setListsOpen(true)}
@@ -621,106 +1072,17 @@ function Loaded({
         <ServerStatus titleKey={view.key} />
       </section>
 
-      {stateReady && (
-        <section aria-label={m.opinion_my_rating()} className="flex flex-wrap items-center gap-4">
-          <Stars
-            label={m.opinion_my_rating()}
-            value={mine(view.key)?.rating ?? null}
-            onChange={(rating) => setOpinionFields(view.key, view.key, { rating })}
-          />
-          <Button
-            variant="quiet"
-            onPress={() => setOpinion({ target: view.key, subject: view.title })}
-          >
-            {m.opinion_edit()}
-          </Button>
-          {/* What I said about it, at a glance: my reaction and the start of my review. */}
-          {(state?.opinions?.[view.key]?.reaction || state?.opinions?.[view.key]?.review) && (
-            <p className="flex w-full min-w-0 items-baseline gap-2 t-secondary text-ink-muted">
-              {state?.opinions?.[view.key]?.reaction && (
-                <>
-                  <span aria-hidden="true" className="flex-none text-[1.25em] leading-none">
-                    {EMOJI[state.opinions[view.key]?.reaction as keyof typeof EMOJI]}
-                  </span>
-                  <span className="sr-only">
-                    {reactionName(state.opinions[view.key]?.reaction as keyof typeof EMOJI)}
-                  </span>
-                </>
-              )}
-              {state?.opinions?.[view.key]?.review && (
-                <span className="line-clamp-2 italic">
-                  {state.opinions[view.key]?.review?.text}
-                </span>
-              )}
-            </p>
-          )}
-        </section>
-      )}
+      {ratingSection}
 
       <div
         className="title-part grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_380px]"
         style={{ "--i": 2 } as CSSProperties}
       >
         <div className="flex min-w-0 flex-col gap-8 xl:col-start-2 xl:row-start-1 xl:self-start">
-          {view.overview && (
-            <section aria-label={m.title_about()} className="flex max-w-[68ch] flex-col gap-2">
-              <h2 className="t-section-title">{m.title_about()}</h2>
-              {view.tagline && <p className="t-secondary italic text-ink-muted">{view.tagline}</p>}
-              <p className="t-body">{view.overview}</p>
-              {view.genres.length > 0 && (
-                <ul aria-label={m.title_genres()} className="flex flex-wrap gap-x-2">
-                  {view.genres.map((g) => (
-                    <li key={g.id}>
-                      <Link
-                        to="/discover"
-                        search={{ genre: g.id, kind: view.kind }}
-                        className="group inline-flex min-h-[var(--size-tap)] items-center rounded-full outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        <span className="rounded-full bg-raised px-3 py-1.5 t-meta text-ink group-hover:bg-raised-2">
-                          {g.name}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
+          <About view={view} />
 
           <Collapsible title={m.title_where()}>
-            {!country ? (
-              <p className="t-secondary text-ink-muted">{m.title_choose_country()}</p>
-            ) : providers.length === 0 ? (
-              <p className="t-secondary text-ink-muted">{m.title_not_listed()}</p>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {providers.map((p) => (
-                  <li key={`${p.id}-${p.type}`}>
-                    <a
-                      href={watchPage}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex min-h-[var(--size-tap)] items-center gap-2 rounded-full bg-raised py-1 pl-1 pr-3 t-secondary outline-hidden transition-transform duration-[var(--duration-instant)] hover:bg-raised-2 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                      {p.logoPath ? (
-                        <img
-                          src={`/api/images/w92${p.logoPath}`}
-                          alt=""
-                          className="size-8 rounded-full"
-                        />
-                      ) : (
-                        <span className="size-8 rounded-full bg-raised-2" />
-                      )}
-                      {p.name}
-                      <span className="t-meta text-ink-muted">{PROVIDER_TYPE[p.type]()}</span>
-                      <ExternalLink size={14} aria-hidden="true" className="text-ink-muted" />
-                      <span className="sr-only">{m.opens_new_tab()}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="t-meta text-ink-muted">{m.title_justwatch()}</p>
+            <WhereToWatch view={view} country={country} />
           </Collapsible>
 
           <Videos view={view} />
@@ -749,17 +1111,11 @@ function Loaded({
                   today={today}
                   shield={shield}
                   canMark={stateReady}
-                  open={next?.season === s.number}
+                  ready={stateReady}
+                  // Before my state is there the first episode looks like the next one.
+                  open={(stateReady || stateFailed) && next?.season === s.number}
                   onMarkSeason={() => markSeason(s.number)}
-                  onMarkEpisode={(e) =>
-                    markEpisodes(
-                      [e.id],
-                      nowDating(),
-                      m.title_marked_episode({ code: episodeCode(s.number, e.number) }),
-                    )
-                  }
-                  onOptions={(e) => setSheet({ episode: e, season: s.number })}
-                  onDetails={(e) => setDetails({ episode: e, season: s.number })}
+                  {...seasonHandlers(s.number)}
                   mine={mine}
                   seriesId={seriesId}
                   onOpinion={(target, subject) => setOpinion({ target, subject })}
@@ -768,41 +1124,7 @@ function Loaded({
             </section>
           )}
 
-          {view.cast.length > 0 && (
-            <Collapsible title={m.title_cast()}>
-              <ul className="-mx-5 -mt-1 -mb-1 flex gap-4 overflow-x-auto px-5 pt-1 pb-3 lg:-mx-1 lg:px-1">
-                {view.cast.map((c) => (
-                  <li key={c.personId} className="w-24 flex-none lg:w-28">
-                    <Link
-                      to="/person/$id"
-                      params={{ id: String(c.personId) }}
-                      className="flex flex-col items-center gap-2 rounded-md text-center outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      {c.profilePath ? (
-                        <img
-                          src={`/api/images/w185${c.profilePath}`}
-                          alt=""
-                          className="size-24 rounded-full object-cover lg:size-28"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="flex size-24 items-center justify-center rounded-full bg-raised-2 t-section-title lg:size-28"
-                        >
-                          {c.name.charAt(0)}
-                        </span>
-                      )}
-                      <span className="t-meta line-clamp-2">{c.name}</span>
-                      {c.character && (
-                        <span className="t-micro line-clamp-2 text-ink-muted">{c.character}</span>
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Collapsible>
-          )}
+          <Cast view={view} />
 
           <WatchedTogether titleKey={view.key} />
 
@@ -819,414 +1141,11 @@ function Loaded({
 
           <MoreLikeThis view={view} />
 
-          <AddToList
-            titleKey={view.key}
-            title={view.title}
-            isOpen={listsOpen}
-            onOpenChange={setListsOpen}
-          />
+          {addToList}
         </div>
       </div>
 
-      <Sheet
-        isOpen={statusOpen}
-        onOpenChange={setStatusOpen}
-        title={current ? (statusLabels[current] ?? current) : m.title_my_status()}
-      >
-        <p className="t-secondary -mt-2 text-ink-muted">
-          {current === "want" ? m.title_status_want_hint() : m.title_status_auto_hint()}
-        </p>
-        <ul className="flex flex-col">
-          {choices.map((c) => (
-            <li key={c.label} className="border-b border-hairline last:border-b-0">
-              <AriaButton
-                onPress={() => chooseStatus(c.value)}
-                className="flex min-h-[var(--size-tap)] w-full items-center py-2 text-left t-body outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                {c.label}
-              </AriaButton>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
-
-      {opinion && (
-        <OpinionSheet
-          isOpen
-          onOpenChange={(o) => !o && setOpinion(null)}
-          titleKey={view.key as `tv:${number}`}
-          target={opinion.target}
-          subject={opinion.subject}
-        />
-      )}
-
-      {details && (
-        <EpisodeSheet
-          isOpen
-          onOpenChange={(o) => !o && setDetails(null)}
-          episode={details.episode}
-          titleKey={view.key}
-          code={episodeCode(details.season, details.episode.number)}
-          series={view.title}
-          gated={shield && !watched.has(details.episode.id)}
-          aired={Boolean(details.episode.airDate && details.episode.airDate <= today)}
-          viewings={
-            state?.items[`episode:${details.episode.id}`]?.viewings ??
-            Array.from(
-              { length: state?.items[`episode:${details.episode.id}`]?.count ?? 0 },
-              () => ({ watchedAt: null, precision: "unknown" }),
-            )
-          }
-          rating={mine(`episode:${details.episode.id}`)?.rating ?? null}
-          onRate={(rating) =>
-            setOpinionFields(`episode:${details.episode.id}`, view.key, { rating })
-          }
-          cast={view.cast}
-          character={mine(`episode:${details.episode.id}`)?.character ?? null}
-          onVote={(character) =>
-            setOpinionFields(`episode:${details.episode.id}`, view.key, { character })
-          }
-          onOpinion={() => {
-            const d = details;
-            setDetails(null);
-            setOpinion({
-              target: `episode:${d.episode.id}`,
-              subject: episodeCode(d.season, d.episode.number),
-            });
-          }}
-          onMark={() => {
-            const d = details;
-            markEpisodes(
-              [d.episode.id],
-              nowDating(),
-              m.title_marked_episode({ code: episodeCode(d.season, d.episode.number) }),
-            );
-          }}
-          onOptions={() => {
-            const d = details;
-            setDetails(null);
-            setSheet({ episode: d.episode, season: d.season });
-          }}
-        />
-      )}
-
-      {moment && <FinishedMoment key={moment.id} moment={moment} onDone={() => setMoment(null)} />}
-
-      {sheet && (
-        <MarkSheet
-          isOpen
-          onOpenChange={(o) => !o && setSheet(null)}
-          subject={
-            sheet.episode ? episodeCode(sheet.season ?? 0, sheet.episode.number) : view.title
-          }
-          airDate={sheet.episode?.airDate ?? (isSeries ? null : view.firstDate)}
-          timeZone={timeZone}
-          canMarkEarlier={isSeries && sheet.episode !== null}
-          viewings={viewingsOf(sheet.episode)}
-          onConfirm={confirm}
-          onRemove={() => removeViewings(sheet.episode)}
-        />
-      )}
+      {sheets}
     </article>
-  );
-}
-
-/** "★ 4.5 😮": what I said about a season or an episode, short. */
-function summary(o: { rating: number | null; reaction: string | null } | undefined): string {
-  if (!o) return "";
-  return [
-    o.rating === null ? "" : m.opinion_summary_rating({ value: o.rating }),
-    o.reaction ? (EMOJI[o.reaction as keyof typeof EMOJI] ?? "") : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-/** A progress ring for a season poster: the share watched, or a check once it is done. */
-function Ring({ progress }: { progress: number }) {
-  const r = 14;
-  const c = 2 * Math.PI * r;
-  if (progress >= 1) {
-    return (
-      <span className="flex size-9 items-center justify-center rounded-full bg-accent text-on-accent shadow-float">
-        <Check size={18} strokeWidth={2.75} aria-hidden="true" />
-      </span>
-    );
-  }
-  return (
-    <svg width={36} height={36} viewBox="0 0 36 36" aria-hidden="true" className="drop-shadow">
-      <circle cx={18} cy={18} r={17} className="fill-ground/80" />
-      <circle cx={18} cy={18} r={r} fill="none" strokeWidth={3} className="stroke-track" />
-      <circle
-        cx={18}
-        cy={18}
-        r={r}
-        fill="none"
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - progress)}
-        transform="rotate(-90 18 18)"
-        className="stroke-accent"
-      />
-    </svg>
-  );
-}
-
-/** The seasons as posters with a ring of progress each (Serializd, TV Time); a tap opens one. */
-function SeasonRail({
-  seasons,
-  watched,
-  onPick,
-}: {
-  seasons: TitleView["seasons"];
-  watched: Set<number>;
-  onPick: (season: number) => void;
-}) {
-  return (
-    <ul className="-mx-5 -mt-1 -mb-1 flex gap-3 overflow-x-auto px-5 pt-1 pb-3 lg:-mx-1 lg:px-1">
-      {/* Specials go last, as a footnote to the seasons. */}
-      {[...seasons.filter((s) => s.number > 0), ...seasons.filter((s) => s.number === 0)].map(
-        (s) => {
-          const seen = s.episodes.filter((e) => watched.has(e.id)).length;
-          const total = s.episodes.length;
-          return (
-            <li key={s.number} className="w-28 flex-none">
-              <AriaButton
-                onPress={() => onPick(s.number)}
-                aria-label={`${s.name}, ${m.season_watched_count({ seen, total })}`}
-                className="flex w-full flex-col gap-2 rounded-md text-left outline-hidden transition-transform duration-[var(--duration-instant)] pressed:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <span className="relative block">
-                  <Poster path={s.posterPath} title="" size="grid" />
-                  {seen > 0 && (
-                    <span className="absolute right-1.5 bottom-1.5">
-                      <Ring progress={seen / total} />
-                    </span>
-                  )}
-                </span>
-                <span className="flex flex-col">
-                  <span className="t-row-title line-clamp-1">{s.name}</span>
-                  <span className="t-meta text-ink-muted">{`${seen}/${total}`}</span>
-                </span>
-              </AriaButton>
-            </li>
-          );
-        },
-      )}
-    </ul>
-  );
-}
-
-function SeasonBlock({
-  request,
-  season,
-  watched,
-  today,
-  shield,
-  canMark,
-  open: current,
-  onMarkSeason,
-  onMarkEpisode,
-  onOptions,
-  onDetails,
-  mine,
-  seriesId,
-  onOpinion,
-}: {
-  /** When the season was picked on the rail (0 for never): it opens and scrolls into view. */
-  request: number;
-  season: TitleView["seasons"][number];
-  watched: Set<number>;
-  today: string;
-  shield: boolean;
-  canMark: boolean;
-  /** This is the season the person is in: open it when the state arrives. */
-  open: boolean;
-  onMarkSeason: () => void;
-  onMarkEpisode: (e: Episode) => void;
-  onOptions: (e: Episode) => void;
-  /** Opens the episode in full (its sheet). */
-  onDetails: (e: Episode) => void;
-  /** My opinion on a target, from the title state. */
-  mine: (target: string) => { rating: number | null; reaction: string | null } | undefined;
-  seriesId: string;
-  onOpinion: (target: string, subject: string) => void;
-}) {
-  const [open, setOpen] = useState(current);
-  // The watch state can arrive after the first draw: open it then, until the person decides. Never
-  // close it by itself: marking its last episode would fold it away under the finger.
-  const [touched, setTouched] = useState(false);
-  useEffect(() => {
-    if (!touched && current) setOpen(true);
-  }, [current, touched]);
-  const block = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!request) return;
-    setTouched(true);
-    setOpen(true);
-    block.current?.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-      block: "start",
-    });
-  }, [request]);
-  // Episodes whose summary is unfolded.
-  const [unfolded, setUnfolded] = useState<Set<number>>(new Set());
-  const aired = season.episodes.filter((e) => e.airDate && e.airDate <= today);
-  const seen = season.episodes.filter((e) => watched.has(e.id)).length;
-  const id = `season-${season.number}`;
-
-  return (
-    <div ref={block} className="scroll-mt-24 border-b border-hairline last:border-b-0">
-      <div className="flex min-h-[var(--size-tap)] flex-wrap items-center gap-x-2">
-        <AriaButton
-          aria-expanded={open}
-          aria-controls={id}
-          onPress={() => {
-            setTouched(true);
-            setOpen((o) => !o);
-          }}
-          className="flex min-h-[var(--size-tap)] flex-1 items-center gap-3 py-2 text-left outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <ChevronDown
-            size={20}
-            aria-hidden="true"
-            className={`flex-none transition-transform duration-[var(--duration-fast)] ${open ? "" : "-rotate-90"}`}
-          />
-          <span className="flex flex-col">
-            <span className="t-row-title">{season.name}</span>
-            <span className="t-meta text-ink-muted">
-              {m.season_watched_count({ seen, total: season.episodes.length })}
-            </span>
-          </span>
-        </AriaButton>
-        <Button
-          variant="quiet"
-          onPress={() => onOpinion(`season:${seriesId}:${season.number}`, season.name)}
-          aria-label={m.season_rate_label({ season: season.name })}
-        >
-          {summary(mine(`season:${seriesId}:${season.number}`)) || m.opinion_rate()}
-        </Button>
-        {canMark && aired.length > seen && (
-          <Button
-            variant="quiet"
-            onPress={onMarkSeason}
-            aria-label={m.season_mark_label({ season: season.name })}
-          >
-            {m.season_mark()}
-          </Button>
-        )}
-      </div>
-      {open && (
-        <ul id={id} className="open-in flex flex-col pb-2">
-          {season.episodes.map((e) => {
-            const done = watched.has(e.id);
-            const gated = shield && !done;
-            const notAired = !e.airDate || e.airDate > today;
-            const still = imageUrl(e.stillPath, "w185");
-            const code = episodeCode(season.number, e.number);
-            return (
-              <li
-                key={e.id}
-                className="flex items-start gap-3 rounded-lg py-2 hover:bg-hover lg:px-2"
-              >
-                <AriaButton
-                  onPress={() => onDetails(e)}
-                  aria-label={m.episode_details({
-                    short: m.episode_short({ number: e.number }),
-                    code,
-                  })}
-                  className="t-episode-code-sm flex min-h-[var(--size-tap)] w-10 flex-none items-center rounded-md text-ink-muted underline decoration-hairline underline-offset-4 outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  {m.episode_short({ number: e.number })}
-                </AriaButton>
-                {still && (
-                  <Spoiler
-                    gated={gated}
-                    label={m.episode_reveal_picture({ code })}
-                    className="hidden sm:block"
-                  >
-                    <img
-                      src={still}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-video w-24 flex-none rounded-md object-cover"
-                    />
-                  </Spoiler>
-                )}
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <Spoiler gated={gated} label={m.episode_reveal_title({ code })}>
-                    <span className="t-row-title line-clamp-2">{e.name}</span>
-                  </Spoiler>
-                  <span className="t-meta text-ink-muted">
-                    {[
-                      notAired
-                        ? e.airDate
-                          ? m.episode_airs({ date: formatDate(e.airDate) })
-                          : m.episode_not_announced()
-                        : formatDate(e.airDate),
-                      minutesLabel(e.runtime),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  {e.overview &&
-                    (gated ? (
-                      <Spoiler gated label={m.episode_reveal_overview({ code })}>
-                        <span className="t-secondary line-clamp-2 text-ink-muted">
-                          {e.overview}
-                        </span>
-                      </Spoiler>
-                    ) : (
-                      <AriaButton
-                        aria-expanded={unfolded.has(e.id)}
-                        onPress={() =>
-                          setUnfolded((cur) => {
-                            const n = new Set(cur);
-                            if (!n.delete(e.id)) n.add(e.id);
-                            return n;
-                          })
-                        }
-                        className={`t-secondary text-left text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${unfolded.has(e.id) ? "" : "line-clamp-2"}`}
-                      >
-                        {e.overview}
-                      </AriaButton>
-                    ))}
-                </div>
-                {done && (
-                  // On a phone a star stands in for the word, so the title keeps its room.
-                  <AriaButton
-                    onPress={() => onOpinion(`episode:${e.id}`, code)}
-                    aria-label={m.episode_opinion_label({ code })}
-                    className="flex min-h-[var(--size-tap)] min-w-[var(--size-tap)] flex-none items-center justify-center gap-1 rounded-full px-2 t-label text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    {summary(mine(`episode:${e.id}`)) || (
-                      <>
-                        <Star size={18} aria-hidden="true" className="sm:hidden" />
-                        <span className="hidden sm:inline">{m.opinion_rate()}</span>
-                      </>
-                    )}
-                  </AriaButton>
-                )}
-                <AriaButton
-                  aria-label={m.episode_more_options({ code })}
-                  onPress={() => onOptions(e)}
-                  className="flex size-[var(--size-tap)] flex-none items-center justify-center rounded-full text-ink-muted outline-hidden hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <MoreHorizontal size={20} aria-hidden="true" />
-                </AriaButton>
-                <MarkButton
-                  size="md"
-                  done={done}
-                  isDisabled={!canMark || (notAired && !done)}
-                  label={done ? m.episode_watched_open({ code }) : m.episode_mark_label({ code })}
-                  onPress={() => (done ? onOptions(e) : onMarkEpisode(e))}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
   );
 }

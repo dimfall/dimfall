@@ -134,20 +134,6 @@ export function toSearch(f: Filters): Record<string, string> {
 /** Whether the URL carries any filter at all. */
 export const hasFilterParams = (s: RawSearch) => FILTER_KEYS.some((k) => s[k] !== undefined);
 
-/** How many filters narrow the numbers (the count on the phone's Filters button). The period,
- * comparison and measure have their own controls and are not counted. */
-export function activeCount(f: Filters): number {
-  return (
-    (f.type !== "all" ? 1 : 0) +
-    (f.sources.length ? 1 : 0) +
-    (f.genres.length ? 1 : 0) +
-    (f.networks.length ? 1 : 0) +
-    (f.language ? 1 : 0) +
-    (f.withId ? 1 : 0) +
-    (f.rewatches ? 0 : 1)
-  );
-}
-
 /** Whether anything differs from a fresh Advanced view (shows Clear). */
 export const isChanged = (f: Filters) => Object.keys(toSearch(f)).length > 0;
 

@@ -2,7 +2,7 @@
 title: Profile and settings
 description: Your profile, favourites and photo, following people, switching accounts, and the settings most people use.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 ## Your profile
@@ -49,21 +49,25 @@ already signed in; it is not a second password.
 
 ## Settings
 
-**Settings** has a menu to jump between sections:
+**Settings** is one list in groups, and each row says how it stands now. On a phone or tablet a row
+opens its own page; on a wide screen the list stays beside it. **Find a setting** looks for a word such
+as *PIN* or *Sonarr*. Switches and menus save at once, with **Undo**. Text is saved with its own
+button, and the app asks before it drops something you typed.
 
-| Section | What is there |
+| Page | What is there |
 | --- | --- |
 | **Account** | Your password, **Passkeys** (sign in with the device's own lock), **Sign-in methods** ([Jellyfin or OIDC](/first-steps/sign-in-with-jellyfin-or-oidc/), on your own server), **Switch account**, **Sign out**, the PIN, **Your data**, **Delete account** |
 | **Viewing and region** | **Spoiler shield**, **Ask how it was**, **Reduce motion**, **Country**, **Time zone**, **Mark a series as stopped**, **My streaming services** |
 | **Friends** | **Share what I watch with friends** (off by default), who can find you by e-mail on a public instance, people you blocked in comments, and a link to your friends |
 | **Notifications** | When and where, push on your devices, other channels ([notifications](/integrations/notifications/)) |
 | **Calendar link** | [The private iCal link](/using/calendar/#your-own-calendar-app) |
-| **Import** | **Bring your history from another app** ([importing](/importing/overview/)), and linking your own Plex account |
-| **Requests** | Your requests through Seerr; only when Seerr is connected |
-| **Manage** | For admins; [first steps](/first-steps/setup-wizard/) |
-| **About** | About Dimfall and the ways to support it |
+| **Import** | **Bring your history from another app** ([importing](/importing/overview/)) |
+| **My media servers** | Your own account on a connected [Jellyfin, Emby](/integrations/jellyfin-emby/) or [Plex](/integrations/plex/) server: link it, mark there too, import again |
+| **My requests** | Your requests through Seerr; only when Seerr is connected |
+| **This server** | For admins: accounts, media servers, updates, backups and more ([what is there](/first-steps/setup-wizard/#what-an-admin-finds-in-settings)) |
+| **About and support** | About Dimfall and the ways to support it |
 
-Notes on the Viewing section:
+Notes on Viewing and region:
 
 - **Spoiler shield** blurs the stills, plots and titles of episodes you have not watched until you
   tap them. **Ask how it was** and **Reduce motion** are kept on the device you set them on;

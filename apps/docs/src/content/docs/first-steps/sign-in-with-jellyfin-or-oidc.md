@@ -11,7 +11,7 @@ Besides a password and a passkey, your server can offer two more ways to sign in
 - **OIDC** (OpenID Connect): people sign in at an identity provider you already run, such as
   Authentik, Authelia, Keycloak or Pocket ID, or at Google.
 
-Both are set up by an admin in **Settings → Manage → Sign-in**. They exist only on your own server,
+Both are set up by an admin in **Settings → Ways to sign in**. They exist only on your own server,
 not on a public instance.
 
 ## Who can get in
@@ -28,10 +28,10 @@ account, so keep Google on **Only invited people**.
 
 ## Sign in with Jellyfin
 
-You need a Jellyfin server connected under **Manage → Media servers**
+You need a Jellyfin server connected under **Settings → Media servers**
 ([Jellyfin and Emby](/integrations/jellyfin-emby/)). Emby and Plex cannot be used for signing in.
 
-1. Open **Manage → Sign-in**, switch on **Sign in with Jellyfin** and pick the server.
+1. Open **Settings → Ways to sign in**, switch on **Sign in with Jellyfin** and pick the server.
 2. Choose who can get in (above).
 
 The sign-in page now shows **Sign in with Jellyfin**. The username and password go to your Jellyfin
@@ -40,13 +40,13 @@ to that server for tracking, so their history comes in.
 
 ## Add an OIDC provider
 
-OIDC is marked **Beta** in Manage: it is tested against a stand-in provider, not yet
+OIDC is marked **Beta** in Settings: it is tested against a stand-in provider, not yet
 against a real one. Keep a password or passkey on your admin account.
 
-OIDC needs the public address of your server (set in the wizard, or under **Manage → Server**),
+OIDC needs the public address of your server (set in the wizard, or under **Settings → Address and proxies**),
 because the provider sends people back to it.
 
-1. Open **Manage → Sign-in** and choose **Add a provider**.
+1. Open **Settings → Ways to sign in** and choose **Add a provider**.
 2. Give it a name (shown on the button, such as "Authentik") and a short ID (such as `authentik`).
    The ID is part of the Redirect URI and cannot be changed later.
 3. Copy the **Redirect URI** shown there. It looks like
@@ -90,9 +90,9 @@ The last way to sign in cannot be unlinked: add a password or a passkey first.
 ## Removing a provider
 
 Switching a provider off hides its button and keeps the links, so switching it on again restores
-them. Deleting a provider also removes every link to it. Manage tells you first how many people
+them. Deleting a provider also removes every link to it. The app tells you first how many people
 have no other way to sign in; give them a password with **Make reset link** under
-**Manage → Accounts**.
+**Settings → Accounts and invitations**.
 
 ## When it does not work
 
@@ -102,4 +102,4 @@ have no other way to sign in; give them a password with **Make reset link** unde
 | An account with this e-mail exists | Sign in another way and link the provider in Account, or verify the address at the provider |
 | The sign-in did not finish, or the sign-in provider could not be reached | The Redirect URI at the provider must match exactly; check the client secret; the server's clock must be right |
 | No account here is linked to this Jellyfin user yet | Link Jellyfin in Account, or send an invitation |
-| That Jellyfin user already belongs to another account here (in Account) | The person has a second account made by signing in with Jellyfin. If it holds nothing they want, delete it in **Manage → Users** and link Jellyfin again |
+| That Jellyfin user already belongs to another account here (in Account) | The person has a second account made by signing in with Jellyfin. If it holds nothing they want, delete it in **Settings → Users** and link Jellyfin again |

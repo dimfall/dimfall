@@ -17,7 +17,7 @@ tv.example.com {
 }
 ```
 
-In Dimfall (wizard, or **Settings → Manage → Server**):
+In Dimfall (wizard, or **Settings → Address and proxies**):
 
 - Public address: `https://tv.example.com`
 - Trusted proxies: `127.0.0.1` when Dimfall runs outside Docker (Proxmox); with Dimfall in Docker,

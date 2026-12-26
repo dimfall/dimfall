@@ -11,7 +11,7 @@ title is on the server or downloading; Dimfall only reads from them.
 
 ## Connect (admin)
 
-In **Settings → Manage → Seerr, Sonarr and Radarr**, enter for each one its address on your
+In **Settings → Seerr, Sonarr and Radarr**, enter for each one its address on your
 network and its API key (**Settings → General** in Seerr, Sonarr or Radarr), then **Connect**.
 
 ## Who requests as whom
@@ -33,11 +33,13 @@ whether a request needs approval and whether they may report problems.
 | Where | What |
 | --- | --- |
 | A title page | **Request** (a film) or **Request seasons** (a series: pick the missing seasons; seasons on the server or already asked for are greyed with the reason). For something on the server, **Report a problem**: what is wrong, a message, and for a series the season and episode |
+| Adding a title from its poster | **Request** beside **Undo**, when the title is not on the server or asked for yet |
+| Up Next | **Request season 3** when the season of the next episode is not on your server |
 | Posters and title pages | A label when a title is on the server or downloading, from Sonarr and Radarr |
-| **Settings → Requests** | Their own requests, also those made in Seerr itself, each with its state |
+| **Discover → Requests** | Their own requests, also those made in Seerr itself, each with its state. **Requested** on a title page opens it |
 | Notifications | When a request is available on the server |
 
-Admins also get a list of requests waiting for approval in **Manage → Seerr, Sonarr and Radarr**, with **Approve** and
-**Decline**.
+Admins also see the requests waiting for approval at the top of **Discover → Requests**, with their
+number on the tab, and **Approve** and **Decline**.
 
 Seerr is the successor of Overseerr and Jellyseerr.

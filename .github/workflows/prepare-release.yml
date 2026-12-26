@@ -58,7 +58,7 @@ jobs:
 
       - name: Draft the release
         run: |
-          args=(--draft --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md")
+          args=(--draft --target "$GITHUB_SHA" --title "Dimfall $VERSION" --notes-file "$RUNNER_TEMP/notes.md")
           if [[ "$VERSION" == *-beta.* ]]; then args+=(--prerelease); fi
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" "${args[@]}"
           {

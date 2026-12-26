@@ -2,6 +2,7 @@
 import { PRODUCT_NAME } from "@dimfall/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../app/api.ts";
 import { m } from "../../i18n.ts";
@@ -59,7 +60,22 @@ const sentence = (n: Item) => {
         : m.notif_moderated_hide({ title, reason });
   }
   if (n.kind === "list_shared") return m.notif_list_shared({ name, list: n.list?.name ?? "" });
-  if (n.kind === "on_server") return m.notif_on_server();
+  if (n.kind === "on_server") {
+    return n.fromWatchlist ? m.notif_from_watchlist() : m.notif_on_server();
+  }
+  if (n.kind === "on_server_many" && n.server) {
+    const [first = "", second = ""] = n.server.titles;
+    const more = n.server.films + n.server.series - n.server.titles.length;
+    return more > 0
+      ? m.notif_many_more({ first, second, count: more })
+      : m.notif_many_two({ first, second });
+  }
+  if (n.kind === "server_week" && n.server) {
+    const { films, series } = n.server;
+    const first = n.server.titles[0] ?? "";
+    if (films && series) return m.notif_week_both({ films, series, first });
+    return films ? m.notif_week_films({ films, first }) : m.notif_week_series({ series, first });
+  }
   if (n.kind === "person_new") return m.notif_person_new({ name: n.person?.name ?? "" });
   if (n.kind === "update_available")
     return m.notif_update_available({ product: PRODUCT_NAME, version: n.update?.version ?? "" });
@@ -69,6 +85,18 @@ const sentence = (n: Item) => {
   if (n.kind === "returning") return m.notif_returning({ code });
   return m.notif_new_episode({ code });
 };
+
+/** What the row is about: a title, or several of them on my server. */
+const heading = (n: Item) => {
+  if (n.kind === "on_server_many" && n.server) {
+    return m.notif_many_title({ count: n.server.films + n.server.series });
+  }
+  return n.kind === "server_week" ? m.notif_week_title() : n.title;
+};
+const goesTo = (n: Item, titleKey: string) =>
+  n.kind === "on_server_many" || n.kind === "server_week"
+    ? ({ to: "/discover", search: { tab: "server" } } as const)
+    : ({ to: "/title/$key", params: { key: titleKey } } as const);
 
 /** The list in three parts: today, the last seven days, and earlier (only those with items). */
 function when(items: Item[]) {
@@ -181,8 +209,8 @@ function SocialItem({ n, onDone }: { n: Item; onDone: () => void }) {
         )}
         {n.kind === "update_available" && (
           <Link
-            to="/manage"
-            hash="updates"
+            to="/settings/$page"
+            params={{ page: "updates" }}
             className="t-label text-accent outline-hidden focus-visible:underline"
           >
             {m.notif_open_updates()}
@@ -290,24 +318,41 @@ export function NotificationList({ onOpen }: { onOpen?: () => void }) {
                 ) : (
                   <div className="-mx-2 flex items-center gap-2 rounded-lg px-2 hover:bg-hover">
                     <Link
-                      to="/title/$key"
-                      params={{ key: n.titleKey }}
+                      {...goesTo(n, n.titleKey)}
                       onClick={() => {
                         if (!n.readAt) void read({ ids: [n.id] });
                         onOpen?.();
                       }}
                       className="flex min-w-0 flex-1 items-center gap-4 rounded-lg py-2 outline-hidden focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      <Poster path={n.posterPath} title="" size="row" />
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="t-row-title line-clamp-2">{n.title}</span>
+                      <span className={n.watched ? "opacity-60" : undefined}>
+                        <Poster path={n.posterPath} title="" size="row" />
+                      </span>
+                      <span
+                        className={`flex min-w-0 flex-1 flex-col gap-1 ${n.watched ? "text-ink-muted" : ""}`}
+                      >
+                        <span className="t-row-title line-clamp-2">{heading(n)}</span>
                         <span className="t-secondary">{sentence(n)}</span>
-                        <span className="t-meta text-ink-muted">{agoLabel(n.createdAt)}</span>
+                        <span className="t-meta text-ink-muted">
+                          {n.watched
+                            ? `${m.status_watched()} · ${agoLabel(n.createdAt)}`
+                            : agoLabel(n.createdAt)}
+                        </span>
                       </span>
                       <Unread show={!n.readAt} />
                     </Link>
+                    {/* Watched already, here or anywhere else: said, not offered a second time. */}
+                    {n.watched && !marked.has(n.id) && (
+                      <span
+                        aria-hidden="true"
+                        className="flex size-[var(--size-tap)] flex-none items-center justify-center rounded-full bg-accent text-on-accent"
+                      >
+                        <Check size={22} strokeWidth={2.5} />
+                      </span>
+                    )}
                     {/* A new episode can be marked right here, as from Up Next. */}
-                    {n.episodeId !== null &&
+                    {(!n.watched || marked.has(n.id)) &&
+                      n.episodeId !== null &&
                       (n.kind === "new_episode" || n.kind === "returning") && (
                         <MarkButton
                           size="md"

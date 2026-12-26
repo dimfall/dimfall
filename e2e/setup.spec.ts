@@ -16,11 +16,17 @@ const settled = (page: Page) =>
     ),
   );
 
+/** Axe measures once the entrance has finished: half-faded text reads as low contrast. */
+async function axe(page: Page) {
+  await settled(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
 test("a fresh instance walks through the wizard and ends signed in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/setup$/);
   await expect(page.getByRole("heading", { name: /welcome to dimfall/i })).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await axe(page);
 
   // A wrong code is refused.
   await page.getByRole("textbox", { name: "Setup code" }).fill("AAAA-AAAA-AAAA");
@@ -30,7 +36,7 @@ test("a fresh instance walks through the wizard and ends signed in", async ({ pa
   await page.getByRole("textbox", { name: "Setup code" }).fill(code());
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: /create the admin account/i })).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await axe(page);
 
   await page.getByLabel("Name", { exact: true }).fill("Rowan");
   await page.getByLabel("Username").fill("rowan");
@@ -48,18 +54,15 @@ test("a fresh instance walks through the wizard and ends signed in", async ({ pa
 
   // A new account starts with picking what you watch; it can be skipped.
   await expect(page.getByRole("heading", { name: "What do you watch?" })).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await axe(page);
   await page.getByRole("button", { name: "Skip for now" }).first().click();
 
-  // Then where I watch and notifications, each skippable too. Axe measures once the step's
-  // entrance has finished (a half-faded button reads as low contrast).
+  // Then where I watch and notifications, each skippable too.
   await expect(page.getByRole("heading", { name: "Where do you watch?" })).toBeVisible();
-  await settled(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await axe(page);
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "Hear when it airs" })).toBeVisible();
-  await settled(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await axe(page);
   await page.getByRole("button", { name: "Skip for now" }).click();
 
   await expect(page.getByRole("heading", { name: "Up Next" })).toBeVisible();
@@ -70,7 +73,7 @@ test("a fresh instance walks through the wizard and ends signed in", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Rowan" })).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).first().click();
   await expect(page.getByText(/signed in as rowan/i)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await axe(page);
 
   // The wizard never comes back; signed out, the sign-in page is shown.
   await page.goto("/setup");

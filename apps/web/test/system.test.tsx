@@ -5,6 +5,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Backups, durationLabel, SystemHealth, sizeLabel } from "../src/features/admin/System.tsx";
+import { ToastProvider } from "../src/ui/Toast.tsx";
 
 const HEALTH = {
   version: "1.2.3",
@@ -105,7 +106,11 @@ afterAll(() => server.close());
 
 function renderIt(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <ToastProvider>{ui}</ToastProvider>
+    </QueryClientProvider>,
+  );
 }
 
 describe("formatting", () => {
@@ -239,8 +244,7 @@ describe("backups", () => {
   test("changing how many daily backups to keep sends only that", async () => {
     const user = userEvent.setup();
     renderIt(<Backups />);
-    await user.click(await screen.findByRole("button", { name: /Daily backups/ }));
-    await user.click(await screen.findByRole("option", { name: "14" }));
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Daily backups" }), "14");
     await waitFor(() => expect(calls).toContainEqual({ path: "patch", body: { nightly: 14 } }));
   });
 });

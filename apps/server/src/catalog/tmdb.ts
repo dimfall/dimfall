@@ -20,6 +20,13 @@ export class TmdbError extends Error {
 /** TMDB refused the credential: the instance keeps serving its cache and asks for an own key. */
 export class TmdbAuthError extends TmdbError {}
 
+/** Whether a failure says nothing about the title: TMDB away, refusing, or too busy. */
+export function isTmdbOutage(e: unknown): boolean {
+  if (e instanceof TmdbError) return e.status !== 404;
+  const name = (e as Error | undefined)?.name;
+  return e instanceof TypeError || name === "TimeoutError" || name === "AbortError";
+}
+
 /** What the client needs: a credential and optional overrides for tests. */
 export interface TmdbOptions {
   /** The current credential (ADR 0005 order is resolved by the caller). Undefined: no key yet. */

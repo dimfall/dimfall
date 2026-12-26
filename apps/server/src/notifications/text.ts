@@ -45,6 +45,32 @@ export function onServer(title: string, titleKey: string) {
   return { title, body: "Is on your server now", url: `/title/${titleKey}` };
 }
 
+const SERVER_PAGE = "/discover?tab=server";
+
+/** Titles from my watchlist that arrived on my server together. */
+export function arrivals(titles: string[], count: number) {
+  const more = count - titles.length;
+  return {
+    title: `${count} titles from your watchlist`,
+    body: `${titles.join(", ")}${more > 0 ? ` and ${more} more` : ""}: on your server now`,
+    url: SERVER_PAGE,
+  };
+}
+
+/** Friday's overview of what is new on my server. */
+export function serverWeek(films: number, series: number, first: string) {
+  const parts = [
+    films ? `${films} ${films === 1 ? "film" : "films"}` : "",
+    // "Series" reads the same for one and for many.
+    series ? `${series} series` : "",
+  ].filter(Boolean);
+  return {
+    title: "New on your server this week",
+    body: `${parts.join(" and ")}, with ${first}`,
+    url: SERVER_PAGE,
+  };
+}
+
 /** A new film or series with someone I follow. */
 export function personNew(person: string, title: string, titleKey: string, soon: boolean) {
   return {

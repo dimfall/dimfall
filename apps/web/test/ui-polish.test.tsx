@@ -12,12 +12,12 @@ import { delay, HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
-import { Manage } from "../src/features/admin/Manage.tsx";
 import { friendKeys } from "../src/features/friends/queries.ts";
 import { AppShell } from "../src/features/shell/AppShell.tsx";
-import { SettingsPage } from "../src/features/shell/SettingsPage.tsx";
 import { keys } from "../src/features/tracking/keys.ts";
 import { ToastProvider } from "../src/ui/Toast.tsx";
+
+import { renderSettings } from "./settings-app.tsx";
 
 let mode = "selfhosted";
 let upNextDelay = false;
@@ -173,43 +173,36 @@ describe("the sidebar's second group and Watching", () => {
   });
 });
 
-describe("Manage has its own menu", () => {
-  test("self-hosted: the title is Server and the menu follows the planned order", async () => {
-    renderAt(<Manage myId="u1" />, { role: "admin" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Server" })).toBeInTheDocument();
-    const menu = await screen.findByRole("navigation", { name: "Server sections" });
+describe("Settings holds what Manage had", () => {
+  test("self-hosted: the server's pages follow the planned order", async () => {
+    renderSettings("/settings", { role: "admin", userId: "u1" });
+    const list = await screen.findByRole("navigation", { name: "Settings" });
+    const server = (await within(list).findByRole("heading", { name: "This server" }))
+      .parentElement as HTMLElement;
     expect(
-      within(menu)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
+      within(server)
+        .getAllByRole("link")
+        .map((l) => l.querySelector(".t-label")?.textContent),
     ).toEqual([
-      "Accounts",
-      "Invitations",
-      "Sign-in",
-      "Friends",
+      "Accounts and invitations",
+      "Ways to sign in",
       "Media servers",
       "Seerr, Sonarr and Radarr",
-      "Address and proxies",
       "Titles (TMDB)",
+      "Address and proxies",
       "Updates",
       "System",
       "Backups",
     ]);
-    for (const id of ["tmdb", "system", "backups", "updates", "accounts"]) {
-      expect(document.getElementById(id)).not.toBeNull();
-    }
   });
 
-  test("a public instance keeps the operator title and its own sections in the same menu", async () => {
+  test("a public instance has the service's pages instead", async () => {
     mode = "public";
-    renderAt(<Manage myId="u1" />, { role: "admin" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Operator" })).toBeInTheDocument();
-    const menu = await screen.findByRole("navigation", { name: "Server sections" });
-    const names = within(menu)
-      .getAllByRole("button")
-      .map((b) => b.textContent);
-    expect(names).toContain("Service health");
-    expect(names).not.toContain("Backups");
+    renderSettings("/settings", { role: "admin", userId: "u1" });
+    const list = await screen.findByRole("navigation", { name: "Settings" });
+    expect(await within(list).findByRole("heading", { name: "This service" })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: /^Service health/ })).toBeInTheDocument();
+    expect(within(list).queryByRole("link", { name: /^Backups/ })).toBeNull();
   });
 
   test("the Radarr example address uses Radarr's port", async () => {
@@ -219,19 +212,45 @@ describe("Manage has its own menu", () => {
         HttpResponse.json({ seerr: off, sonarr: off, radarr: off }),
       ),
     );
-    renderAt(<Manage myId="u1" />, { role: "admin" });
-    expect((await screen.findAllByText("http://192.168.1.10:7878")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("http://192.168.1.10:8989").length).toBeGreaterThan(0);
+    const user = userEvent.setup();
+    renderSettings("/settings/requests", { role: "admin", userId: "u1" });
+    await user.click(await screen.findByRole("button", { name: "Radarr" }));
+    expect(screen.getByText("http://192.168.1.10:7878")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sonarr" }));
+    expect(screen.getByText("http://192.168.1.10:8989")).toBeInTheDocument();
   });
 });
 
-describe("Settings leads to Manage", () => {
-  test("the button says Manage this server, with a line saying what is there", async () => {
-    renderAt(<SettingsPage />, { role: "admin" });
-    expect(await screen.findByRole("link", { name: "Manage this server" })).toHaveAttribute(
-      "href",
-      "/manage",
+describe("requests moved to Discover", () => {
+  const requests = (connected: boolean) =>
+    http.get("*/api/v1/server/requests", () =>
+      HttpResponse.json({ connected, source: connected ? "seerr" : null, items: [] }),
     );
-    expect(screen.getByText(/Accounts, invitations, media servers/)).toBeInTheDocument();
+
+  test("Settings keeps one link to them, not the list", async () => {
+    server.use(requests(true));
+    renderSettings("/settings", { role: "member", userId: "u1" });
+    expect(await screen.findByRole("link", { name: /^My requests/ })).toHaveAttribute(
+      "href",
+      "/settings/my-requests",
+    );
+    expect(screen.queryByRole("list", { name: "My requests" })).toBeNull();
+  });
+
+  test("the connections keep one link to the waiting ones, not the queue", async () => {
+    server.use(
+      http.get("*/api/v1/integrations", () =>
+        HttpResponse.json({
+          seerr: { connected: true, url: "http://seerr.lan", shared: false },
+          sonarr: { connected: false, url: null },
+          radarr: { connected: false, url: null },
+        }),
+      ),
+    );
+    renderSettings("/settings/requests", { role: "admin", userId: "u1" });
+    expect(
+      await screen.findByRole("link", { name: "Approve requests in Discover" }),
+    ).toHaveAttribute("href", "/discover?tab=requests");
+    expect(screen.queryByRole("button", { name: /^Approve / })).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { m } from "../../i18n.ts";
 import { chosenChip } from "../../ui/Segmented.tsx";
+import { lastFirst } from "./lastWith.ts";
 import { useFriends } from "./queries.ts";
 
 /**
@@ -9,13 +10,16 @@ import { useFriends } from "./queries.ts";
  * request to approve; nothing reaches their history without it. Hidden while I have no friends.
  */
 export function WatchedWith({
+  titleKey,
   value,
   onChange,
 }: {
+  /** The friend I watched this title with last comes first. */
+  titleKey: string;
   value: string[];
   onChange: (ids: string[]) => void;
 }) {
-  const friends = useFriends().data?.friends ?? [];
+  const { friends } = lastFirst(titleKey, useFriends().data?.friends ?? []);
   if (friends.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">

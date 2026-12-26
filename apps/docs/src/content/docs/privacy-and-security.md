@@ -65,7 +65,7 @@ not see your visitors either.
 A strict Content Security Policy (only the server's own scripts, styles and images), no framing by
 other sites, `nosniff`, and `Referrer-Policy: same-origin`. Cookie sessions are `SameSite=Lax`, and
 every request that changes something must come from the app's own address. Cookies are `Secure`
-when the app is reached over HTTPS, also through a trusted proxy; **Manage → System** warns when
+when the app is reached over HTTPS, also through a trusted proxy; **Settings → System** warns when
 forwarded headers arrive from a proxy that is not trusted. A request body larger than 2 MB is
 refused. HSTS is your proxy's job ([nginx example](/reverse-proxy/nginx/)).
 

@@ -15,6 +15,8 @@ export interface ToastOptions {
   /** The action on the toast, usually "Undo". */
   actionLabel?: string;
   onAction?: () => void;
+  /** Something to do next, before the action: "Request" beside "Undo". */
+  second?: { label: string; onPress: () => void } | undefined;
   /** Extra content under the message, e.g. the reaction prompt after marking. */
   children?: ReactNode;
   /** Milliseconds before it leaves; default 6000, paused while hovered or focused. */
@@ -33,12 +35,20 @@ interface Item extends ToastOptions {
   leaving: boolean;
   /** Bumped when a toast of the same group replaces it: its time starts again. */
   version: number;
+  /** Bumped when the person starts something in the toast that needs more time. */
+  extended: number;
 }
 
 const ToastContext = createContext<{
   show: (t: ToastOptions) => void;
   /** Whether a toast of this group is on screen and not leaving. */
   isOpen: (group: string) => boolean;
+  /** Adds something to do to this group's open toast, without saying its message again. */
+  offer: (group: string, second: NonNullable<ToastOptions["second"]>) => void;
+  /** Starts the time of this group's open toast again, for someone busy in it. */
+  extend: (group: string) => void;
+  /** Sends this group's open toast away: what it was about is gone. */
+  close: (group: string) => void;
 } | null>(null);
 
 /** Shows toasts from inside a `ToastProvider`. */
@@ -67,30 +77,47 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastOptions) => {
     setItem((cur) => {
       if (cur && !cur.leaving && t.group && cur.group === t.group) {
-        return { ...t, id: cur.id, leaving: false, version: cur.version + 1 };
+        return { ...t, id: cur.id, leaving: false, version: cur.version + 1, extended: 0 };
       }
       cur?.onClose?.();
       seq.current += 1;
-      return { ...t, id: seq.current, leaving: false, version: 0 };
+      return { ...t, id: seq.current, leaving: false, version: 0, extended: 0 };
     });
   }, []);
   const isOpen = useCallback(
     (group: string) => current.current?.group === group && !current.current.leaving,
     [],
   );
-  const value = useMemo(() => ({ show, isOpen }), [show, isOpen]);
+  const extend = useCallback((group: string) => {
+    setItem((cur) =>
+      cur?.group === group && !cur.leaving ? { ...cur, extended: cur.extended + 1 } : cur,
+    );
+  }, []);
+  const offer = useCallback((group: string, second: NonNullable<ToastOptions["second"]>) => {
+    setItem((cur) =>
+      cur?.group === group && !cur.leaving ? { ...cur, second, extended: cur.extended + 1 } : cur,
+    );
+  }, []);
+  const close = useCallback((group: string) => {
+    setItem((cur) => (cur?.group === group ? { ...cur, leaving: true } : cur));
+  }, []);
+  const value = useMemo(
+    () => ({ show, isOpen, extend, offer, close }),
+    [show, isOpen, extend, offer, close],
+  );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
       {/* A top layer: React Aria's modal does not hide it, so a toast over a sheet is heard too.
           The live region is always mounted and only its content changes: a region that appears with
-          its text already in it is missed by screen readers. */}
+          its text already in it is missed by screen readers. Not atomic: an action that comes
+          later is read by itself, without the message again. */}
       <section
         data-react-aria-top-layer="true"
         aria-label={m.toast_notifications()}
         aria-live="polite"
-        aria-atomic="true"
+        aria-atomic="false"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height,0px)+var(--space-4))] z-60 flex justify-center px-4 lg:bottom-6"
       >
         {item && (
@@ -114,6 +141,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const action =
+  "min-h-[var(--size-tap)] rounded-lg px-4 t-label text-on-toast outline-hidden hover:opacity-80 focus-visible:outline-2 focus-visible:outline-on-toast";
+
 function ToastView({
   item,
   onLeave,
@@ -131,7 +161,7 @@ function ToastView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the version is the trigger
   useEffect(() => {
     remaining.current = item.duration ?? DEFAULT_MS;
-  }, [item.version, item.duration]);
+  }, [item.version, item.extended, item.duration]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version restarts the countdown
   useEffect(() => {
@@ -142,7 +172,7 @@ function ToastView({
       clearTimeout(t);
       remaining.current = Math.max(0, remaining.current - (Date.now() - startedAt.current));
     };
-  }, [item.leaving, paused, onLeave, item.version]);
+  }, [item.leaving, paused, onLeave, item.version, item.extended]);
 
   useEffect(() => {
     if (!item.leaving) return;
@@ -162,22 +192,38 @@ function ToastView({
       onBlur={() => setPaused(false)}
       className="toast pointer-events-auto flex w-full max-w-[480px] flex-col rounded-xl bg-toast py-1 pl-4 pr-1 text-on-toast shadow-float"
     >
-      {/* The message and Undo on one line; anything else (the reactions) gets a row of its own. */}
-      <div className="flex min-h-[var(--size-tap)] items-center gap-4">
-        <span key={item.version} className="fade-in t-secondary min-w-0 flex-1 py-2">
+      {/* The message and Undo on one line, unless a long message needs it all; anything else (the reactions) gets a row of its own. */}
+      <div className="flex min-h-[var(--size-tap)] flex-wrap items-center gap-x-4">
+        <span key={item.version} className="fade-in t-secondary min-w-36 flex-1 py-2">
           {item.message}
         </span>
-        {item.actionLabel && (
-          <button
-            type="button"
-            className="min-h-[var(--size-tap)] flex-none rounded-lg px-4 t-label text-on-toast outline-hidden hover:opacity-80 focus-visible:outline-2 focus-visible:outline-on-toast"
-            onClick={() => {
-              item.onAction?.();
-              onLeave();
-            }}
-          >
-            {item.actionLabel}
-          </button>
+        {(item.second || item.actionLabel) && (
+          <span className="ml-auto flex flex-none">
+            {item.second && (
+              <button
+                type="button"
+                className={`fade-in ${action}`}
+                onClick={() => {
+                  onLeave();
+                  item.second?.onPress();
+                }}
+              >
+                {item.second.label}
+              </button>
+            )}
+            {item.actionLabel && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => {
+                  item.onAction?.();
+                  onLeave();
+                }}
+              >
+                {item.actionLabel}
+              </button>
+            )}
+          </span>
         )}
       </div>
       {item.children && <div className="-ml-1 pb-2 pr-3">{item.children}</div>}

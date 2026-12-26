@@ -25,12 +25,15 @@ const STATE_TEXT = {
  * already asked for show why and cannot be picked; "all" picks every season that is not there yet.
  */
 export function SeasonSheet({
+  title,
   seasons,
   isOpen,
   onOpenChange,
   onSend,
   busy,
 }: {
+  /** The series, where the page behind the sheet does not say it. */
+  title?: string;
   seasons: SeasonChoice[];
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -42,6 +45,7 @@ export function SeasonSheet({
   const all = open.length > 0 && open.every((n) => picked.includes(n));
   return (
     <Sheet isOpen={isOpen} onOpenChange={onOpenChange} title={m.seasons_title()}>
+      {title && <p className="t-row-title -mt-2 break-words">{title}</p>}
       <p className="t-secondary -mt-2 text-ink-muted">{m.seasons_intro()}</p>
       <Checkbox
         isSelected={all}

@@ -12,9 +12,9 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { queryClient } from "../src/app/query.ts";
-import { Manage } from "../src/features/admin/Manage.tsx";
 import { AcceptInvite } from "../src/features/setup/AcceptInvite.tsx";
 import { ToastProvider } from "../src/ui/Toast.tsx";
+import { renderSettings } from "./settings-app.tsx";
 
 let mode = "public";
 let inviteEmail: string | undefined;
@@ -41,6 +41,9 @@ let legalComplete = true;
 let tmdbSource = "environment";
 
 const server = setupServer(
+  http.get("*/api/v1/media-servers", () => HttpResponse.json({ servers: [] })),
+  http.get("*/api/v1/media-servers/unmatched", () => HttpResponse.json({ items: [] })),
+  http.get("*/api/v1/media-servers/jellyfin-plugin", () => HttpResponse.json({ plugins: [] })),
   http.get("*/api/v1/admin/sign-in", () =>
     HttpResponse.json({
       jellyfin: { enabled: false, serverId: null, newAccounts: "invite" },
@@ -257,29 +260,37 @@ function renderPage(ui: React.ReactElement) {
 
 describe("the operator page (public instance)", () => {
   test("numbers, sign-up controls and accounts, without invitations", async () => {
-    renderPage(<Manage myId="u-me" />);
-    expect(await screen.findByRole("heading", { name: "Operator" })).toBeInTheDocument();
+    const view = renderSettings("/settings");
+    const list = await screen.findByRole("navigation", { name: "Settings" });
+    expect(await within(list).findByRole("link", { name: /^Numbers/ })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: /^Signing up/ })).toBeInTheDocument();
+    // The operator deploys the public instance: no update check and no backups, only health.
+    expect(within(list).getByRole("link", { name: /^Service health/ })).toBeInTheDocument();
+    for (const gone of [/^Updates/, /^Backups/, /^Ways to sign in/]) {
+      expect(within(list).queryByRole("link", { name: gone })).toBeNull();
+    }
+    view.unmount();
+
+    const numbers = renderSettings("/settings/numbers");
     expect(await screen.findByText("12")).toBeInTheDocument();
     expect(screen.getByText("2.0 MB")).toBeInTheDocument();
-    expect(await screen.findByLabelText("Account limit")).toHaveValue("50");
+    numbers.unmount();
+
+    renderSettings("/settings/accounts");
+    expect(await screen.findByText("sam")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Invitations" })).toBeNull();
-    // The operator deploys the public instance: no update check.
-    expect(screen.queryByRole("heading", { name: "Updates" })).toBeNull();
-    // Service health, but no backups: the operator runs those off-site.
-    expect(screen.getByRole("heading", { name: "Service health" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Backups" })).toBeNull();
   });
 
   test("public comments cannot be switched on before the legal details are filled in", async () => {
     legalComplete = false;
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/comments");
     const toggle = await screen.findByRole("switch", { name: "Public comments on" });
     expect(toggle).toBeDisabled();
-    expect(screen.getByText(/Fill in the legal details above first/)).toBeInTheDocument();
+    expect(screen.getByText(/Fill in the operator details first/)).toBeInTheDocument();
   });
 
   test("the queue is empty most days", async () => {
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/reports");
     expect(await screen.findByText(/Nothing to look at/)).toBeInTheDocument();
   });
 
@@ -306,7 +317,7 @@ describe("the operator page (public instance)", () => {
       },
     ];
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/reports");
     expect(await screen.findByText("Buy my stuff")).toBeInTheDocument();
     expect(screen.getByText(/3 reports/)).toBeInTheDocument();
     expect(screen.getByText(/marked as a spoiler by the writer/)).toBeInTheDocument();
@@ -342,7 +353,7 @@ describe("the operator page (public instance)", () => {
     ];
     banned = [{ userId: "u-sam", username: "sam", until: null, reason: "spam" }];
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/reports");
     await user.selectOptions(await screen.findByRole("combobox", { name: "How long" }), "30");
     await user.click(screen.getByRole("button", { name: "Ban @sam from writing" }));
     // Not yet: the first tap only says what will happen.
@@ -378,7 +389,7 @@ describe("the operator page (public instance)", () => {
       },
     ];
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/reports");
     await user.click(await screen.findByRole("button", { name: "Remove" }));
     expect(calls.some((c) => c.path === "action:c2")).toBe(false);
     await user.click(screen.getByRole("button", { name: "Really remove?" }));
@@ -392,7 +403,7 @@ describe("the operator page (public instance)", () => {
 
   test("public comments are off until the operator switches them on", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/comments");
     const toggle = await screen.findByRole("switch", { name: "Public comments on" });
     expect(toggle).not.toBeChecked();
     await user.click(toggle);
@@ -403,10 +414,11 @@ describe("the operator page (public instance)", () => {
 
   test("closing sign-up and raising the limit are saved", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/signing-up");
     await user.click(await screen.findByRole("switch", { name: "People can sign up" }));
     await waitFor(() => expect(calls).toContainEqual({ path: "signup", body: { open: false } }));
-    const cap = await screen.findByLabelText("Account limit");
+    await user.click(await screen.findByRole("button", { name: "Account limit" }));
+    const cap = screen.getByRole("textbox", { name: "Account limit" });
     await user.clear(cap);
     await user.type(cap, "80");
     await user.click(screen.getByRole("button", { name: "Save the limit" }));
@@ -417,8 +429,10 @@ describe("the operator page (public instance)", () => {
 
   test("a limit that is not a number is caught before it is sent", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
-    const cap = await screen.findByLabelText("Account limit");
+    renderSettings("/settings/signing-up");
+    await user.click(await screen.findByRole("button", { name: "Account limit" }));
+    const cap = screen.getByRole("textbox", { name: "Account limit" });
+    expect(cap).toHaveValue("50");
     await user.clear(cap);
     await user.type(cap, "many");
     expect(screen.getByRole("button", { name: "Save the limit" })).toBeDisabled();
@@ -427,7 +441,8 @@ describe("the operator page (public instance)", () => {
 
   test("help someone back in sends their mail; the operator sees no link", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/accounts");
+    await user.click(await screen.findByRole("button", { name: "More for sam" }));
     await user.click(await screen.findByRole("button", { name: "Send reset mail" }));
     await waitFor(() => expect(calls).toContainEqual({ path: "reset:u-sam" }));
     expect(await screen.findByText("A reset mail is on its way.")).toBeInTheDocument();
@@ -435,25 +450,27 @@ describe("the operator page (public instance)", () => {
   });
 
   test("you cannot act on yourself here", async () => {
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/accounts");
     await screen.findByText("sam");
-    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^More for/ })).toHaveLength(1);
   });
 
   test("blocking and deleting ask first", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/accounts");
+    await user.click(await screen.findByRole("button", { name: "More for sam" }));
     await user.click(await screen.findByRole("button", { name: "Block" }));
     expect(calls).toEqual([]);
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: /Block this account/ });
     expect(dialog).toHaveTextContent(/signed out everywhere/);
     await user.click(within(dialog).getByRole("button", { name: "Yes, continue" }));
     await waitFor(() =>
       expect(calls).toContainEqual({ path: "block:u-sam", body: { blocked: true } }),
     );
 
+    await user.click(await screen.findByRole("button", { name: "More for sam" }));
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    const del = await screen.findByRole("dialog");
+    const del = await screen.findByRole("dialog", { name: /Delete this account/ });
     expect(del).toHaveTextContent(/cannot be undone/);
     await user.click(within(del).getByRole("button", { name: "Yes, continue" }));
     await waitFor(() => expect(calls).toContainEqual({ path: "delete:u-sam" }));
@@ -466,28 +483,39 @@ describe("users and invitations (self-hosted)", () => {
   });
 
   test("no statistics or sign-up switch; invitations instead", async () => {
-    renderPage(<Manage myId="u-me" />);
-    expect(await screen.findByRole("heading", { name: "Server", level: 1 })).toBeInTheDocument();
+    const view = renderSettings("/settings");
+    const list = await screen.findByRole("navigation", { name: "Settings" });
+    for (const page of [/^Accounts and invitations/, /^Updates/, /^System/, /^Backups/]) {
+      expect(await within(list).findByRole("link", { name: page })).toBeInTheDocument();
+    }
+    expect(within(list).queryByRole("link", { name: /^Numbers/ })).toBeNull();
+    view.unmount();
+
+    const accounts = renderSettings("/settings/accounts");
     expect(await screen.findByRole("heading", { name: "Invitations" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Numbers" })).toBeNull();
+    accounts.unmount();
+
     // The update check and members' local addresses, both off until the admin turns them on.
+    const updates = renderSettings("/settings/updates");
     expect(await screen.findByRole("switch", { name: "Check for updates" })).not.toBeChecked();
+    updates.unmount();
+    const address = renderSettings("/settings/address");
     expect(
       await screen.findByRole("switch", {
         name: "Members may use local addresses for notifications",
       }),
     ).not.toBeChecked();
-    expect(screen.getAllByRole("switch")).toHaveLength(2);
-    // The System sections: health and backups, never on the operator page.
-    expect(screen.getByRole("heading", { name: "System" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Backups" })).toBeInTheDocument();
+    address.unmount();
+
+    renderSettings("/settings/backups");
     expect(await screen.findByRole("button", { name: "Run backup now" })).toBeInTheDocument();
   });
 
   test("making a link shows it once and revoking removes an open one", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
-    await user.click(await screen.findByRole("button", { name: "Make link" }));
+    renderSettings("/settings/accounts");
+    await user.click(await screen.findByRole("button", { name: "Invite someone" }));
+    await user.click(screen.getByRole("button", { name: "Make link" }));
     const field = await screen.findByDisplayValue(/\/invite\/tok-abcdefghijklmnopqrstuvwxyz$/);
     expect(field).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Revoke" }));
@@ -496,7 +524,7 @@ describe("users and invitations (self-hosted)", () => {
 
   test("members' local addresses for notifications are off until the admin allows them", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/address");
     const local = await screen.findByRole("switch", {
       name: "Members may use local addresses for notifications",
     });
@@ -509,11 +537,13 @@ describe("users and invitations (self-hosted)", () => {
 
   test("the server's address can be changed; a value from the environment cannot", async () => {
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
-    const address = await screen.findByRole("textbox", { name: "Public address" });
+    renderSettings("/settings/address");
+    await user.click(await screen.findByRole("button", { name: "Public address" }));
+    const address = screen.getByRole("textbox", { name: "Public address" });
     expect(address).toHaveValue("https://tv.example.com");
-    const proxies = screen.getByRole("textbox", { name: "Trusted proxies (optional)" });
-    expect(proxies).toHaveAttribute("readonly");
+    // Fixed by the environment: shown, with no form to open.
+    expect(screen.queryByRole("button", { name: "Trusted proxies (optional)" })).toBeNull();
+    expect(screen.getByText("10.0.0.2")).toBeInTheDocument();
     expect(screen.getByText(/Set by an environment variable/)).toBeInTheDocument();
     await user.clear(address);
     await user.type(address, "https://films.example.com");
@@ -524,26 +554,26 @@ describe("users and invitations (self-hosted)", () => {
         body: { publicUrl: "https://films.example.com" },
       }),
     );
-    await waitFor(() =>
-      expect(screen.getAllByRole("status").some((s) => s.textContent === "Saved.")).toBe(true),
-    );
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
   });
 
   test("the TMDB key: where it comes from, a wrong one refused, a good one kept and removable", async () => {
     tmdbSource = "none";
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/titles");
     expect(await screen.findByText(/No key yet/)).toBeInTheDocument();
-    const field = screen.getByLabelText("TMDB key");
+    await user.click(await screen.findByRole("button", { name: "TMDB key" }));
+    const field = screen.getByLabelText("TMDB key", { selector: "input" });
     expect(field).toHaveAttribute("type", "password");
     await user.type(field, "a-wrong-key-0000000000");
     await user.click(screen.getByRole("button", { name: "Try and save the key" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/TMDB did not accept this key/);
+    expect(await screen.findByText(/TMDB did not accept this key/)).toBeInTheDocument();
     await user.clear(field);
     await user.type(field, "a-good-key-00000000000");
     await user.click(screen.getByRole("button", { name: "Try and save the key" }));
     expect(await screen.findByText(/A key set here is in use/)).toBeInTheDocument();
-    expect(field).toHaveValue("");
+    await user.click(await screen.findByRole("button", { name: "TMDB key" }));
+    expect(screen.getByLabelText("TMDB key", { selector: "input" })).toHaveValue("");
     await user.click(screen.getByRole("button", { name: "Remove the key set here" }));
     await waitFor(() => expect(calls).toContainEqual({ path: "tmdb", body: { key: null } }));
   });
@@ -551,11 +581,12 @@ describe("users and invitations (self-hosted)", () => {
   test("a reset link is shown to pass on", async () => {
     resetAnswer = { how: "link", token: "reset-token", expiresAt: Date.now() + 86_400_000 };
     const user = userEvent.setup();
-    renderPage(<Manage myId="u-me" />);
+    renderSettings("/settings/accounts");
+    await user.click(await screen.findByRole("button", { name: "More for sam" }));
     await user.click(await screen.findByRole("button", { name: "Make reset link" }));
-    const dialog = await screen.findByRole("dialog");
+    // Shown in place, under the person it is for.
     expect(
-      within(dialog).getByDisplayValue(/\/reset-password\?token=reset-token$/),
+      await screen.findByDisplayValue(/\/reset-password\?token=reset-token$/),
     ).toBeInTheDocument();
   });
 });

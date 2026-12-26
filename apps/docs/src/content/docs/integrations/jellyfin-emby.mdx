@@ -12,21 +12,33 @@ history comes in once, and from then on what they play is added every five minut
 
 1. In Jellyfin or Emby, as an administrator: **Dashboard → API Keys → +**, name it `Dimfall`, and
    copy the key.
-2. In Dimfall: **Settings → Manage → Media servers**, choose Jellyfin or Emby, enter its address
+2. In Dimfall: **Settings → Media servers**, choose Jellyfin or Emby, enter its address
    on your network (for example `http://192.168.1.20:8096`) and the key, and connect.
 3. The server shows its name and version, and **Working**.
+
+With Jellyfin 10.11 or 12 there is a second way, without an API key: the [plugin](#the-dimfall-plugin-for-jellyfin).
 
 A connected Jellyfin server can also let people sign in to Dimfall with their Jellyfin account:
 see [Sign in with Jellyfin or OIDC](/first-steps/sign-in-with-jellyfin-or-oidc/).
 
-![Settings → Manage → Media servers, with a connected Jellyfin server and two linked people](../../../assets/screenshots/manage-media-servers.png)
+![Settings → Media servers, with a connected Jellyfin server and two linked people](../../../assets/screenshots/manage-media-servers.png)
+
+### Address for people
+
+Dimfall reaches your server at the address you entered. That may be one only it can use, such as
+`http://jellyfin:8096` between containers, or one that works only at home. **Open in Jellyfin** needs an
+address that works in people's browsers.
+
+On the server's card in **Settings → Media servers**, choose **Change** at **Address for people** and
+fill in, for example, `https://jellyfin.example.com`. Leave it empty to use Dimfall's own address.
+Without a usable address the button is not shown.
 
 ## 2. Link people
 
 Either way, each Jellyfin or Emby user can be linked to one person here.
 
 - **The admin links them:** next to each person, pick their user on the server.
-- **People link themselves:** in **Settings → Import** (Bring your history), with their username
+- **People link themselves:** in **Settings → My media servers**, with their username
   and password on that server. The password goes to the media server once to check it is them; it
   is never stored or logged, and the session it opens there is closed right away. After two wrong
   passwords in a quarter of an hour, Dimfall stops trying, below the server's own lockout.
@@ -38,14 +50,48 @@ While the history comes in, the link shows "Bringing the history in…".
 | | Jellyfin | Emby |
 | --- | --- | --- |
 | History | Every played film and episode. With the **Playback Reporting** plugin or **Jellystat**, every viewing with its own date and time; without them, the last played date (none for items marked played in bulk) | Every played film and episode, with the last played date |
-| New viewings | Every five minutes, or within seconds with a [webhook](/integrations/webhooks/) | The same |
+| New viewings | Every five minutes. Within seconds with the [plugin](#the-dimfall-plugin-for-jellyfin) or a [webhook](/integrations/webhooks/) | Every five minutes, or within seconds with a [webhook](/integrations/webhooks/) |
 | Now playing | On Up Next while someone plays | The same |
 | Pick up where you left off | Half-watched episodes and films on Up Next, with a progress bar | The same |
 
 Titles are matched on TMDB by the IDs the server knows. What cannot be matched waits in the
-**unmatched queue** in Manage → Media servers: **Choose** the right title once and it counts for
+**unmatched queue** in Settings → Media servers: **Choose** the right title once and it counts for
 everyone on that server, now and for every later viewing. **Try again** or **Leave out** are the
 other choices.
+
+Dimfall also notes which films and series each person can see on the server, to label their posters
+**On server** and to fill [**On my server**](/using/on-my-server/).
+
+## The Dimfall plugin for Jellyfin
+
+The plugin tells Dimfall what people play the moment it happens, so a viewing is there within
+seconds, with its own date. Something you stopped halfway does not count, also when Jellyfin marks it as
+played. It needs Jellyfin 10.11 or 12. Without it everything works as described above.
+
+1. Install the plugin in Jellyfin. Its [own page](https://github.com/dimfall/dimfall-jellyfin-plugin)
+   says how, and which versions there are.
+2. In Dimfall: **Settings → Media servers**, then **Make a code** under **Dimfall plugin** on your
+   server's card, or under **With the Dimfall plugin** for a server that is not connected yet. A code works once,
+   for ten minutes.
+3. In Jellyfin: **Dashboard → Plugins → Dimfall**. Enter Dimfall's address and the code.
+
+A server you already connected keeps its links and history; a new one is added by the code, without an
+API key to make. Then [link people](#2-link-people) as usual: for anyone who is not linked, the plugin
+sends nothing.
+
+While Dimfall is away, the plugin keeps what was watched and sends it later. Dimfall also keeps
+looking every five minutes, so nothing depends on the plugin alone, and a viewing both of them report
+counts once.
+
+| What you do in Jellyfin | What happens in Dimfall |
+| --- | --- |
+| Watch to the end | A viewing with its date and time |
+| Mark as played | A viewing |
+| Take that mark back within 24 hours | The viewing it made goes away |
+| Mark something older as unplayed | Nothing: your history stays |
+
+**Disconnect the plugin** in Dimfall ends its access at once. If your Jellyfin moves to another address, pair it
+again with a code made on that server's card.
 
 ## Jellystat (Jellyfin only)
 
@@ -54,7 +100,7 @@ from the day you installed it, often long before Playback Reporting. Dimfall can
 viewings get their real dates and times.
 
 1. In Jellystat, open **Settings → API Keys** and add a key. Copy it.
-2. In Dimfall, open **Manage → Media servers**, find your Jellyfin server and its **Jellystat**
+2. In Dimfall, open **Settings → Media servers**, find your Jellyfin server and its **Jellystat**
    section. Paste Jellystat's address (for example `http://192.168.1.10:3000`) and the key, then
    **Connect**. It is kept only when Jellystat answers.
 3. Press **Import history from Jellystat again** to bring in everyone who is already linked.
@@ -80,7 +126,7 @@ Disconnecting the server keeps every viewing already recorded, and drops the lin
 
 After an update changes how a history is read, viewings already imported stay as they were. On
 your server card in Settings choose **Import my history again** (an admin can do it for anyone in
-Manage, **Import again**). The whole history is read again with the current rules: missing viewings
+Settings, **Import again**). The whole history is read again with the current rules: missing viewings
 are added and the rest stays. Viewings the server no longer shows as watched are kept, because
 a replaced file can make an item look unplayed. To clean up an earlier import, tick **Also remove
 what the server no longer shows as watched** first, and those are removed too. Viewings

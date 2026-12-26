@@ -19,7 +19,7 @@ the app, so copying them somewhere else is up to you.
 
 ## In the app
 
-**Settings → Manage → Backups** shows the last backup and whether it worked, when the next one
+**Settings → Backups** shows the last backup and whether it worked, when the next one
 runs, and every backup on the server with its date, kind and size.
 
 - **Run backup now** makes a manual backup in the background; the page shows its progress. Only
@@ -32,7 +32,7 @@ runs, and every backup on the server with its date, kind and size.
 
 The page has no download button on purpose: a backup holds the secret key, so copies are taken
 from the server's disk, as below. A backup that failed shows its error there; a scheduled one
-that failed is also listed under the background jobs in **Manage → System**, with **Retry now**.
+that failed is also listed under the background jobs in **Settings → System**, with **Retry now**.
 
 Each backup is a folder in `backups/` inside the data folder (`/data/backups` in Docker,
 `/var/lib/dimfall/backups` on Proxmox), named after the moment it was made, in UTC, and its kind:

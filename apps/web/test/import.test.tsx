@@ -334,13 +334,13 @@ describe("the import page", () => {
     try {
       const first = renderPage(fakeApi());
       const link = await screen.findByRole("link", { name: "Link your account" });
-      expect(link).toHaveAttribute("href", "/settings#import");
+      expect(link).toHaveAttribute("href", "/settings/my-servers");
       expect(screen.getByText(/Watch on Home\?/)).toBeInTheDocument();
       first.unmount();
       servers.length = 0;
       renderPage(fakeApi());
       const connect = await screen.findByRole("link", { name: "Connect a media server" });
-      expect(connect).toHaveAttribute("href", "/manage#media");
+      expect(connect).toHaveAttribute("href", "/settings/media-servers");
     } finally {
       server.close();
     }

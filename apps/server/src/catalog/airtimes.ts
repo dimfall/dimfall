@@ -9,6 +9,7 @@ import type { Tvmaze } from "./tvmaze.ts";
 const DAY = 86_400_000;
 /** A series TVmaze does not know is asked about again after a week. */
 const UNMATCHED_RETRY_MS = 7 * DAY;
+const LIBRARY_ONLY_MS = 30 * DAY;
 /** Series TMDB has closed need no more air times. */
 const DONE = ["Ended", "Canceled"];
 
@@ -17,6 +18,8 @@ export interface AirtimesOptions {
   db: NodeSQLiteDatabase;
   tvmaze: Tvmaze;
   now?: () => number;
+  /** Series only known from a media server, which nobody tracks: monthly, and after the rest. */
+  libraryOnly?: () => ReadonlySet<string>;
 }
 
 /**
@@ -69,6 +72,8 @@ export function createAirtimes(o: AirtimesOptions) {
   /** Series that are due: never asked, matched ones daily, unmatched ones weekly. */
   function due(limit: number): TitleKey[] {
     const t = now();
+    const extra = o.libraryOnly?.() ?? new Set<string>();
+    const rank = (r: { key: string }) => (extra.has(r.key) ? 1 : 0);
     return db
       .select({
         key: titles.key,
@@ -81,9 +86,10 @@ export function createAirtimes(o: AirtimesOptions) {
       .all()
       .filter((r) => {
         if (r.checked === null) return true;
+        if (rank(r)) return t - r.checked >= LIBRARY_ONLY_MS;
         return t - r.checked >= (r.id === null ? UNMATCHED_RETRY_MS : DAY);
       })
-      .sort((a, b) => (a.checked ?? 0) - (b.checked ?? 0))
+      .sort((a, b) => rank(a) - rank(b) || (a.checked ?? 0) - (b.checked ?? 0))
       .slice(0, limit)
       .map((r) => r.key as TitleKey);
   }

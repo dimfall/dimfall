@@ -128,7 +128,7 @@ export function QuickSearch({
             <X size={18} aria-hidden="true" />
           </AriaButton>
         ) : (
-          <kbd className="pointer-events-none absolute right-3 hidden rounded-md lg:block border border-hairline px-1.5 font-[inherit] t-micro text-ink-muted">
+          <kbd className="pointer-events-none absolute right-3 hidden rounded-md lg:pointer-fine:block border border-hairline px-1.5 font-[inherit] t-micro text-ink-muted">
             {modKeyLabel()} K
           </kbd>
         )}
@@ -147,7 +147,7 @@ export function QuickSearch({
           ref={panel}
           id={panelId}
           aria-label={m.quick_search_results()}
-          className="quick-search absolute inset-x-0 top-[calc(100%+8px)] z-40 flex max-h-[70dvh] flex-col gap-1 overflow-y-auto rounded-2xl border border-hairline bg-surface-card p-2 shadow-dialog"
+          className="quick-search absolute inset-x-0 top-[calc(100%+8px)] z-40 flex max-h-[70dvh] flex-col gap-1 overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-surface-card p-2 shadow-dialog"
         >
           {query === "" && (
             <>

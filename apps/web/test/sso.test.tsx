@@ -264,6 +264,21 @@ describe("the invitation page", () => {
 });
 
 describe("Account: sign-in methods", () => {
+  test("back from the provider: a link that is there is reported, any other name is not", async () => {
+    methods = {
+      password: true,
+      passkeys: 0,
+      linked: [{ providerId: "authentik", name: "Authentik", kind: "oidc", label: null }],
+      available: [],
+    };
+    const { unmount } = renderPage(<SignInMethods />, "/?linked=authentik");
+    expect(await screen.findByText("Authentik is linked")).toBeInTheDocument();
+    unmount();
+    renderPage(<SignInMethods />, "/?linked=Your%20bank");
+    expect(await screen.findByText("Authentik")).toBeInTheDocument();
+    expect(screen.queryByText(/is linked/)).toBeNull();
+  });
+
   test("hidden with no providers and nothing linked", async () => {
     renderPage(<SignInMethods />);
     await waitFor(() => expect(screen.queryByRole("heading")).toBeNull());
@@ -306,9 +321,12 @@ describe("Account: sign-in methods", () => {
     const user = userEvent.setup();
     renderPage(<SignInMethods />);
     const link = await screen.findByRole("button", { name: "Link Authentik" });
-    expect(link).toBeDisabled();
-    await user.type(screen.getByLabelText("Your password"), "my password");
+    // No password field until it is needed: browsers would fill the page in as a sign-in.
+    expect(screen.queryByLabelText("Your password")).toBeNull();
     await user.click(link);
+    expect(leave).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText("Your password"), "my password");
+    await user.click(screen.getByRole("button", { name: "Link Authentik" }));
     await waitFor(() => expect(leave).toHaveBeenCalledWith("https://idp.example/link"));
     expect(calls[0]?.body).toMatchObject({ password: "my password" });
   });
@@ -330,7 +348,8 @@ describe("Account: sign-in methods", () => {
     oidcLinkStatus = 401;
     const user = userEvent.setup();
     renderPage(<SignInMethods />);
-    await user.type(await screen.findByLabelText("Your password"), "nope");
+    await user.click(await screen.findByRole("button", { name: "Link Authentik" }));
+    await user.type(screen.getByLabelText("Your password"), "nope");
     await user.click(screen.getByRole("button", { name: "Link Authentik" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That is not your password.");
   });
@@ -348,11 +367,11 @@ describe("Account: sign-in methods", () => {
   });
 });
 
-describe("Manage: Sign-in", () => {
+describe("Settings: ways to sign in", () => {
   test("Jellyfin without a server points to Media servers", async () => {
     renderPage(<SignInProviders />);
     expect(await screen.findByText("Connect a Jellyfin server first.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go to Media servers" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Media servers" })).toBeInTheDocument();
   });
 
   test("Jellyfin: switching on saves the chosen server", async () => {
@@ -378,7 +397,7 @@ describe("Manage: Sign-in", () => {
 
   async function fill(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: "Add a provider" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = screen.getByRole("group", { name: "Add a provider" });
     await user.type(within(dialog).getByLabelText(/Display name/), "Authentik");
     await user.type(within(dialog).getByLabelText(/^ID/), "authentik");
     await user.type(within(dialog).getByLabelText(/Issuer URL/), "https://auth.example.com/o/x/");
@@ -432,8 +451,8 @@ describe("Manage: Sign-in", () => {
     admin = { ...admin, oidc: [existing] };
     const user = userEvent.setup();
     renderPage(<SignInProviders />);
-    await user.click(await screen.findByRole("button", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
+    await user.click(await screen.findByRole("button", { name: "Edit Authentik" }));
+    const dialog = screen.getByRole("group", { name: "Edit Authentik" });
     expect(within(dialog).queryByLabelText(/^ID/)).toBeNull();
     expect(within(dialog).getByText(existing.redirectUri)).toBeInTheDocument();
     await user.clear(within(dialog).getByLabelText(/Display name/));
@@ -456,7 +475,8 @@ describe("Manage: Sign-in", () => {
     admin = { ...admin, oidc: [existing] };
     const user = userEvent.setup();
     renderPage(<SignInProviders />);
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Authentik" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("2 people have no other way to sign in");
     await user.click(within(dialog).getByRole("button", { name: "Delete Authentik" }));

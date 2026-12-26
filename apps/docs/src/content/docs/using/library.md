@@ -2,7 +2,7 @@
 title: The library
 description: Everything you track, its two views and how to filter by status.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 The **Library** holds every title you track. At the top, **Lists** and **Statistics** are one tap
@@ -31,5 +31,26 @@ you watched (`6 of 10 watched`) and, in the list, the date you last watched some
 
 A filter with nothing in it says `Nothing in Paused`; **All statuses** brings the rest back. A new
 account sees **Nothing here yet** with **Find something to watch**.
+
+## On a tablet or computer
+
+There is room for more, so the library shows more:
+
+- **Filters** by status, type and list stand beside the titles. On an upright tablet they are behind
+  **Filters**.
+- **Details** open next to the list on a wide screen, in the **List** layout, when you choose a title: your rating, the next episodes to mark
+  and the status. **Full page** opens the title page.
+- **Select** several titles to mark them as watched, change their status or add them to a list in one
+  go. Marking shows first how much it will mark, and one **Undo** takes it all back.
+
+On a computer the keyboard works too:
+
+| Key | What it does |
+| --- | --- |
+| **↑** and **↓** | Move through the titles |
+| **x** | Select the title |
+| **m** | Mark the next episode, or the selection |
+| **Enter** | Open the title page |
+| **Esc** | Stop selecting, or close the details |
 
 Statuses mostly follow from what you mark; [how they work](/using/marking/#statuses).

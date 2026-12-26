@@ -1,4 +1,5 @@
 import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
+import { uuidv7 } from "@dimfall/core";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { resetFakeTmdb, tmdbHandlers } from "./fixtures/tmdb.ts";
@@ -113,6 +114,29 @@ describe("new episodes become notifications", () => {
     tick(27 * HOUR);
     await core.notifications.run();
     expect(phone.read(push.got[0]?.body as Uint8Array).body).toBe("S1E2 · Episode 2 is out");
+    await core.stop();
+  });
+
+  test("once I watched the episode its notification says so and is no longer unread", async () => {
+    const { me, core, tick, now } = await following();
+    tick(27 * HOUR);
+    await core.notifications.run();
+    expect((await me.get("/notifications")).body).toMatchObject({
+      unread: 1,
+      items: [{ watched: false, readAt: null }],
+    });
+    const id = uuidv7(now());
+    await mark(me, [{ episodeId: E(1, 2), id }], now());
+    const seen = (await me.get("/notifications")).body;
+    expect(seen.unread).toBe(0);
+    expect(seen.items[0].watched).toBe(true);
+    expect(seen.items[0].readAt).not.toBeNull();
+    // Taken back: it asks for attention again.
+    await me.del("/events", { ids: [id] });
+    expect((await me.get("/notifications")).body).toMatchObject({
+      unread: 1,
+      items: [{ watched: false, readAt: null }],
+    });
     await core.stop();
   });
 
@@ -399,6 +423,15 @@ describe("review fixes", () => {
     expect((await me.post("/push/test", {})).status).toBe(429);
     tick(61_000);
     expect((await me.post("/push/test", {})).status).toBe(200);
+    await core.stop();
+  });
+
+  test("a test that reached nothing may be tried again at once", async () => {
+    const { me, core, push } = await following();
+    push.answer(500);
+    expect((await me.post("/push/test", {})).body).toEqual({ sent: 0 });
+    push.answer(201);
+    expect((await me.post("/push/test", {})).body).toEqual({ sent: 1 });
     await core.stop();
   });
 

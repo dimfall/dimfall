@@ -129,6 +129,34 @@ await until("the library to be scanned", 300, async () => {
     : null;
 });
 
+// Sam may open the shows only, so the two people have different libraries. Emby names a library
+// in a policy by its GUID.
+const libraries = await admin.client.api<{ Items?: unknown } | { Name: string }[]>(
+  "GET",
+  kind === "emby" ? "/Library/SelectableMediaFolders" : "/Library/MediaFolders",
+);
+const list = (Array.isArray(libraries) ? libraries : libraries.Items) as {
+  Name: string;
+  Id: string;
+  Guid?: string;
+}[];
+const shows = list.find((f) => f.Name === "Shows");
+if (!shows) throw new Error("No library of shows to restrict sam to");
+const samUser = (await admin.client.api<{ Id: string; Name: string }[]>("GET", "/Users")).find(
+  (u) => u.Name === "sam",
+);
+if (!samUser) throw new Error("No sam");
+const { Policy } = await admin.client.api<{ Policy: Record<string, unknown> }>(
+  "GET",
+  `/Users/${samUser.Id}`,
+);
+await admin.client.api("POST", `/Users/${samUser.Id}/Policy`, {
+  ...Policy,
+  EnableAllFolders: false,
+  EnabledFolders: [kind === "emby" ? (shows.Guid ?? shows.Id) : shows.Id],
+});
+console.log("Sam may open the shows only.");
+
 // An API key for Dimfall, as an admin makes one under Dashboard → API keys.
 await admin.client.api("POST", "/Auth/Keys?app=Dimfall&App=Dimfall");
 const keys = await admin.client.api<{ Items: { AccessToken: string; AppName?: string }[] }>(

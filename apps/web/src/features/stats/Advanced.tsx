@@ -332,7 +332,7 @@ export function AdvancedCards({
         </span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2">
         <AdvPanel
           title={m.stats_when()}
           note={m.stats_when_note()}
@@ -403,7 +403,7 @@ export function AdvancedCards({
         </AdvPanel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2">
         <AdvPanel
           title={m.stats_sessions()}
           note={m.stats_sessions_note()}
@@ -557,7 +557,7 @@ export function AdvancedCards({
         </AdvPanel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2">
         <AdvPanel
           title={m.stats_vs()}
           note={m.stats_vs_note()}

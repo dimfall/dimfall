@@ -12,6 +12,7 @@ vi.mock("../src/platform/index.ts", async (orig) => ({
 }));
 
 const { restoreCache, saveNow, forgetCache, mutationKeys } = await import("../src/app/query.ts");
+const { dropServerLabels } = await import("../src/features/browse/serverLabels.ts");
 
 const DAY = 86_400_000;
 const offline = () =>
@@ -94,5 +95,28 @@ describe("held writes", () => {
     await saveNow(c);
     await forgetCache(c);
     expect(store.size).toBe(0);
+  });
+});
+
+describe("poster labels", () => {
+  const flag = ["server-labels", "connected"];
+
+  test("'nothing is connected' is never carried to the next visit", async () => {
+    const c = offline();
+    await restoreCache(c);
+    c.setQueryData(flag, false);
+    c.setQueryData(["x"], 1);
+    await saveNow(c);
+    const next = offline();
+    await restoreCache(next);
+    expect(next.getQueryData(["x"])).toBe(1);
+    expect(next.getQueryData(flag)).toBeUndefined();
+  });
+
+  test("and is forgotten when a link changes", () => {
+    const c = offline();
+    c.setQueryData(flag, false);
+    dropServerLabels(c);
+    expect(c.getQueryData(flag)).toBeUndefined();
   });
 });

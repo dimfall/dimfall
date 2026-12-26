@@ -91,6 +91,7 @@ test("find a series, mark it in every way, undo, and finish it", async ({ page }
   await expect(page.getByText("3 of 5 aired episodes watched")).toBeVisible();
 
   // The whole second season in one go, which finishes what has aired.
+  await page.getByRole("tab", { name: "Season 2" }).click();
   await page.getByRole("button", { name: "Mark season: Season 2" }).click();
   await expect(page.getByText("5 of 5 aired episodes watched")).toBeVisible();
   await expect(page.getByRole("button", { name: "Up to date" })).toBeVisible();
@@ -98,6 +99,31 @@ test("find a series, mark it in every way, undo, and finish it", async ({ page }
   // Nothing left to watch next.
   await page.getByRole("link", { name: "Up Next" }).first().click();
   await expect(page.getByRole("heading", { name: "Nothing to watch next" })).toBeVisible();
+});
+
+test("the title page and Up Next hold at every size, with no sideways scroll", async ({ page }) => {
+  await signIn(page);
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 820, height: 1180 },
+    { width: 1024, height: 768 },
+    { width: 1180, height: 820 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const path of ["/title/tv:9001", "/title/movie:7001", "/"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      if (path !== "/") await expect(page.getByRole("slider", { name: "My rating" })).toBeVisible();
+      await clean(page);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+        `${path} at ${size.width}`,
+      ).toBe(true);
+    }
+  }
 });
 
 test("a film marked while offline is kept and sent when the connection returns", async ({
@@ -148,12 +174,13 @@ test("the library shows both titles by status, and the spoiler shield hides what
 
   // Settings: turning the spoiler shield off is remembered.
   await page.getByRole("link", { name: "Settings" }).first().click();
+  await page.getByRole("link", { name: "Viewing and region" }).click();
   const shield = page.getByRole("switch", { name: "Spoiler shield" });
   await expect(shield).toBeChecked();
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/v1/me/preferences") && r.request().method() === "PATCH" && r.ok(),
   );
-  await page.locator(`label:has(input[aria-label="Spoiler shield"])`).click();
+  await page.locator("label", { hasText: "Spoiler shield" }).click();
   await expect(shield).not.toBeChecked();
   await saved;
   await page.reload();
@@ -173,6 +200,16 @@ test("the calendar opens from the tab bar and offers the private link", async ({
   await signIn(page);
   await page.getByRole("link", { name: "Calendar" }).first().click();
   await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
+  // Back looks like going back, and only that: the next screen is an ordinary one again.
+  const nav = () => page.evaluate(() => document.documentElement.dataset.nav);
+  await page.goBack();
+  await expect.poll(nav).toBe("back");
+  await page.getByRole("link", { name: "Calendar" }).first().click();
+  await expect.poll(nav).toBe("tab");
+  await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
+  // A computer opens with the month; the list is one press away.
+  await clean(page);
+  await page.getByRole("button", { name: "List", exact: true }).click();
   // The fake series aired years ago, so nothing is coming up.
   await expect(page.getByRole("heading", { name: "Nothing coming up" })).toBeVisible();
   await clean(page);
@@ -229,8 +266,83 @@ test("the bell opens the notification panel, and push can be set up in Settings"
   await clean(page);
   await page.getByRole("button", { name: "Close Notifications" }).click();
   await page.getByRole("link", { name: "Settings" }).first().click();
-  await expect(page.getByLabel("When")).toBeVisible();
+  await page.getByRole("link", { name: "Notifications", exact: true }).click();
+  await expect(page.getByLabel("Send them")).toBeVisible();
   await clean(page);
+});
+
+// The test server has no Seerr, so its two answers are stood in for; the service worker would
+// otherwise answer before the stand-ins.
+test.describe("with Seerr", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("requests have their own tab in Discover, on a phone, a tablet and a desktop", async ({
+    page,
+  }) => {
+    const request = (id: number, title: string, status: string, extra: object = {}) => ({
+      id,
+      titleKey: `movie:${7000 + id}`,
+      title,
+      year: 2024,
+      posterPath: null,
+      seasons: null,
+      status,
+      requestedAt: "2026-01-19T10:00:00.000Z",
+      requestedBy: null,
+      ...extra,
+    });
+    await page.route("**/api/v1/server/requests", (route) =>
+      route.fulfill({
+        json: {
+          connected: true,
+          source: "seerr",
+          seerrDown: false,
+          items: [
+            request(1, "Northbound", "available"),
+            request(2, "A Very Long Title About the People Who Kept the Lanterns Lit", "approved"),
+            request(3, "Qualm", "pending"),
+            request(4, "Moth", "declined"),
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/v1/server/requests/pending", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            request(5, "Second Bell", "pending", {
+              titleKey: "tv:9002",
+              seasons: [1, 2],
+              requestedBy: "Sam",
+            }),
+          ],
+        },
+      }),
+    );
+    await signIn(page);
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 820, height: 1180 },
+      { width: 1280, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/discover");
+      // The word itself: the radio behind it is hidden from the pointer.
+      await page.locator('[data-tab="requests"]').click();
+      await expect(page).toHaveURL(/tab=requests/);
+      await expect(page.getByRole("heading", { name: "Waiting for your approval" })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("list", { name: "My requests" })).toBeVisible();
+      await clean(page);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/tab=requests/);
+    }
+  });
 });
 
 test("a passkey is added on this device and signs in without a password", async ({ page }) => {
@@ -269,7 +381,8 @@ test("a passkey is added on this device and signs in without a password", async 
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Up Next" })).toBeVisible();
 
-  await page.goto(`${local}/settings`);
+  await page.goto(`${local}/settings/account`);
+  await page.getByRole("button", { name: "Passkeys" }).click();
   // The password first, so a borrowed session cannot add a way in of its own.
   await page.getByLabel("Your password").fill("correct horse 1");
   await page.getByRole("button", { name: "Add a passkey on this device" }).click();
@@ -281,4 +394,179 @@ test("a passkey is added on this device and signs in without a password", async 
   await expect(page.getByRole("button", { name: "Sign in with a passkey" })).toBeVisible();
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page.getByRole("heading", { name: "Up Next" })).toBeVisible();
+});
+
+test("the library on a desktop and a tablet: a panel beside the list, selecting, no sideways scroll", async ({
+  page,
+}) => {
+  await signIn(page);
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+
+  await page.goto("/library");
+  const row = page.getByRole("row", { name: "The Lantern Keepers" });
+
+  // A right-click beside the title opens the menu; the menu key's route closes on Escape.
+  const size = await row.boundingBox();
+  await row.click({ button: "right", position: { x: (size?.width ?? 2) - 20, y: 20 } });
+  const menu = page.getByRole("menu", { name: "The Lantern Keepers" });
+  await expect(menu.getByRole("menuitem", { name: /Pick a date/ })).toBeVisible();
+  await clean(page);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await row.press("Shift+F10");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await row.click();
+  const panel = page.getByRole("region", { name: "Details of The Lantern Keepers" });
+  await expect(panel.getByRole("slider", { name: "Your rating" })).toBeVisible();
+  await fits();
+  await clean(page);
+
+  // Back closes the panel.
+  await page.goBack();
+  await expect(panel).toHaveCount(0);
+
+  // By keys: select, then let go.
+  await row.focus();
+  await page.keyboard.press("x");
+  await expect(row).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("toolbar", { name: "Selected titles" })).toBeVisible();
+  await clean(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("toolbar")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.getByRole("button", { name: "Filters" })).toBeVisible();
+  await fits();
+  await clean(page);
+});
+
+// The server's side is answered here: the e2e server runs without a media server and its jobs.
+test("on my server: a suggestion, the filters and everything, at phone and desktop size", async ({
+  page,
+}) => {
+  await signIn(page);
+  const film = (key: string, title: string) => ({
+    key,
+    kind: "movie",
+    title,
+    year: 2025,
+    posterPath: null,
+    score: 8.1,
+    minutes: 98,
+    addedAt: new Date().toISOString(),
+    progress: null,
+    next: null,
+    onWatchlist: false,
+  });
+  const items = [film("movie:9001", "Harbour Lights"), film("movie:9002", "Second Tide")];
+  const head = { state: "ready", asOf: new Date().toISOString(), servers: ["Home"], count: 2 };
+  await page.route(/\/api\/v1\/my-server\/state/, (r) => r.fulfill({ json: { state: "ready" } }));
+  await page.route(/\/api\/v1\/my-server(\?|$)/, (r) =>
+    r.fulfill({ json: { ...head, items, nextCursor: null } }),
+  );
+  await page.route(/\/api\/v1\/my-server\/home/, (r) =>
+    r.fulfill({
+      json: {
+        ...head,
+        suggestions: items.map((item) => ({
+          item,
+          reason: { code: "top", because: null, since: null },
+        })),
+        rails: { top: items, watchlist: [], started: [], new: items, because: [] },
+        moods: ["tense"],
+      },
+    }),
+  );
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/discover");
+    await page.getByRole("radio", { name: "On my server" }).click({ force: true });
+    const card = page.getByRole("region", { name: "Tonight, maybe" });
+    await expect(card.getByRole("heading", { name: "Harbour Lights" })).toBeVisible();
+    await card.getByRole("button", { name: "Another one" }).press("Enter");
+    await expect(card.getByRole("heading", { name: "Second Tide" })).toBeVisible();
+    await fits();
+    await clean(page);
+
+    await page.getByRole("button", { name: "Filters" }).press("Enter");
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await sheet.getByLabel("In the mood for").selectOption("tense");
+    await clean(page);
+    await sheet.getByRole("button", { name: "Show 2 titles" }).click();
+    await expect(page).toHaveURL(/mood=tense/);
+
+    await page.getByRole("button", { name: "Everything on your server (2)" }).click();
+    await expect(page.getByRole("heading", { name: "Everything on your server" })).toBeVisible();
+    await fits();
+    await clean(page);
+    await page.getByRole("link", { name: "On my server" }).click();
+    await expect(page).toHaveURL(/tab=server&mood=tense|mood=tense&tab=server/);
+  }
+});
+
+test("every settings page fits a phone, a tablet and a desktop", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  const pages = [
+    "account",
+    "viewing",
+    "notifications",
+    "friends",
+    "import",
+    "my-servers",
+    "calendar",
+    "accounts",
+    "sign-in",
+    "media-servers",
+    "requests",
+    "titles",
+    "address",
+    "updates",
+    "system",
+    "backups",
+    "about",
+  ];
+  await page.goto("/settings");
+  for (const width of [390, 820, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of ["", ...pages]) {
+      // Within the app, as a choice in the list does it: no reload for every page.
+      await page.evaluate(
+        (to) => history.pushState({}, "", to),
+        name ? `/settings/${name}` : "/settings",
+      );
+      await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeAttached();
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("main .skeleton")).toHaveCount(0);
+      // The app's own Back stays away from a page, and from the list beside one.
+      if (name || width === 1280)
+        await expect(page.getByRole("button", { name: "Back", exact: true })).toBeHidden();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+        `${name || "list"} at ${width}`,
+      ).toBeLessThanOrEqual(0);
+      if (process.env.SHOTS)
+        await page.screenshot({ path: `${process.env.SHOTS}/${name || "list"}-${width}.png` });
+      if (width === 390 || width === 1280) await clean(page);
+    }
+  }
 });

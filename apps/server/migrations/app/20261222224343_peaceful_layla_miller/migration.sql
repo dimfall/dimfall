@@ -1,0 +1,1 @@
+ALTER TABLE `media_servers` ADD `write_back_default` integer DEFAULT false NOT NULL;

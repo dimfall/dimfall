@@ -1,4 +1,4 @@
-import { type TitleKey, titleKeySchema } from "@dimfall/core";
+import { onServerLabels, type TitleKey, titleKeySchema } from "@dimfall/core";
 import { createRoute, z } from "@hono/zod-openapi";
 import { createNames } from "../../catalog/names.ts";
 import { ArrFail, ISSUE_TYPES, type IssueType, type RequestItem } from "../../integrations/arr.ts";
@@ -195,6 +195,8 @@ const routes = {
           z.object({
             connected: z.boolean(),
             source: z.enum(["seerr", "local"]).nullable(),
+            /** Seerr did not answer: requests made there may be missing. */
+            seerrDown: z.boolean(),
             items: z.array(requestItem),
           }),
         ),
@@ -271,7 +273,7 @@ const routes = {
   }),
 };
 
-export function integrationRoutes(r: Router, { arr, dbs, catalog }: Deps) {
+export function integrationRoutes(r: Router, { arr, dbs, catalog, media }: Deps) {
   const need = () => {
     if (!arr) throw new ApiError(404, "not_found", "Not found");
     return arr;
@@ -316,7 +318,7 @@ export function integrationRoutes(r: Router, { arr, dbs, catalog }: Deps) {
   };
 
   r.openapi(routes.labels, async (c) => {
-    requireUser(c);
+    const me = requireUser(c);
     const keys = [
       ...new Set(
         c.req
@@ -325,8 +327,12 @@ export function integrationRoutes(r: Router, { arr, dbs, catalog }: Deps) {
           .filter((k) => titleKeySchema.safeParse(k).success),
       ),
     ].slice(0, LABEL_KEYS);
-    if (!arr?.connected()) return c.json({ connected: false, labels: {} }, 200);
-    return c.json({ connected: true, labels: await arr.labels(keys) }, 200);
+    // A linked media server counts too: what this person can see there.
+    const linked = media?.library.status(me.user.id).some((s) => s.supported) ?? false;
+    if (!arr?.connected() && !linked) return c.json({ connected: false, labels: {} }, 200);
+    const others = arr?.connected() ? await arr.labels(keys) : {};
+    const mine = media?.library.has(me.user.id, keys) ?? new Set<string>();
+    return c.json({ connected: true, labels: onServerLabels(others, mine) }, 200);
   });
 
   r.openapi(routes.settings, (c) => {
@@ -372,12 +378,17 @@ export function integrationRoutes(r: Router, { arr, dbs, catalog }: Deps) {
   r.openapi(routes.myRequests, async (c) => {
     const { user } = requireUser(c);
     if (!arr?.settings().seerr.connected) {
-      return c.json({ connected: false, source: null, items: [] }, 200);
+      return c.json({ connected: false, source: null, seerrDown: false, items: [] }, 200);
     }
     try {
       const mine = await arr.myRequests(user.id);
       return c.json(
-        { connected: true, source: mine.source, items: await withTitles(mine.items) },
+        {
+          connected: true,
+          source: mine.source,
+          seerrDown: mine.seerrDown,
+          items: await withTitles(mine.items),
+        },
         200,
       );
     } catch (e) {

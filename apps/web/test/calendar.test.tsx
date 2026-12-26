@@ -10,7 +10,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { CalendarPage } from "../src/features/calendar/CalendarPage.tsx";
 import { dayLabel } from "../src/lib.ts";
 import { ToastProvider } from "../src/ui/Toast.tsx";
@@ -156,9 +156,12 @@ describe("the calendar", () => {
     renderPage();
     await waitFor(() => expect(queries.length).toBeGreaterThan(0));
     const user = userEvent.setup();
-    await user.click(screen.getByText("Watchlist"));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Show" }), "watchlist");
     await waitFor(() => expect(queries.some((q) => q.includes("filter=watchlist"))).toBe(true));
     expect(queries[0]).toContain("filter=all");
+    // Remembered, like the view.
+    expect(localStorage.getItem("calendar-filter")).toBe("watchlist");
+    localStorage.clear();
   });
 
   test("nothing coming up says so and points to Discover", async () => {
@@ -232,7 +235,7 @@ describe("a calendar that reads at a glance", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: "Month" }));
     const todayCell = await screen.findByRole("button", {
-      name: `${dayLabel(day(0), day(0))}: 2 titles`,
+      name: new RegExp(`^${dayLabel(day(0), day(0))}: 2 titles`),
     });
     expect(todayCell).toHaveAttribute("aria-pressed", "true");
     const below = screen.getByRole("region", { name: dayLabel(day(0), day(0)) });
@@ -240,6 +243,29 @@ describe("a calendar that reads at a glance", () => {
     // The query covers the six weeks of the grid.
     expect(queries.at(-1)).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
     expect(localStorage.getItem("calendar-view")).toBe("month");
+  });
+
+  test("a wide screen opens on the month, unless the list was picked there", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(min-width: 768px)",
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    entries = [entry({})];
+    const { unmount } = renderPage();
+    expect(await screen.findByRole("button", { name: "Month" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(localStorage.getItem("calendar-view")).toBeNull();
+    unmount();
+    localStorage.setItem("calendar-view", "list");
+    renderPage();
+    expect(await screen.findByRole("button", { name: "List" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    vi.unstubAllGlobals();
   });
 });
 

@@ -10,7 +10,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { DiaryView } from "../src/features/library/DiaryView.tsx";
 import { registerMutationDefaults } from "../src/features/tracking/mutations.ts";
 import { formatDate } from "../src/lib.ts";
@@ -111,7 +111,16 @@ const server = setupServer(
   }),
 );
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+/** From a tablet up, where the whole row fits; "on a phone" below turns it off. */
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("min-width"),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+});
 afterEach(() => {
+  vi.unstubAllGlobals();
   server.resetHandlers();
   page = base();
   requests.length = 0;
@@ -340,5 +349,27 @@ describe("selecting viewings", () => {
     expect(screen.queryByText("2 selected")).toBeNull();
     expect(patches).toEqual([]);
     expect(deletes).toEqual([]);
+  });
+});
+
+describe("the diary on a phone", () => {
+  test("one row: the layout and the source are behind Filters, Select beside the month", async () => {
+    vi.unstubAllGlobals();
+    page = { ...base(), sources: ["manual", "jellyfin"] };
+    const user = userEvent.setup();
+    renderDiary();
+    await screen.findByRole("button", { name: "Filters" });
+    expect(screen.queryByRole("radio", { name: "Grid" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.selectOptions(await screen.findByLabelText("Source"), "jellyfin");
+    expect(screen.getByRole("radio", { name: "Grid" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    // What is on stands under the row; Select is beside the month, not in the sheet.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: /^Remove filter:/ })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Select" }));
+    expect(
+      await screen.findAllByRole("checkbox", { name: /The Lantern Keepers/ }),
+    ).not.toHaveLength(0);
   });
 });

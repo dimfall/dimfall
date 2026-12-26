@@ -39,8 +39,8 @@ export function KeyHint({ error }: { error: unknown }) {
   if (problemCode(error) !== "tmdb_key_unusable" || !admin) return null;
   return (
     <Link
-      to="/manage"
-      hash="tmdb"
+      to="/settings/$page"
+      params={{ page: "titles" }}
       className="inline-flex min-h-[var(--size-tap)] items-center t-label text-accent outline-hidden hover:underline focus-visible:underline"
     >
       {m.key_hint_admin()}
