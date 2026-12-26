@@ -330,14 +330,16 @@ describe.runIf(Boolean(file))("a real media server", { timeout: 60_000 }, () => 
 
       const sam = await server.signIn("sam", PASSWORDS.sam);
       const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+      // An episode: sam may open the shows only (setup-server.ts).
+      const watched = item.s1e2 as string;
       const started = Date.now();
-      await sam.client.playing.start(item.film as string, 0);
+      await sam.client.playing.start(watched, 0);
       for (const at of [8, 16, 24]) {
         await wait(8);
-        await sam.client.playing.progress(item.film as string, at);
+        await sam.client.playing.progress(watched, at);
       }
       await wait(4);
-      await sam.client.playing.stop(item.film as string, 28);
+      await sam.client.playing.stop(watched, 28);
       const stopped = Date.now();
 
       const user = pluginId(sam.userId) as string;
@@ -367,7 +369,7 @@ describe.runIf(Boolean(file))("a real media server", { timeout: 60_000 }, () => 
         `Playback Reporting row: ${JSON.stringify(answer.results[0])} (cells: ${(answer.results[0] ?? []).map((c) => typeof c).join(", ")})`,
       );
       expect(Number(rowId)).toBeGreaterThan(0);
-      expect(pluginId(String(itemId))).toBe(pluginId(item.film as string));
+      expect(pluginId(String(itemId))).toBe(pluginId(watched));
       // The official image runs in UTC, so the plugin's local time is UTC here.
       const at = parseStamp(String(stamp), "UTC");
       expect(at).not.toBeNull();
@@ -375,7 +377,7 @@ describe.runIf(Boolean(file))("a real media server", { timeout: 60_000 }, () => 
       expect(at as number).toBeLessThanOrEqual(stopped + 5_000);
       // The import tells the plugin's clock from the server's own LastPlayedDate (UTC), which
       // must be saved when playback stops even if the item is not played to the end.
-      const data = await sam.client.userData(sam.userId, item.film as string);
+      const data = await sam.client.userData(sam.userId, watched);
       console.log(`After the stop: ${JSON.stringify(data)}`);
       expect(data.LastPlayedDate).toBeTruthy();
       const last = Date.parse(data.LastPlayedDate as string);

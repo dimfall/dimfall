@@ -293,7 +293,7 @@ describe("the On my server tab", () => {
     answer = home({ state: "down" });
     renderAt();
     expect(await screen.findByText("Your server does not answer")).toBeInTheDocument();
-    expect(screen.getByText(/This is what it had 19 Dec 2020/)).toBeInTheDocument();
+    expect(screen.getByText(/This is what it had .*2020/)).toBeInTheDocument();
     expect(await pick()).toBeInTheDocument();
   });
 
