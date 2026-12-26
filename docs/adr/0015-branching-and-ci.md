@@ -1,7 +1,7 @@
 # 15. Branching and CI: pull requests into `main`, GitHub Actions, Linux is authoritative
 
 - Status: accepted
-- Date: 2026-10-09 (revised 2026-11-27: the public repository's settings and extra workflows; page budgets measured by hand, not by Lighthouse CI; releases drafted by hand from a workflow and built when published, release-please dropped; the LXC install test and the upgrade test built, and run on every pull request, since together they take a few minutes beside the e2e job)
+- Date: 2026-10-09 (revised 2026-12-26: Dependabot for security updates only; revised 2026-11-27: the public repository's settings and extra workflows; page budgets measured by hand, not by Lighthouse CI; releases drafted by hand from a workflow and built when published, release-please dropped; the LXC install test and the upgrade test built, and run on every pull request, since together they take a few minutes beside the e2e job)
 
 ## Context
 
@@ -47,9 +47,9 @@ titles here are plain sentences that say what changes.
 | Push to `main` | Everything above, plus the full e2e suite, the budgets (API timing on seeded data and the initial JS budget; page metrics are measured by hand before a release, [engineering §5](../engineering.md#5-testing)) |
 | Release published | Release: checks that CI passed on the tagged commit, builds the release once, attaches the assets, builds the multi-arch image (amd64, arm64) from the same files, starts it, pushes it to GHCR, and attests the provenance of both ([engineering §9](../engineering.md#9-releases)) |
 
-- **Dependabot** for npm and for GitHub Actions is on (decided 2026-11-27): version updates weekly, minor and patch grouped into one pull request per
-  ecosystem, with a five-day cooldown before a new release is proposed, plus security updates as
-  soon as an advisory appears. The Node base image gets no major updates from it.
+- **Dependabot** proposes security updates only (revised 2026-12-26): one pull request per ecosystem, as
+  soon as an advisory appears. The weekly version updates were more noise than help and are off;
+  packages, actions and the Node base image are updated by hand before a release.
 - **Actions are pinned by commit**, with the version as a comment, and every workflow's token is
   read-only unless a job asks for more. The repository settings enforce the pinning.
 
