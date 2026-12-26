@@ -5,7 +5,7 @@
 #   DOCKER="sudo docker" sh run.sh
 set -eu
 D=${DOCKER:-docker}
-KEY=0123456789abcdef0123456789abcdef
+KEY=$(od -An -N16 -tx1 /dev/urandom | tr -d " \n")
 cleanup() {
   $D rm -f dfarr-sonarr dfarr-radarr dfarr-node >/dev/null 2>&1 || true
   $D network rm dfarr >/dev/null 2>&1 || true
