@@ -421,8 +421,8 @@ This policy is one of the allowed mode edges.
 
 ### 7.5 Dependencies
 
-- A committed lockfile; Dependabot proposes weekly grouped updates and security fixes
-  ([ADR 0015](adr/0015-branching-and-ci.md)).
+- A committed lockfile; Dependabot proposes security fixes only, other updates are done by hand before
+  a release ([ADR 0015](adr/0015-branching-and-ci.md)).
 - GitHub Actions pinned by commit, with the version as a comment; workflow tokens read-only unless
   a job needs more.
 - No native modules ([ADR 0003](adr/0003-sqlite-single-process.md)); a license check in CI
