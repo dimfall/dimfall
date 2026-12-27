@@ -127,8 +127,9 @@ through the integration form are especially welcome. Native apps for iOS and And
 of the same code ([ADR 0010](docs/adr/0010-pwa-first-capacitor-later.md)); until then, install the
 web app from your browser.
 
-Dimfall is built with extensive help from AI coding tools. The maintainers review and test every
-change, and CI runs the full test suite on each one.
+Most of Dimfall's code, tests and documentation is written and reviewed with AI coding tools. The
+maintainer decides what it does and how it should feel, and tests it by hand on their own server. CI
+runs the full test suite on every change.
 
 ## Contributing
 
